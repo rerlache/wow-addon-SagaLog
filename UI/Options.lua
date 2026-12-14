@@ -1,9 +1,17 @@
 local _, ns = ...
 local L = ns.L
 
-local panel = CreateFrame("Frame", "SagaLogOptionsPanel", UIParent)
-panel.name = "SagaLog"
-panel:Hide()
+local categoryPanel = CreateFrame("Frame", "SagaLogOptionsPanel", UIParent)
+categoryPanel.name = "SagaLog"
+categoryPanel:Hide()
+
+local scroll = CreateFrame("ScrollFrame", nil, categoryPanel, "UIPanelScrollFrameTemplate")
+scroll:SetPoint("TOPLEFT")
+scroll:SetPoint("BOTTOMRIGHT", -28, 0)
+local panel = CreateFrame("Frame", nil, scroll)
+panel:SetSize(520, 620)
+scroll:SetScrollChild(panel)
+scroll:SetScript("OnSizeChanged", function(_, width) panel:SetWidth(math.max(1, width)) end)
 
 local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 title:SetPoint("TOPLEFT", 16, -16)
@@ -40,7 +48,7 @@ buffCheck:SetPoint("TOPLEFT", buffTitle, "BOTTOMLEFT", 0, -8)
 buffCheck:SetScript("OnClick", function(self)
     SagaLogDB.autoBuffs = not not self:GetChecked()
     ns:RestartBuffTicker()
-    if SagaLogDB.autoBuffs then ns:CheckBuffReminders() end
+    if SagaLogDB.autoBuffs or SagaLogDB.autoWeaponBuffs then ns:CheckBuffReminders() end
 end)
 
 local buffLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -73,7 +81,7 @@ local function CreateSecondsOption(anchor, labelText, key, defaultValue, minimum
         if SagaLogDB[key] ~= value then
             SagaLogDB[key] = value
             if restart then ns:RestartBuffTicker() end
-            if SagaLogDB.autoBuffs then ns:CheckBuffReminders() end
+            if SagaLogDB.autoBuffs or SagaLogDB.autoWeaponBuffs then ns:CheckBuffReminders() end
         end
     end)
     return input
@@ -116,6 +124,79 @@ UIDropDownMenu_Initialize(foodDropdown, function(_, level)
     end
 end)
 
+local weaponCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+weaponCheck:SetPoint("TOPLEFT", foodDropdown, "BOTTOMLEFT", 16, -12)
+local weaponLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+weaponLabel:SetPoint("LEFT", weaponCheck, "RIGHT", 2, 0)
+weaponLabel:SetText(L["BUFF_WEAPON_ENABLE"])
+
+local weaponSelectors = {}
+local function RefreshWeaponSelections()
+    for _, selector in ipairs(weaponSelectors) do
+        selector.label:SetShown(SagaLogDB.autoWeaponBuffs == true)
+        selector.dropdown:SetShown(SagaLogDB.autoWeaponBuffs == true)
+        local key = SagaLogDB[selector.key]
+        local text = L["BUFF_WEAPON_ANY"]
+        if key then
+            local kind, id = key:match("^(%a+):(%d+)$")
+            if kind == "item" then
+                text = GetItemInfo(tonumber(id)) or key
+            elseif kind == "spell" then
+                text = ns:GetWeaponBuffSpellLabel(tonumber(id)) or key
+            else
+                text = key
+            end
+        end
+        UIDropDownMenu_SetText(selector.dropdown, text)
+    end
+end
+
+local function CreateWeaponSelector(labelText, key, anchor, x, y)
+    local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", x, y)
+    label:SetText(labelText)
+    local dropdown = CreateFrame("Frame", nil, panel, "UIDropDownMenuTemplate")
+    dropdown:SetPoint("TOPLEFT", label, "BOTTOMLEFT", -16, -4)
+    UIDropDownMenu_SetWidth(dropdown, 180)
+    table.insert(weaponSelectors, { label = label, dropdown = dropdown, key = key })
+    UIDropDownMenu_Initialize(dropdown, function(_, level)
+        local function AddChoice(value, text)
+            local info = UIDropDownMenu_CreateInfo()
+            info.text = text
+            info.checked = SagaLogDB[key] == value
+            info.func = function()
+                SagaLogDB[key] = value
+                RefreshWeaponSelections()
+                ns:CheckBuffReminders()
+            end
+            UIDropDownMenu_AddButton(info, level)
+        end
+        AddChoice(nil, L["BUFF_WEAPON_ANY"])
+        local choices = ns:GetWeaponBuffChoices()
+        for _, choice in ipairs(choices) do
+            AddChoice(choice.key, choice.count and string.format("%s (%d)", choice.name, choice.count) or choice.name)
+        end
+        if #choices == 0 then
+            local info = UIDropDownMenu_CreateInfo()
+            info.text, info.disabled, info.notCheckable = L["BUFF_WEAPON_NONE"], true, true
+            UIDropDownMenu_AddButton(info, level)
+        end
+    end)
+end
+
+CreateWeaponSelector(L["BUFF_MAIN_HAND"], "selectedMainHandBuff", weaponCheck, 0, -8)
+CreateWeaponSelector(L["BUFF_OFF_HAND"], "selectedOffHandBuff", weaponCheck, 240, -8)
+weaponCheck:SetScript("OnClick", function(self)
+    SagaLogDB.autoWeaponBuffs = not not self:GetChecked()
+    RefreshWeaponSelections()
+    ns:RestartBuffTicker()
+    if SagaLogDB.autoWeaponBuffs then
+        ns:CheckBuffReminders()
+    else
+        ns:CheckWeaponBuffReminders()
+    end
+end)
+
 function ns:RefreshOptions()
     toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
     soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
@@ -123,17 +204,19 @@ function ns:RefreshOptions()
     intervalInput:SetText(tostring(SagaLogDB.buffCheckInterval or 5))
     thresholdInput:SetText(tostring(SagaLogDB.buffRemindSeconds or 0))
     RefreshFoodSelection()
+    weaponCheck:SetChecked(SagaLogDB.autoWeaponBuffs == true)
+    RefreshWeaponSelections()
 end
 
-panel:SetScript("OnShow", function()
+categoryPanel:SetScript("OnShow", function()
     ns:RefreshOptions()
 end)
 
 if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
-    local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
+    local category = Settings.RegisterCanvasLayoutCategory(categoryPanel, categoryPanel.name)
     Settings.RegisterAddOnCategory(category)
 elseif InterfaceOptions_AddCategory then
-    InterfaceOptions_AddCategory(panel)
+    InterfaceOptions_AddCategory(categoryPanel)
 else
     print(L["OPTIONS_UNAVAILABLE"])
 end

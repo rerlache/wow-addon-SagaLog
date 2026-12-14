@@ -24,6 +24,16 @@ L["BUFF_INVALID_THRESHOLD"] = "|cffffaa00[SagaLog]|r Gib eine nicht negative Vor
 L["BUFF_WELL_FED"]      = "Satt"
 L["BUFF_WELL_FED_FOOD"] = "Satt (%s)"
 L["BUFF_SLEEPING_BAG"]  = "Schlafsack"
+L["BUFF_WEAPON_ENABLE"] = "An temporäre Waffen-Buffs erinnern"
+L["BUFF_MAIN_HAND"]     = "Waffenhand"
+L["BUFF_OFF_HAND"]      = "Schildhand"
+L["BUFF_WEAPON_ANY"]    = "Beliebiger verfügbarer Waffen-Buff"
+L["BUFF_WEAPON_NONE"]   = "Keine Waffen-Buffs verfügbar"
+L["BUFF_WEAPON_TASK"]   = "%s: %s"
+L["BUFF_WEAPON_APPLY_TIP"] = "Linksklick: Auf diese Waffe anwenden (außerhalb des Kampfes)\nRechtsklick: Erinnerung entfernen"
+L["BUFF_WEAPON_ALT"] = "|cffffaa00[SagaLog]|r Waffen-Buffs können nur auf deinen angemeldeten Charakter angewendet werden."
+L["BUFF_WEAPON_COMBAT"] = "|cffffaa00[SagaLog]|r Verlasse den Kampf, bevor du einen Waffen-Buff über SagaLog anwendest."
+L["BUFF_WEAPON_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Keine verfügbare Quelle für diese Waffen-Erinnerung. Prüfe Taschen und Waffen-Buff-Einstellungen."
 L["OPTIONS_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Addon-Optionen nicht verfügbar; ändere Benachrichtigungen im Hauptfenster."
 
 -- Main Window

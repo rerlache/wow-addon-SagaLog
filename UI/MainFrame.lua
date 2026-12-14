@@ -356,6 +356,45 @@ end
 -- Rebuilds the visible task list, applies #Tag filters, and updates counters
 local rowFrames = {}
 local dragState
+local function UpdateWeaponAction(row)
+    if InCombatLockdown() then return end
+    local action = row.weaponAction
+    local macro = row.task and row.task.weaponBuffSource and row.isOwnChar and ns:GetWeaponBuffMacro(row.task)
+    local top, bottom = row:GetTop(), row:GetBottom()
+    local visible = macro and row:IsVisible() and top and bottom
+        and top <= scrollFrame:GetTop() and bottom >= scrollFrame:GetBottom()
+    if not visible then
+        if action then action:Hide() end
+        return
+    end
+    if not action then
+        -- An independent overlay avoids making the movable ledger a protected ancestor.
+        action = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate,SecureHandlerStateTemplate")
+        row.weaponAction = action
+        action:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        action:SetAttribute("type1", "macro")
+        action:SetAttribute("_onstate-combat", "if newstate == '1' then self:Hide() end")
+        RegisterStateDriver(action, "combat", "[combat] 1; 0")
+        action:SetScript("PostClick", function(_, button)
+            if button == "RightButton" then row.clickTask(button) end
+        end)
+        action:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L["BUFF_WEAPON_APPLY_TIP"])
+            GameTooltip:Show()
+        end)
+        action:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    local scale = row.btn:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    action:SetFrameStrata(frame:GetFrameStrata())
+    action:SetFrameLevel(row.btn:GetFrameLevel() + 1)
+    action:ClearAllPoints()
+    action:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", row.btn:GetLeft() * scale, row.btn:GetBottom() * scale)
+    action:SetSize(row.btn:GetWidth() * scale, row.btn:GetHeight() * scale)
+    action:SetAttribute("macrotext1", macro)
+    action:Show()
+end
+
 local dropMarker = scrollChild:CreateTexture(nil, "OVERLAY")
 dropMarker:SetColorTexture(1, 0.82, 0, 1)
 dropMarker:SetHeight(2)
@@ -474,6 +513,10 @@ function ns:RefreshMainFrame()
             if not row then
                 row = CreateFrame("Frame", nil, scrollChild)
                 row:SetSize(380, 20)
+                row:SetScript("OnUpdate", UpdateWeaponAction)
+                row:SetScript("OnHide", function(self)
+                    if self.weaponAction and not InCombatLockdown() then self.weaponAction:Hide() end
+                end)
 
                 row.dragBtn = CreateFrame("Button", nil, row)
                 row.dragBtn:SetSize(20, 20)
@@ -508,6 +551,7 @@ function ns:RefreshMainFrame()
             end
 
             row.task = task
+            row.isOwnChar = isOwnChar
             row.visibleIndex = visibleIndex
             row:SetPoint("TOPLEFT", 0, -(visibleIndex - 1) * 20)
             row:SetAlpha(dragState and dragState.task == task and 0.5 or 1)
@@ -529,13 +573,20 @@ function ns:RefreshMainFrame()
                 ToggleDropDownMenu(1, nil, sendDropdown, self, 0, 0)
             end)
 
-            row.btn:SetScript("OnClick", function(_, button)
+            row.clickTask = function(button)
                 if button == "LeftButton" then
+                    if task.type == "auto_buff" and (task.buffType == "weapon_main" or task.buffType == "weapon_off") then
+                        print(L[not isOwnChar and "BUFF_WEAPON_ALT" or InCombatLockdown() and "BUFF_WEAPON_COMBAT" or "BUFF_WEAPON_UNAVAILABLE"])
+                        return
+                    end
                     task.done = not task.done
                 elseif button == "RightButton" then
                     table.remove(db.active, i)
                 end
                 ns:RefreshMainFrame()
+            end
+            row.btn:SetScript("OnClick", function(_, button)
+                row.clickTask(button)
             end)
 
             local prefix = task.done and "|cff00ff00[X]|r " or "|cffff5555[ ]|r "

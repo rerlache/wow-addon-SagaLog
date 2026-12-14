@@ -28,6 +28,9 @@ function ns:InitDB()
     if SagaLogDB.autoBuffs == nil then
         SagaLogDB.autoBuffs = false
     end
+    if SagaLogDB.autoWeaponBuffs == nil then
+        SagaLogDB.autoWeaponBuffs = false
+    end
 
     local charKey = ns:GetCurrentCharKey()
     ns.PlayerCharKey = charKey

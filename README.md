@@ -61,6 +61,12 @@ Enable **Buff reminders** in Options > AddOns > SagaLog to track the logged-in c
 
 Buff reminder tasks are pinned above regular tasks and marked with `*` instead of a drag handle. They still respect the tag filter and complete silently, without a completion toast or sound.
 
+**Temporary weapon buffs** have their own opt-in checkbox. Enabling it reveals main-hand and off-hand dropdowns listing weapon-enhancement consumables in your bags (such as stones, oils, and poisons) and learned shaman imbues (Rockbiter, Flametongue, Frostbrand, and Windfury). Each learned spell rank is listed separately, and each hand remembers its selected spell and rank. Choose a source for each hand or leave it on **Any available weapon buff**. A reminder is created only when a source is available and a weapon is equipped; shields and other non-weapons are ignored.
+
+Weapon reminders use the same check interval and expiry threshold, stay pinned, and complete silently. Left-click a weapon reminder outside combat to apply its selected item or spell rank to that hand on your logged-in character. Right-click still removes the reminder. Rogue poisons in your bags are included alongside other weapon consumables. Application may require the game's replacement confirmation; the reminder completes only when the weapon enchant is detected.
+
+Any active temporary enchant counts as buffed, even if it differs from the selected source; permanent enchants do not count. Disabling weapon reminders removes their tasks.
+
 Choose any eligible food or a specific food from your bags, set the check interval (default: 5 seconds), and choose how many seconds before expiry to reactivate the reminder (default: 0). The food list includes Food & Drink items with a required level greater than zero; this does not guarantee every listed item grants Well Fed. Settings are shared across characters. Disabling reminders stops checks but leaves existing reminder tasks on the scroll.
 
 ### Marks on the Scroll

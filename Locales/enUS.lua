@@ -24,6 +24,16 @@ L["BUFF_INVALID_THRESHOLD"] = "|cffffaa00[SagaLog]|r Enter a non-negative expiry
 L["BUFF_WELL_FED"]      = "Well Fed"
 L["BUFF_WELL_FED_FOOD"] = "Well Fed (%s)"
 L["BUFF_SLEEPING_BAG"]  = "Sleeping Bag"
+L["BUFF_WEAPON_ENABLE"] = "Remind me about temporary weapon buffs"
+L["BUFF_MAIN_HAND"]     = "Main hand"
+L["BUFF_OFF_HAND"]      = "Off hand"
+L["BUFF_WEAPON_ANY"]    = "Any available weapon buff"
+L["BUFF_WEAPON_NONE"]   = "No weapon buffs available"
+L["BUFF_WEAPON_TASK"]   = "%s: %s"
+L["BUFF_WEAPON_APPLY_TIP"] = "Left-click: Apply to this weapon (out of combat)\nRight-click: Remove reminder"
+L["BUFF_WEAPON_ALT"] = "|cffffaa00[SagaLog]|r Weapon buffs can only be applied to your logged-in character."
+L["BUFF_WEAPON_COMBAT"] = "|cffffaa00[SagaLog]|r Leave combat before applying a weapon buff from SagaLog."
+L["BUFF_WEAPON_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r No available source for this weapon reminder. Check your bags and weapon-buff settings."
 L["OPTIONS_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Addon options are unavailable; use the main window to change notifications."
 
 -- Main Frame

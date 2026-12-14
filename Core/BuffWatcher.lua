@@ -89,10 +89,142 @@ local function FindAutoBuffTask(db, buffType)
     return nil
 end
 
+-- Compare localized spell names so every learned rank of a shaman imbue is recognized.
+local WEAPON_IMBUE_SPELL_IDS = { 8017, 8024, 8033, 8232 }
+local POISON_ITEM_IDS = {
+    [6947] = true, [6949] = true, [6950] = true, [8926] = true, [8927] = true, [8928] = true,
+    [2892] = true, [2893] = true, [8984] = true, [8985] = true, [20844] = true,
+    [3775] = true, [3776] = true, [5237] = true, [6951] = true, [9186] = true,
+    [10918] = true, [10920] = true, [10921] = true, [10922] = true,
+}
+
+function ns:GetWeaponBuffSpellLabel(id)
+    local name, rank = GetSpellInfo(id)
+    if not name then return nil end
+    return rank and rank ~= "" and (name .. " (" .. rank .. ")") or name
+end
+
+function ns:GetWeaponBuffMacro(task)
+    if task.type ~= "auto_buff" or not task.weaponBuffSource then return nil end
+    local slot = task.buffType == "weapon_main" and 16 or task.buffType == "weapon_off" and 17
+    if not slot then return nil end
+    local kind, id = task.weaponBuffSource:match("^(%a+):(%d+)$")
+    if kind == "item" then
+        return "/use item:" .. id .. "\n/use " .. slot .. "\n/stopspelltarget"
+    elseif kind == "spell" then
+        local name, rank = GetSpellInfo(tonumber(id))
+        if not name then return nil end
+        local spell = rank and rank ~= "" and (name .. "(" .. rank .. ")") or name
+        return "/cast " .. spell .. "\n/use " .. slot .. "\n/stopspelltarget"
+    end
+end
+
+function ns:GetWeaponBuffChoices()
+    local choices, seen = {}, {}
+    for bag = 0, 4 do
+        local slots = C_Container and C_Container.GetContainerNumSlots(bag) or GetContainerNumSlots(bag)
+        for slot = 1, slots do
+            local link = C_Container and C_Container.GetContainerItemLink(bag, slot) or GetContainerItemLink(bag, slot)
+            if link then
+                local id = tonumber(link:match("item:(%d+)"))
+                local name, _, _, _, _, _, _, _, _, _, _, classID, subclassID = GetItemInfo(link)
+                if id and name and ((classID == 0 and subclassID == 6) or POISON_ITEM_IDS[id]) and not seen[id] then
+                    seen[id] = true
+                    table.insert(choices, { key = "item:" .. id, name = name, count = C_Item.GetItemCount(id, false) })
+                end
+            end
+        end
+    end
+
+    local imbueNames = {}
+    for _, id in ipairs(WEAPON_IMBUE_SPELL_IDS) do
+        local name = GetSpellInfo(id)
+        if name then imbueNames[name] = id end
+    end
+    for tab = 1, GetNumSpellTabs() do
+        local _, _, offset, count = GetSpellTabInfo(tab)
+        for slot = offset + 1, offset + count do
+            local kind, id = GetSpellBookItemInfo(slot, BOOKTYPE_SPELL)
+            if kind == "SPELL" then
+                local name = GetSpellInfo(id)
+                if name and imbueNames[name] and not seen["spell:" .. id] then
+                    local key = "spell:" .. id
+                    seen[key] = true
+                    table.insert(choices, { key = key, name = ns:GetWeaponBuffSpellLabel(id) })
+                end
+            end
+        end
+    end
+    table.sort(choices, function(a, b) return a.name < b.name end)
+    return choices
+end
+
+function ns:CheckWeaponBuffReminders()
+    local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
+    if not db or not db.active then return end
+    local enabled = SagaLogDB.autoWeaponBuffs == true
+    local choices = enabled and ns:GetWeaponBuffChoices() or {}
+    local hasMain, mainMS, hasOff, offMS
+    if enabled then
+        local main, mainTime, _, _, off, offTime = GetWeaponEnchantInfo()
+        hasMain, mainMS, hasOff, offMS = main, mainTime, off, offTime
+    end
+    local threshold = tonumber(SagaLogDB.buffRemindSeconds) or 0
+    local changed = false
+    local hands = {
+        { slot = 16, buffType = "weapon_main", label = ns.L["BUFF_MAIN_HAND"], key = "selectedMainHandBuff", enchanted = hasMain, ms = mainMS },
+        { slot = 17, buffType = "weapon_off", label = ns.L["BUFF_OFF_HAND"], key = "selectedOffHandBuff", enchanted = hasOff, ms = offMS },
+    }
+    for _, hand in ipairs(hands) do
+        local link = enabled and GetInventoryItemLink("player", hand.slot)
+        local classID
+        if link then
+            local _, _, _, _, _, _, _, _, _, _, _, itemClassID = GetItemInfo(link)
+            classID = itemClassID
+        end
+        local task = FindAutoBuffTask(db, hand.buffType)
+        if not enabled or classID ~= 2 then
+            if task then
+                for i, existing in ipairs(db.active) do
+                    if existing == task then table.remove(db.active, i); break end
+                end
+                changed = true
+            end
+        else
+            local selected
+            for _, choice in ipairs(choices) do
+                if not SagaLogDB[hand.key] or SagaLogDB[hand.key] == choice.key then
+                    selected = choice
+                    break
+                end
+            end
+            local done = hand.enchanted and (hand.ms or 0) / 1000 > threshold or false
+            if not task and selected and not done then
+                task = { type = "auto_buff", buffType = hand.buffType, tag = "Buff", done = false }
+                table.insert(db.active, task)
+                changed = true
+            end
+            if task then
+                local text = selected and string.format(ns.L["BUFF_WEAPON_TASK"], hand.label, selected.name) or task.text
+                local source = selected and selected.key or nil
+                if task.done ~= done or task.text ~= text or task.weaponBuffSource ~= source then
+                    task.done, task.text, task.weaponBuffSource = done, text, source
+                    changed = true
+                end
+            end
+        end
+    end
+    if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then
+        ns:RefreshMainFrame()
+    end
+end
+
 -- Evaluates buff timers against the configured reactivate threshold
 function ns:CheckBuffReminders()
-    if SagaLogDB.autoBuffs == false then return end
     if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
+    if SagaLogDB.autoBuffs == false and not SagaLogDB.autoWeaponBuffs then return end
+    ns:CheckWeaponBuffReminders()
+    if SagaLogDB.autoBuffs == false then return end
 
     local playerDB = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
     if not playerDB or not playerDB.active then return end
@@ -179,7 +311,7 @@ function ns:RestartBuffTicker()
         ns.buffTicker = nil
     end
 
-    if SagaLogDB.autoBuffs == false then return end
+    if SagaLogDB.autoBuffs == false and not SagaLogDB.autoWeaponBuffs then return end
 
     local interval = math.max(1, tonumber(SagaLogDB.buffCheckInterval) or 5)
     ns.buffTicker = C_Timer.NewTicker(interval, function()
