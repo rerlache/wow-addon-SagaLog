@@ -175,9 +175,10 @@ ach:62031:Novice Spelunker
 SagaLog/
 ├── SagaLog.toc               # Addon manifest and SavedVariables
 ├── SagaLog.tga               # Custom 128x128 addon and minimap icon
-├── SagaLog.jpg               # README icon
 ├── README.md                 # The saga
 ├── LICENSE                   # MIT License
+├── Assets/
+│   └── SagaLog.jpg           # README icon
 ├── Locales/
 │   ├── enUS.lua              # English base strings and fallback
 │   └── deDE.lua              # German localization
@@ -202,6 +203,15 @@ SagaLog provides full UI localization for:
 - `deDE` — German
 
 Boss tracking remains language-independent through NPC IDs.
+
+## Send Word to the Skalds
+
+Found a broken rune or have an idea for the next chapter? First, [search existing issues](../../issues) to see if someone has already raised it. Then open the appropriate form:
+
+- **[Report a bug](../../issues/new?template=bug_report.yml):** Include your SagaLog version, client language, steps to reproduce, what you expected, and any relevant task text or Lua error.
+- **[Request a feature](../../issues/new?template=feature_request.yml):** Describe your idea and how it should work. For a missing dungeon or raid shorthand, include its name and NPC ID if known.
+
+Complete the form and select **Submit new issue**. You will need a GitHub account.
 
 ## The Mark of the Ravens
 
