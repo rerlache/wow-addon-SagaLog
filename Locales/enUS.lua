@@ -11,6 +11,8 @@ L["IMPORT_BTN"]         = "Import"
 L["EXPORT_ALL_BTN"]     = "Export Scroll"
 L["ARCHIVE_BTN"]        = "Archive Deeds"
 L["CLEAR_HIST_BTN"]     = "Clear Annals"
+
+-- Options Window
 L["COMPLETION_TOAST"]   = "Completion toast"
 L["COMPLETION_SOUND"]   = "Completion sound"
 L["BUFF_OPTIONS_TITLE"] = "Buff reminders"
@@ -21,22 +23,32 @@ L["BUFF_FOOD"]          = "Well Fed food"
 L["BUFF_ANY_FOOD"]      = "Any eligible food"
 L["BUFF_INVALID_INTERVAL"] = "|cffffaa00[SagaLog]|r Enter a check interval of at least 1 second."
 L["BUFF_INVALID_THRESHOLD"] = "|cffffaa00[SagaLog]|r Enter a non-negative expiry threshold."
-L["BUFF_WELL_FED"]      = "Well Fed"
-L["BUFF_WELL_FED_FOOD"] = "Well Fed (%s)"
-L["BUFF_SLEEPING_BAG"]  = "Sleeping Bag"
 L["BUFF_WEAPON_ENABLE"] = "Remind me about temporary weapon buffs"
 L["BUFF_MAIN_HAND"]     = "Main hand"
 L["BUFF_OFF_HAND"]      = "Off hand"
 L["BUFF_WEAPON_ANY"]    = "Any available weapon buff"
 L["BUFF_WEAPON_NONE"]   = "No weapon buffs available"
+L["BUFF_CONSUMABLES"] = "Consumables (flasks, elixirs, scrolls)"
+L["BUFF_CONSUMABLE_SELECTED"] = "%d consumables selected"
+L["BUFF_CONSUMABLE_MISSING"] = "%s (not in bags)"
+L["BUFF_CONSUMABLE_NONE"] = "No flasks, elixirs or scrolls in bags"
+L["OPTIONS_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Addon options are unavailable; use the main window to change notifications."
+
+-- Buff Reminder Tasks & Messages
+L["BUFF_WELL_FED"]      = "Well Fed"
+L["BUFF_WELL_FED_FOOD"] = "Well Fed (%s)"
+L["BUFF_SLEEPING_BAG"]  = "Sleeping Bag"
 L["BUFF_WEAPON_TASK"]   = "%s: %s"
+L["BUFF_CONSUMABLE_APPLY_TIP"] = "Left-click: Use on yourself (out of combat)\nRight-click: Remove reminder"
+L["BUFF_CONSUMABLE_ALT"] = "|cffffaa00[SagaLog]|r Consumables can only be used on your logged-in character."
+L["BUFF_CONSUMABLE_COMBAT"] = "|cffffaa00[SagaLog]|r Leave combat before using a consumable from SagaLog."
+L["BUFF_CONSUMABLE_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r This consumable is not available in your bags."
 L["BUFF_WEAPON_APPLY_TIP"] = "Left-click: Apply to this weapon (out of combat)\nRight-click: Remove reminder"
 L["BUFF_WEAPON_ALT"] = "|cffffaa00[SagaLog]|r Weapon buffs can only be applied to your logged-in character."
 L["BUFF_WEAPON_COMBAT"] = "|cffffaa00[SagaLog]|r Leave combat before applying a weapon buff from SagaLog."
 L["BUFF_WEAPON_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r No available source for this weapon reminder. Check your bags and weapon-buff settings."
-L["OPTIONS_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Addon options are unavailable; use the main window to change notifications."
 
--- Main Frame
+-- Main Window
 L["TAG_FILTER_ALL"]     = "All tags"
 L["TAG_FILTER_TITLE"]   = "Filter by tag"
 L["TASK_DRAG_TIP"]      = "Drag to reorder this task"
@@ -72,17 +84,17 @@ L["CHAT_HELP_CMD_5"]    = "  |cffffd100/sagalog ?|r - Reveal this skald's guide"
 L["CHAT_HELP_SYNTAX"]   = "|cff00ccffSage Words:|r 'Level 35', 'Mining 225', 'Finish SM:G', '20x Linen Cloth', 'Revered with Argent Dawn'"
 L["CHAT_HELP_IMPORT"]   = "|cff00ccffRune Roll (newline or ';'):|r quest:ID:Text, item:ID:Count:Text, boss:NpcID:Text, prof:Name:Rank:Text, rep:ID:Standing:Text, ach:ID:Text"
 
--- History Frame
+-- History Window
 L["HIST_TITLE"]         = "SagaLog Hall of Deeds"
 L["HIST_SELECT_TITLE"]  = "Choose a Warrior's Annals"
 L["HIST_SUBTITLE"]      = "[+]: Copy to Your Active Ledger | L-Click: Restore | R-Click: Banish"
 L["HIST_COPY_TIP"]      = "Copy to your current warrior's active SagaLog"
 
--- Legacy Frame
+-- Legacy Window
 L["LEGACY_TITLE"]       = "Legacy Challenges"
 L["LEGACY_SUBTITLE"]    = "Choose a challenge to inscribe it for the viewed warrior"
 
---Instance Frame
+-- Instance Window
 L["INSTANCES_BTN"]      = "Trials"
 L["INST_TITLE"]         = "Dungeons & Raids"
 L["INST_SUBTITLE"]      = "Choose a trial to inscribe it in your saga"
@@ -96,9 +108,11 @@ L["MM_LEFT"]            = "Left-Click: Open the SagaLog"
 L["MM_RIGHT"]           = "Right-Click: Open the Hall of Deeds"
 L["MM_DRAG"]            = "Drag: Move the Minimap Raven"
 
--- Chat Messages
+-- Completion Toast
 L["TOAST_TITLE"]        = "A Deed for the Sagas!"
 L["TOAST_ALL_DONE"]     = "All deeds complete — your saga is told!"
+
+-- Chat Messages
 L["MSG_COPIED"]         = "|cff00ff00[SagaLog]|r Inscribed '%s' for |cffffd100%s|r"
 L["MSG_DUPLICATE"]      = "|cffffaa00[SagaLog]|r Warning: '%s' is already on %s's active list. Added anyway."
 L["MSG_INCOMING"]       = "|cff00ff00[SagaLog]|r The ravens bear |cffffd100%d|r new task(s) from your clan:"

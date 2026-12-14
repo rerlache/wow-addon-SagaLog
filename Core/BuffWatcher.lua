@@ -219,9 +219,89 @@ function ns:CheckWeaponBuffReminders()
     end
 end
 
--- Evaluates buff timers against the configured reactivate threshold
+function ns:GetConsumableBuffChoices()
+    local choices, seen = {}, {}
+    for bag = 0, 4 do
+        local slots = C_Container and C_Container.GetContainerNumSlots(bag) or GetContainerNumSlots(bag)
+        for slot = 1, slots do
+            local link = C_Container and C_Container.GetContainerItemLink(bag, slot) or GetContainerItemLink(bag, slot)
+            if link then
+                local id = tonumber(link:match("item:(%d+)"))
+                local name, _, _, _, _, _, _, _, _, _, _, classID, subclassID = GetItemInfo(link)
+                if id and name and classID == 0 and (subclassID == 2 or subclassID == 3 or subclassID == 4) and not seen[id] then
+                    seen[id] = true
+                    table.insert(choices, { id = id, name = name, count = C_Item.GetItemCount(id, false) })
+                end
+            end
+        end
+    end
+    table.sort(choices, function(a, b) return a.name < b.name end)
+    return choices
+end
+
+function ns:GetBuffTaskMacro(task)
+    if task.type == "auto_buff" and task.buffType == "consumable" and task.consumableAvailable then
+        return "/use [@player] item:" .. task.itemID
+    end
+    return ns:GetWeaponBuffMacro(task)
+end
+
+function ns:CheckConsumableReminders()
+    local db = ns.PlayerCharKey and SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
+    if not db or not db.active then return end
+    local selected = SagaLogDB.selectedConsumableIDs or {}
+    local changed, tasks = false, {}
+    for i = #db.active, 1, -1 do
+        local task = db.active[i]
+        if task.type == "auto_buff" and task.buffType == "consumable" then
+            if not selected[task.itemID] then
+                table.remove(db.active, i)
+                changed = true
+            else
+                tasks[task.itemID] = task
+            end
+        end
+    end
+    local ids = {}
+    for id, enabled in pairs(selected) do
+        if enabled then table.insert(ids, id) end
+    end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local task = tasks[id]
+        local name = GetItemInfo(id)
+        local spellName, spellID = GetItemSpell(id)
+        local remaining
+        if spellName then
+            for index = 1, 40 do
+                local auraName, _, _, _, _, expires, _, _, _, auraID = UnitBuff("player", index)
+                if not auraName then break end
+                if (spellID and auraID == spellID) or auraName == spellName then
+                    remaining = expires and expires > 0 and expires - GetTime() or math.huge
+                    break
+                end
+            end
+        end
+        local available = C_Item.GetItemCount(id, false) > 0
+        local done = remaining ~= nil and remaining > (tonumber(SagaLogDB.buffRemindSeconds) or 0)
+        if not task and name and (available or remaining) then
+            task = { type = "auto_buff", buffType = "consumable", itemID = id, text = name, tag = "Buff" }
+            table.insert(db.active, task)
+            changed = true
+        end
+        if task and (task.done ~= done or task.consumableAvailable ~= available or (name and task.text ~= name)) then
+            task.done, task.consumableAvailable = done, available
+            task.text = name or task.text
+            changed = true
+        end
+    end
+    if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then ns:RefreshMainFrame() end
+end
+
+-- Evaluates buff timers against the configured reactivate threshold.
 function ns:CheckBuffReminders()
     if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
+    ns:CheckConsumableReminders()
     if SagaLogDB.autoBuffs == false and not SagaLogDB.autoWeaponBuffs then return end
     ns:CheckWeaponBuffReminders()
     if SagaLogDB.autoBuffs == false then return end
@@ -311,7 +391,7 @@ function ns:RestartBuffTicker()
         ns.buffTicker = nil
     end
 
-    if SagaLogDB.autoBuffs == false and not SagaLogDB.autoWeaponBuffs then return end
+    if SagaLogDB.autoBuffs == false and not SagaLogDB.autoWeaponBuffs and not next(SagaLogDB.selectedConsumableIDs or {}) then return end
 
     local interval = math.max(1, tonumber(SagaLogDB.buffCheckInterval) or 5)
     ns.buffTicker = C_Timer.NewTicker(interval, function()

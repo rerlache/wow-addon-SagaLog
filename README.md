@@ -67,6 +67,10 @@ Weapon reminders use the same check interval and expiry threshold, stay pinned, 
 
 Any active temporary enchant counts as buffed, even if it differs from the selected source; permanent enchants do not count. Disabling weapon reminders removes their tasks.
 
+**Consumables** are separate from the single buff-food selection. In addon options, select multiple bag items from **Consumables (flasks, elixirs, scrolls)**. Each selection creates its own pinned, silent reminder; left-click it outside combat to use the item on yourself. The task completes when the item's use-spell buff is detected and reopens when it expires or reaches the shared expiry threshold. Some custom items whose use spell differs from their applied aura may not be detected.
+
+Selections persist across sessions. Depleted items remain selectable for removal and existing tasks remain visible, but cannot be used until restocked. Deselecting an item removes its reminder. Conflicting consumables are not prevented; choose combinations supported by your client.
+
 Choose any eligible food or a specific food from your bags, set the check interval (default: 5 seconds), and choose how many seconds before expiry to reactivate the reminder (default: 0). The food list includes Food & Drink items with a required level greater than zero; this does not guarantee every listed item grants Well Fed. Settings are shared across characters. Disabling reminders stops checks but leaves existing reminder tasks on the scroll.
 
 ### Marks on the Scroll

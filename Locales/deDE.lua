@@ -11,6 +11,8 @@ L["IMPORT_BTN"]         = "Importieren"
 L["EXPORT_ALL_BTN"]     = "Schriftrolle"
 L["ARCHIVE_BTN"]        = "Taten archivieren"
 L["CLEAR_HIST_BTN"]     = "Annalen leeren"
+
+-- Options Window
 L["COMPLETION_TOAST"]   = "Abschlussmeldung"
 L["COMPLETION_SOUND"]   = "Abschlusston"
 L["BUFF_OPTIONS_TITLE"] = "Buff-Erinnerungen"
@@ -21,20 +23,30 @@ L["BUFF_FOOD"]          = "Essen für Satt"
 L["BUFF_ANY_FOOD"]      = "Beliebiges geeignetes Essen"
 L["BUFF_INVALID_INTERVAL"] = "|cffffaa00[SagaLog]|r Gib ein Prüfintervall von mindestens 1 Sekunde ein."
 L["BUFF_INVALID_THRESHOLD"] = "|cffffaa00[SagaLog]|r Gib eine nicht negative Vorwarnzeit ein."
-L["BUFF_WELL_FED"]      = "Satt"
-L["BUFF_WELL_FED_FOOD"] = "Satt (%s)"
-L["BUFF_SLEEPING_BAG"]  = "Schlafsack"
 L["BUFF_WEAPON_ENABLE"] = "An temporäre Waffen-Buffs erinnern"
 L["BUFF_MAIN_HAND"]     = "Waffenhand"
 L["BUFF_OFF_HAND"]      = "Schildhand"
 L["BUFF_WEAPON_ANY"]    = "Beliebiger verfügbarer Waffen-Buff"
 L["BUFF_WEAPON_NONE"]   = "Keine Waffen-Buffs verfügbar"
+L["BUFF_CONSUMABLES"] = "Verbrauchsgüter (Fläschchen, Elixiere, Schriftrollen)"
+L["BUFF_CONSUMABLE_SELECTED"] = "%d Verbrauchsgüter ausgewählt"
+L["BUFF_CONSUMABLE_MISSING"] = "%s (nicht in den Taschen)"
+L["BUFF_CONSUMABLE_NONE"] = "Keine Fläschchen, Elixiere oder Schriftrollen in den Taschen"
+L["OPTIONS_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Addon-Optionen nicht verfügbar; ändere Benachrichtigungen im Hauptfenster."
+
+-- Buff Reminder Tasks & Messages
+L["BUFF_WELL_FED"]      = "Satt"
+L["BUFF_WELL_FED_FOOD"] = "Satt (%s)"
+L["BUFF_SLEEPING_BAG"]  = "Schlafsack"
 L["BUFF_WEAPON_TASK"]   = "%s: %s"
+L["BUFF_CONSUMABLE_APPLY_TIP"] = "Linksklick: Auf dich selbst anwenden (außerhalb des Kampfes)\nRechtsklick: Erinnerung entfernen"
+L["BUFF_CONSUMABLE_ALT"] = "|cffffaa00[SagaLog]|r Verbrauchsgüter können nur auf deinen angemeldeten Charakter angewendet werden."
+L["BUFF_CONSUMABLE_COMBAT"] = "|cffffaa00[SagaLog]|r Verlasse den Kampf, bevor du Verbrauchsgüter über SagaLog verwendest."
+L["BUFF_CONSUMABLE_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Dieses Verbrauchsgut ist nicht in deinen Taschen verfügbar."
 L["BUFF_WEAPON_APPLY_TIP"] = "Linksklick: Auf diese Waffe anwenden (außerhalb des Kampfes)\nRechtsklick: Erinnerung entfernen"
 L["BUFF_WEAPON_ALT"] = "|cffffaa00[SagaLog]|r Waffen-Buffs können nur auf deinen angemeldeten Charakter angewendet werden."
 L["BUFF_WEAPON_COMBAT"] = "|cffffaa00[SagaLog]|r Verlasse den Kampf, bevor du einen Waffen-Buff über SagaLog anwendest."
 L["BUFF_WEAPON_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Keine verfügbare Quelle für diese Waffen-Erinnerung. Prüfe Taschen und Waffen-Buff-Einstellungen."
-L["OPTIONS_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Addon-Optionen nicht verfügbar; ändere Benachrichtigungen im Hauptfenster."
 
 -- Main Window
 L["TAG_FILTER_ALL"]     = "Alle Tags"
@@ -96,9 +108,11 @@ L["MM_LEFT"]            = "Linksklick: SagaLog öffnen/schließen"
 L["MM_RIGHT"]           = "Rechtsklick: Halle der Taten öffnen/schließen"
 L["MM_DRAG"]            = "Ziehen: Minimap-Raben bewegen"
 
--- Chat Messages
+-- Completion Toast
 L["TOAST_TITLE"]        = "Eine Tat für die Sagen!"
 L["TOAST_ALL_DONE"]     = "Alle Taten vollbracht — deine Saga ist geschrieben!"
+
+-- Chat Messages
 L["MSG_COPIED"]         = "|cff00ff00[SagaLog]|r '%s' für |cffffd100%s|r eingeritzt"
 L["MSG_DUPLICATE"]      = "|cffffaa00[SagaLog]|r Warnung: '%s' steht bereits auf der aktiven Liste von %s. Trotzdem hinzugefügt."
 L["MSG_INCOMING"]       = "|cff00ff00[SagaLog]|r Die Raben bringen |cffffd100%d|r neue Aufgabe(n) aus deiner Sippe:"

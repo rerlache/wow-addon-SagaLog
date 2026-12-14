@@ -9,7 +9,7 @@ local scroll = CreateFrame("ScrollFrame", nil, categoryPanel, "UIPanelScrollFram
 scroll:SetPoint("TOPLEFT")
 scroll:SetPoint("BOTTOMRIGHT", -28, 0)
 local panel = CreateFrame("Frame", nil, scroll)
-panel:SetSize(520, 620)
+panel:SetSize(520, 740)
 scroll:SetScrollChild(panel)
 scroll:SetScript("OnSizeChanged", function(_, width) panel:SetWidth(math.max(1, width)) end)
 
@@ -48,7 +48,7 @@ buffCheck:SetPoint("TOPLEFT", buffTitle, "BOTTOMLEFT", 0, -8)
 buffCheck:SetScript("OnClick", function(self)
     SagaLogDB.autoBuffs = not not self:GetChecked()
     ns:RestartBuffTicker()
-    if SagaLogDB.autoBuffs or SagaLogDB.autoWeaponBuffs then ns:CheckBuffReminders() end
+    ns:CheckBuffReminders()
 end)
 
 local buffLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -81,7 +81,7 @@ local function CreateSecondsOption(anchor, labelText, key, defaultValue, minimum
         if SagaLogDB[key] ~= value then
             SagaLogDB[key] = value
             if restart then ns:RestartBuffTicker() end
-            if SagaLogDB.autoBuffs or SagaLogDB.autoWeaponBuffs then ns:CheckBuffReminders() end
+            ns:CheckBuffReminders()
         end
     end)
     return input
@@ -197,6 +197,57 @@ weaponCheck:SetScript("OnClick", function(self)
     end
 end)
 
+local consumableLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+consumableLabel:SetPoint("TOPLEFT", weaponCheck, "BOTTOMLEFT", 0, -100)
+consumableLabel:SetText(L["BUFF_CONSUMABLES"])
+local consumableDropdown = CreateFrame("Frame", "SagaLogConsumableDropDown", panel, "UIDropDownMenuTemplate")
+consumableDropdown:SetPoint("TOPLEFT", consumableLabel, "BOTTOMLEFT", -16, -4)
+UIDropDownMenu_SetWidth(consumableDropdown, 260)
+
+local function RefreshConsumableSelection()
+    local count = 0
+    for _, enabled in pairs(SagaLogDB.selectedConsumableIDs or {}) do
+        if enabled then count = count + 1 end
+    end
+    UIDropDownMenu_SetText(consumableDropdown, string.format(L["BUFF_CONSUMABLE_SELECTED"], count))
+end
+
+UIDropDownMenu_Initialize(consumableDropdown, function(_, level)
+    local choices = ns:GetConsumableBuffChoices()
+    local listed = {}
+    local function AddChoice(id, text)
+        local info = UIDropDownMenu_CreateInfo()
+        info.text, info.isNotRadio, info.keepShownOnClick = text, true, true
+        info.checked = function() return SagaLogDB.selectedConsumableIDs and SagaLogDB.selectedConsumableIDs[id] == true end
+        info.func = function()
+            SagaLogDB.selectedConsumableIDs = SagaLogDB.selectedConsumableIDs or {}
+            SagaLogDB.selectedConsumableIDs[id] = not SagaLogDB.selectedConsumableIDs[id] or nil
+            RefreshConsumableSelection()
+            ns:RestartBuffTicker()
+            ns:CheckBuffReminders()
+        end
+        UIDropDownMenu_AddButton(info, level)
+    end
+    for _, choice in ipairs(choices) do
+        listed[choice.id] = true
+        AddChoice(choice.id, string.format("%s (%d)", choice.name, choice.count))
+    end
+    -- Keep depleted selections accessible so users can turn their reminders off.
+    local missing = {}
+    for id, enabled in pairs(SagaLogDB.selectedConsumableIDs or {}) do
+        if enabled and not listed[id] then table.insert(missing, id) end
+    end
+    table.sort(missing)
+    for _, id in ipairs(missing) do
+        AddChoice(id, string.format(L["BUFF_CONSUMABLE_MISSING"], GetItemInfo(id) or ("item:" .. id)))
+    end
+    if #choices == 0 and #missing == 0 then
+        local info = UIDropDownMenu_CreateInfo()
+        info.text, info.disabled, info.notCheckable = L["BUFF_CONSUMABLE_NONE"], true, true
+        UIDropDownMenu_AddButton(info, level)
+    end
+end)
+
 function ns:RefreshOptions()
     toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
     soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
@@ -206,6 +257,7 @@ function ns:RefreshOptions()
     RefreshFoodSelection()
     weaponCheck:SetChecked(SagaLogDB.autoWeaponBuffs == true)
     RefreshWeaponSelections()
+    RefreshConsumableSelection()
 end
 
 categoryPanel:SetScript("OnShow", function()

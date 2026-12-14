@@ -359,7 +359,7 @@ local dragState
 local function UpdateWeaponAction(row)
     if InCombatLockdown() then return end
     local action = row.weaponAction
-    local macro = row.task and row.task.weaponBuffSource and row.isOwnChar and ns:GetWeaponBuffMacro(row.task)
+    local macro = row.task and row.isOwnChar and ns:GetBuffTaskMacro(row.task)
     local top, bottom = row:GetTop(), row:GetBottom()
     local visible = macro and row:IsVisible() and top and bottom
         and top <= scrollFrame:GetTop() and bottom >= scrollFrame:GetBottom()
@@ -380,7 +380,7 @@ local function UpdateWeaponAction(row)
         end)
         action:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["BUFF_WEAPON_APPLY_TIP"])
+            GameTooltip:SetText(L[row.task.buffType == "consumable" and "BUFF_CONSUMABLE_APPLY_TIP" or "BUFF_WEAPON_APPLY_TIP"])
             GameTooltip:Show()
         end)
         action:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -575,8 +575,12 @@ function ns:RefreshMainFrame()
 
             row.clickTask = function(button)
                 if button == "LeftButton" then
-                    if task.type == "auto_buff" and (task.buffType == "weapon_main" or task.buffType == "weapon_off") then
-                        print(L[not isOwnChar and "BUFF_WEAPON_ALT" or InCombatLockdown() and "BUFF_WEAPON_COMBAT" or "BUFF_WEAPON_UNAVAILABLE"])
+                    if task.type == "auto_buff" and (task.buffType == "weapon_main" or task.buffType == "weapon_off" or task.buffType == "consumable") then
+                        if task.buffType == "consumable" then
+                            print(L[not isOwnChar and "BUFF_CONSUMABLE_ALT" or InCombatLockdown() and "BUFF_CONSUMABLE_COMBAT" or "BUFF_CONSUMABLE_UNAVAILABLE"])
+                        else
+                            print(L[not isOwnChar and "BUFF_WEAPON_ALT" or InCombatLockdown() and "BUFF_WEAPON_COMBAT" or "BUFF_WEAPON_UNAVAILABLE"])
+                        end
                         return
                     end
                     task.done = not task.done

@@ -9,6 +9,7 @@ All notable changes to **SagaLog** are documented in this scroll.
 ## Unreleased
 
 ### Added
+- **Consumable Multi-Select:** Select flasks, elixirs, and scrolls separately from buff food, with an individual pinned, silent click-to-use reminder for each selected item.
 - **Click-to-Apply Weapon Buffs:** Left-click a weapon reminder outside combat to apply the selected consumable or spell rank to its hand. Includes explicit detection of Classic rogue poisons.
 - **Weapon Buff Reminders:** Independent opt-in setting with main-hand and off-hand source dropdowns for bag consumables and learned shaman imbues, with each learned rank selectable separately. Reminders are pinned, silent, and use the shared expiry threshold.
 - **Drag-and-Drop Task Ordering:** Rearrange the viewed character's active tasks using the `::` handle. The order is saved per character, and tasks hidden by a tag filter stay in place.
