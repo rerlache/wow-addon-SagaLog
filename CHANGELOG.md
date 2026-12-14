@@ -12,6 +12,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 - **Marks on the Scroll:** Tags entered with new tasks and imports now appear in the tag filter.
 
 ### Added
+- **The Demonic Pact:** Warlocks can choose different learned demons for solo, group, dungeon, and raid play, with a pinned click-to-summon reminder when the selected companion is missing, dead, or different.
 - **Search the Scrolls:** Filter active tasks, history, dungeon and raid entries, and Legacy challenges by text.
 - **Many Marks per Deed:** Add multiple tags to tasks and imports; filter by any tag and preserve them when copying or exporting.
 

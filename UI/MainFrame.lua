@@ -423,7 +423,8 @@ local function UpdateWeaponAction(row)
         end)
         action:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L[row.task.buffType == "pet_happiness" and (row.task.petSpellID == 6991 and "PET_HAPPINESS_TIP" or "PET_ACTION_TIP")
+            GameTooltip:SetText(L[row.task.buffType == "warlock_pet" and "PET_ACTION_TIP"
+                or row.task.buffType == "pet_happiness" and (row.task.petSpellID == 6991 and "PET_HAPPINESS_TIP" or "PET_ACTION_TIP")
                 or row.task.buffType == "consumable" and "BUFF_CONSUMABLE_APPLY_TIP" or "BUFF_WEAPON_APPLY_TIP"])
             GameTooltip:Show()
         end)
@@ -621,8 +622,8 @@ function ns:RefreshMainFrame()
 
             row.clickTask = function(button)
                 if button == "LeftButton" then
-                    if task.type == "auto_buff" and (task.buffType == "weapon_main" or task.buffType == "weapon_off" or task.buffType == "consumable" or task.buffType == "pet_happiness") then
-                        if task.buffType == "pet_happiness" then
+                    if task.type == "auto_buff" and (task.buffType == "weapon_main" or task.buffType == "weapon_off" or task.buffType == "consumable" or task.buffType == "pet_happiness" or task.buffType == "warlock_pet") then
+                        if task.buffType == "pet_happiness" or task.buffType == "warlock_pet" then
                             print(L[not isOwnChar and "PET_HAPPINESS_ALT" or InCombatLockdown() and "PET_HAPPINESS_COMBAT" or "PET_HAPPINESS_UNAVAILABLE"])
                         elseif task.buffType == "consumable" then
                             print(L[not isOwnChar and "BUFF_CONSUMABLE_ALT" or InCombatLockdown() and "BUFF_CONSUMABLE_COMBAT" or "BUFF_CONSUMABLE_UNAVAILABLE"])

@@ -248,6 +248,62 @@ UIDropDownMenu_Initialize(consumableDropdown, function(_, level)
     end
 end)
 
+local warlockPanel = CreateFrame("Frame", nil, panel)
+warlockPanel:SetPoint("TOPLEFT", consumableDropdown, "BOTTOMLEFT", 16, -16)
+warlockPanel:SetSize(500, 185)
+local warlockTitle = warlockPanel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+warlockTitle:SetPoint("TOPLEFT")
+warlockTitle:SetText(L["WARLOCK_PET_OPTIONS"])
+
+local warlockSelectors = {}
+local function RefreshWarlockSelections()
+    local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
+    for _, selector in ipairs(warlockSelectors) do
+        local id = db and db.warlockDemons and db.warlockDemons[selector.key]
+        local text = L["WARLOCK_PET_NONE"]
+        if id then
+            text = GetSpellInfo(id) or ("spell:" .. id)
+            if not IsSpellKnown(id) then text = string.format(L["WARLOCK_PET_UNLEARNED"], text) end
+        end
+        UIDropDownMenu_SetText(selector.dropdown, text)
+    end
+end
+
+local function CreateWarlockSelector(key, labelKey, x, y)
+    local label = warlockPanel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", warlockTitle, "BOTTOMLEFT", x, y)
+    label:SetText(L[labelKey])
+    local dropdown = CreateFrame("Frame", nil, warlockPanel, "UIDropDownMenuTemplate")
+    dropdown:SetPoint("TOPLEFT", label, "BOTTOMLEFT", -16, -4)
+    UIDropDownMenu_SetWidth(dropdown, 180)
+    table.insert(warlockSelectors, { key = key, dropdown = dropdown })
+    UIDropDownMenu_Initialize(dropdown, function(_, level)
+        local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
+        if not db then return end
+        local function AddChoice(id, text)
+            local info = UIDropDownMenu_CreateInfo()
+            info.text = text
+            info.checked = (db.warlockDemons and db.warlockDemons[key]) == id
+            info.func = function()
+                db.warlockDemons = db.warlockDemons or {}
+                db.warlockDemons[key] = id
+                RefreshWarlockSelections()
+                ns:CheckWarlockPetReminder()
+            end
+            UIDropDownMenu_AddButton(info, level)
+        end
+        AddChoice(nil, L["WARLOCK_PET_NONE"])
+        for _, choice in ipairs(ns:GetWarlockDemonChoices()) do
+            AddChoice(choice.id, choice.name)
+        end
+    end)
+end
+
+CreateWarlockSelector("solo", "WARLOCK_PET_SOLO", 0, -12)
+CreateWarlockSelector("group", "WARLOCK_PET_GROUP", 240, -12)
+CreateWarlockSelector("dungeon", "WARLOCK_PET_DUNGEON", 0, -85)
+CreateWarlockSelector("raid", "WARLOCK_PET_RAID", 240, -85)
+
 function ns:RefreshOptions()
     toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
     soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
@@ -258,6 +314,10 @@ function ns:RefreshOptions()
     weaponCheck:SetChecked(SagaLogDB.autoWeaponBuffs == true)
     RefreshWeaponSelections()
     RefreshConsumableSelection()
+    local _, class = UnitClass("player")
+    warlockPanel:SetShown(class == "WARLOCK")
+    panel:SetHeight(class == "WARLOCK" and 940 or 740)
+    if class == "WARLOCK" then RefreshWarlockSelections() end
 end
 
 categoryPanel:SetScript("OnShow", function()

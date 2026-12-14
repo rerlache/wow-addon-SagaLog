@@ -252,9 +252,64 @@ local function GetPetReminderSpell()
     if happiness and happiness < 3 then return 6991 end
 end
 
+local WARLOCK_DEMONS = {
+    { spellID = 688, creatureID = 416 },
+    { spellID = 697, creatureID = 1860 },
+    { spellID = 712, creatureID = 1863 },
+    { spellID = 691, creatureID = 417 },
+    { spellID = 30146, creatureID = 17252 },
+    { spellID = 427733, creatureID = 213450 },
+}
+
+function ns:GetWarlockDemonChoices()
+    local choices = {}
+    local _, class = UnitClass("player")
+    if class ~= "WARLOCK" then return choices end
+    for _, demon in ipairs(WARLOCK_DEMONS) do
+        local name = GetSpellInfo(demon.spellID)
+        if name and IsSpellKnown(demon.spellID) then
+            table.insert(choices, { id = demon.spellID, name = name })
+        end
+    end
+    return choices
+end
+
+local function GetWarlockPetReminder()
+    local _, class = UnitClass("player")
+    if class ~= "WARLOCK" then return nil end
+    local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
+    if not db or not db.warlockDemons then return nil end
+
+    local _, instanceType = IsInInstance()
+    local situation = instanceType == "raid" and "raid"
+        or instanceType == "party" and "dungeon"
+        or IsInRaid() and "raid"
+        or IsInGroup() and "group"
+        or "solo"
+    local selected = db.warlockDemons[situation]
+    for _, demon in ipairs(WARLOCK_DEMONS) do
+        if demon.spellID == selected then
+            local guid = UnitGUID("pet")
+            local creatureID = guid and tonumber(guid:match("^[^-]+%-[^-]+%-[^-]+%-[^-]+%-[^-]+%-(%d+)%-"))
+            if not UnitExists("pet") or UnitIsDeadOrGhost("pet") or creatureID ~= demon.creatureID then
+                return selected
+            end
+            return nil
+        end
+    end
+end
+
 function ns:GetBuffTaskMacro(task)
     if task.type == "auto_buff" and task.buffType == "pet_happiness" then
         local spellID = GetPetReminderSpell()
+        if spellID and spellID == task.petSpellID and IsSpellKnown(spellID) then
+            local name = GetSpellInfo(spellID)
+            if name then return "/cast " .. name end
+        end
+        return nil
+    end
+    if task.type == "auto_buff" and task.buffType == "warlock_pet" then
+        local spellID = GetWarlockPetReminder()
         if spellID and spellID == task.petSpellID and IsSpellKnown(spellID) then
             local name = GetSpellInfo(spellID)
             if name then return "/cast " .. name end
@@ -347,9 +402,38 @@ function ns:CheckPetHappinessReminder()
     if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then ns:RefreshMainFrame() end
 end
 
+function ns:CheckWarlockPetReminder()
+    local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
+    if not db or not db.active then return end
+    local spellID = GetWarlockPetReminder()
+    local task = FindAutoBuffTask(db, "warlock_pet")
+    local changed = false
+    if spellID then
+        local name = GetSpellInfo(spellID) or ("spell:" .. spellID)
+        local text = string.format(ns.L["WARLOCK_PET_TASK"], name)
+        if not task then
+            table.insert(db.active, {
+                type = "auto_buff", buffType = "warlock_pet",
+                text = text, petSpellID = spellID, tag = "Pet", done = false,
+            })
+            changed = true
+        elseif task.petSpellID ~= spellID or task.text ~= text or task.done then
+            task.petSpellID, task.text, task.done = spellID, text, false
+            changed = true
+        end
+    elseif task then
+        for i, existing in ipairs(db.active) do
+            if existing == task then table.remove(db.active, i); break end
+        end
+        changed = true
+    end
+    if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then ns:RefreshMainFrame() end
+end
+
 -- Evaluates buff timers against the configured reactivate threshold.
 function ns:CheckBuffReminders()
     ns:CheckPetHappinessReminder()
+    ns:CheckWarlockPetReminder()
     if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
     ns:CheckConsumableReminders()
     if SagaLogDB.autoBuffs == false and not SagaLogDB.autoWeaponBuffs then return end

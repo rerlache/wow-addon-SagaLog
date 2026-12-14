@@ -81,6 +81,12 @@ Hunters who have **Lone Wolf** learned receive no Feed Pet, Revive Pet, or Call 
 
 No hunter walks the wilds alone. A pinned reminder bids you **Feed your hunting companion** below maximum happiness, **Revive your fallen companion** when dead, or **Call your hunting companion** when dismissed. Left-click outside combat to cast the corresponding learned spell: **Feed Pet**, **Revive Pet**, or **Call Pet**. Feeding also opens your bags so you can select suitable food; calling and reviving do not. The reminder disappears silently when a living, happy pet is active, independently of other buff-reminder settings.
 
+### The Warlock & the Demonic Pact
+
+Warlocks can choose a learned demon separately for solo travel, a group outside instances, dungeons, and raids under **Demonic companions** in addon options. Each choice is saved per character and defaults to **No reminder**. Dungeon and raid instances take precedence over group membership; outside an instance a raid group uses the raid choice.
+
+When the chosen demon is missing, dead, or different from the active pet, a pinned, silent reminder appears. Left-click it outside combat to cast the selected summoning spell; summoning still requires the spell's normal reagents and conditions. The reminder vanishes once the chosen demon is active. If a previously selected spell is no longer learned, it remains visible in options and its reminder cannot be cast until relearned or changed. Standard imp, voidwalker, succubus, felhunter, and felguard summons are supported when learned.
+
 ### Marks on the Scroll
 
 The **All tags** dropdown filters the viewed character's active list by an existing task tag. Choose **All tags** to show the full list again; switching characters resets the filter.
@@ -223,7 +229,7 @@ SagaLog/
 ├── Core/
 │   ├── Database.lua          # Character storage, history, and cross-character tasks
 │   ├── Parser.lua            # Smart detection and instance catalog
-│   ├── BuffWatcher.lua       # Camp supplies, weapon buffs, consumables, and hunter pet care
+│   ├── BuffWatcher.lua       # Camp supplies, weapon buffs, consumables, and pet reminders
 │   └── Events.lua            # Progress and login event handlers
 └── UI/
     ├── MinimapButton.lua     # Draggable minimap raven
