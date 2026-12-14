@@ -54,26 +54,33 @@ function ns:CheckAllProgress()
             if task.type == "level" and playerLevel >= task.level then
                 task.done = true
                 changed = true
+                TriggerTaskCompleted(playerDB, task.text)
             elseif task.type == "quest" and C_QuestLog.IsQuestFlaggedCompleted(task.id) then
                 task.done = true
                 changed = true
+                TriggerTaskCompleted(playerDB, task.text)
             elseif task.type == "item" and C_Item.GetItemCount(task.id, true) >= task.count then
                 task.done = true
                 changed = true
+                TriggerTaskCompleted(playerDB, task.text)
             elseif task.type == "item_name" and C_Item.GetItemCount(task.name, true) >= task.count then
                 task.done = true
                 changed = true
+                TriggerTaskCompleted(playerDB, task.text)
             elseif task.type == "prof" and ns:GetProfessionSkill(task.prof) >= task.rank then
                 task.done = true
                 changed = true
+                TriggerTaskCompleted(playerDB, task.text)
             elseif task.type == "rep" and ns:GetFactionStanding(task.faction) >= task.standing then
                 task.done = true
                 changed = true
+                TriggerTaskCompleted(playerDB, task.text)
             elseif task.type == "legacy" then
                 local _, _, _, completed = GetAchievementInfo(task.id)
                 if completed then
                     task.done = true
                     changed = true
+                    TriggerTaskCompleted(playerDB, task.text)
                 end
             end
         end
@@ -81,6 +88,22 @@ function ns:CheckAllProgress()
 
     if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then
         ns:RefreshMainFrame()
+    end
+end
+
+-- Prüft, ob noch offene Aufgaben übrig sind, und löst den Toast aus
+local function TriggerTaskCompleted(playerDB, taskText)
+    if not ns.ShowCompletionToast then return end
+    local anyOpen = false
+    for _, t in ipairs(playerDB.active) do
+        if not t.done then
+            anyOpen = true
+            break
+        end
+    end
+    ns:ShowCompletionToast(taskText, false)
+    if not anyOpen then
+        ns:ShowCompletionToast(nil, true)
     end
 end
 
@@ -133,6 +156,7 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
                         if matched then
                             task.done = true
                             updated = true
+                            TriggerTaskCompleted(playerDB, task.text)
                         end
                     end
                 end

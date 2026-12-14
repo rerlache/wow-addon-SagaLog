@@ -2,10 +2,10 @@
 
 > *Every deed leaves a rune. Every victory earns a place in the sagas.*
 
-A swift and thoughtful task ledger for **World of Warcraft: Forever**  
+A personal task ledger and checklist for **World of Warcraft: Forever**  
 **Interface:** `16001`
 
-SagaLog records the trials of every journey — levels, professions, reputations, quests, materials, dungeons, raids, and Legacy Challenges — then strikes completed deeds from the scroll as they occur.
+Inscribe your own custom goals or offer SagaLog a prepared scroll of tasks—it tracks your trials across levels, professions, reputations, quests, materials, dungeons, raids, and Legacy Challenges, striking completed deeds from the scroll as they occur. Any personal note without an auto-trigger can also be marked off by hand at any time.
 
 ## Your Saga Awaits
 
@@ -13,6 +13,7 @@ No hunt through menus is needed. Speak a goal in plain words or offer SagaLog a 
 
 ### Deeds of Progress
 
+- **Personal Notes** — `Clean bank tabs` or `Whisper guild leader` (Left-click to mark complete, Right-click to remove)
 - **Levels** — `Reach Level 35` or `lvl 40`
 - **Professions** — `Mining 225` or `Reach 300 First Aid`
 - **Reputation** — `Revered with Argent Dawn` or `Stormwind Exalted`
@@ -23,7 +24,7 @@ No hunt through menus is needed. Speak a goal in plain words or offer SagaLog a 
 
 ## The Strength of the Ledger
 
-### Automatic Auto-Scribing
+### Automatic Auto-Scribing & Heraldry
 
 SagaLog understands your goals and updates them as the world responds:
 
@@ -32,22 +33,24 @@ SagaLog understands your goals and updates them as the world responds:
 - Honors localized faction standings.
 - Recognizes final bosses through language-independent NPC IDs.
 - Scans Legacy Achievements in the current client.
-- Completes relevant tasks in real time.
+- Completes relevant tasks in real time, or lets you toggle any entry manually with a Left-Click.
+- Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
 
 ### The Clan of Alts
 
 Send a task to another character and it follows them across the realm:
 
 - View and edit every known character's active list.
+- Automatically routes profession goals to the alt who knows that craft if your active character does not.
 - Send a task with a single `>` rune.
 - Copy a task to an alt or export it as text.
 - Receive a login notification for tasks sent or routed to you.
 
 ### The Hall of Deeds
 
-Completed tasks are carried into the history hall:
+Completed tasks—whether auto-scribed or checked off by hand—are carried into the history hall:
 
-- Automatic archiving adds the date and time.
+- Automatic archiving adds the date and time upon login or `/reload`.
 - Browse the history of any character.
 - Restore an old task or remove it from the annals.
 - Copy a past milestone onto the active character.
@@ -70,8 +73,8 @@ The draggable minimap button keeps both books within reach:
 
 ### Installation
 
-1. Clone or download the repository.
-2. Place it beneath your addon directory:
+1. Download the latest `SagaLog-<version>.zip` from the [Releases](../../releases) page, or clone this repository.
+2. Place the `SagaLog` folder beneath your addon directory:
    ```text
    <WoW Forever Folder>/Interface/AddOns/SagaLog/
    ```
@@ -100,6 +103,7 @@ The draggable minimap button keeps both books within reach:
 Write a single task in the upper field, or inscribe many tasks in the lower scroll. Separate batch tasks with new lines or semicolons (`;`).
 
 ```text
+Clean bank tabs
 Level 35; Mining 225; Finish HoT
 Reach 300 First Aid
 Clear Barrow Deeps
@@ -172,7 +176,8 @@ SagaLog/
     ├── MainFrame.lua         # Main ledger and character switcher
     ├── HistoryFrame.lua      # Archived deeds and milestone reuse
     ├── LegacyListFrame.lua   # Legacy Challenge catalog
-    └── InstanceListFrame.lua # Dungeon and raid codex
+    ├── InstanceListFrame.lua # Dungeon and raid codex
+    └── ToastFrame.lua        # Auto-fading completion banner and sound alert
 ```
 
 ## Language of the Skalds
