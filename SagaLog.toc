@@ -3,7 +3,7 @@
 ## Notes: Write your own deeds and check them off automatically as you play.
 ## Notes-deDE: Halte deine eigenen Ziele fest und lass sie beim Spielen automatisch abhaken.
 ## Author: rerlache
-## Version: 1.9.0
+## Version: 1.10.0
 ## IconTexture: Interface\AddOns\SagaLog\SagaLog
 ## SavedVariables: SagaLogDB
 
@@ -18,3 +18,4 @@ UI\HistoryFrame.lua
 UI\LegacyListFrame.lua
 UI\InstanceListFrame.lua
 UI\ToastFrame.lua
+UI\Options.lua

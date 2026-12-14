@@ -61,12 +61,12 @@ function ns:RefreshLegacyFrame()
             local db = ns:GetViewedDB()
             if not db then return end
             local isOwnChar = (ns.ViewedCharKey == ns.PlayerCharKey)
-            table.insert(db.active, {
+            ns:AddActiveTask(db, {
                 type = "legacy",
                 id = ach.id,
                 text = "Legacy: " .. ach.name,
                 done = isOwnChar and ach.completed or false
-            })
+            }, ns.ViewedCharKey or ns.PlayerCharKey)
             if ns.RefreshMainFrame then ns:RefreshMainFrame() end
         end)
 

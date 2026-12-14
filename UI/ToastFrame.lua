@@ -3,6 +3,7 @@ local L = ns.L
 
 local toastQueue = {}
 local isShowing = false
+local toastGeneration = 0
 
 local toast = CreateFrame("Frame", "SagaLogToastFrame", UIParent, "BackdropTemplate")
 toast:SetSize(320, 64)
@@ -30,6 +31,12 @@ body:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -4)
 body:SetPoint("RIGHT", -14, 0)
 body:SetJustifyH("LEFT")
 
+local function PlayCompletionSound()
+    if not SagaLogDB.completionSoundMuted and PlaySound then
+        PlaySound(878) -- igQuestListComplete
+    end
+end
+
 -- Displays queued completion toasts in order, one at a time.
 local function ShowNextToast()
     if #toastQueue == 0 then
@@ -42,24 +49,39 @@ local function ShowNextToast()
     header:SetText(item.title)
     body:SetText(item.text)
 
-    -- Play the standard WoW quest or achievement completion sound.
-    if PlaySound then
-        PlaySound(878) -- igQuestListComplete
-    end
+    PlayCompletionSound()
 
     UIFrameFadeIn(toast, 0.3, 0, 1)
 
+    local generation = toastGeneration
     C_Timer.After(4.0, function()
+        if generation ~= toastGeneration then return end
         UIFrameFadeOut(toast, 0.5, 1, 0)
         C_Timer.After(0.55, function()
+            if generation ~= toastGeneration then return end
             toast:Hide()
             ShowNextToast()
         end)
     end)
 end
 
+function ns:SetCompletionToastsMuted(muted)
+    SagaLogDB.completionToastsMuted = muted
+    if muted then
+        toastGeneration = toastGeneration + 1
+        wipe(toastQueue)
+        isShowing = false
+        UIFrameFadeRemoveFrame(toast)
+        toast:Hide()
+    end
+end
+
 -- Adds a task completion message to the toast queue.
 function ns:ShowCompletionToast(taskText, allCompleted)
+    if SagaLogDB.completionToastsMuted then
+        PlayCompletionSound()
+        return
+    end
     table.insert(toastQueue, {
         title = L["TOAST_TITLE"],
         text = allCompleted and ("|cff00ff00" .. L["TOAST_ALL_DONE"] .. "|r") or ("|cffffffff" .. taskText .. "|r")

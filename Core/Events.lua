@@ -43,6 +43,8 @@ function ns:GetFactionStanding(factionTarget)
     return 0
 end
 
+local TriggerTaskCompleted
+
 -- Updates completion state for tasks tied to the logged-in character.
 function ns:CheckAllProgress()
     local playerDB = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
@@ -114,7 +116,7 @@ function ns:CheckAllProgress()
 end
 
 -- Queues a completion toast and adds a final toast when no active tasks remain.
-local function TriggerTaskCompleted(playerDB, taskText)
+TriggerTaskCompleted = function(playerDB, taskText)
     if not ns.ShowCompletionToast then return end
     local anyOpen = false
     for _, t in ipairs(playerDB.active) do

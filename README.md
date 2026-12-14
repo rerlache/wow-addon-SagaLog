@@ -1,10 +1,10 @@
 # SagaLog
 
-[![GitHub Release](https://shields.io)](https://github.com)
-[![GitHub Downloads](https://shields.io)](https://github.com)
-[![Build Status](https://shields.io)](https://github.com)
-![WoW Interface](https://shields.io)
-[![License](https://shields.io)](LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/rerlache/wow-addon-SagaLog?style=flat-square&color=d4af37)](https://github.com/rerlache/wow-addon-SagaLog/releases)
+[![GitHub Downloads](https://img.shields.io/github/downloads/rerlache/wow-addon-SagaLog/total?style=flat-square&color=2ea44f)](https://github.com/rerlache/wow-addon-SagaLog/releases)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/rerlache/wow-addon-SagaLog/release.yml?branch=main&style=flat-square)](https://github.com/rerlache/wow-addon-SagaLog/actions)
+![WoW Interface](https://img.shields.io/badge/WoW_Interface-16001-blue?style=flat-square)
+[![License](https://img.shields.io/github/license/rerlache/wow-addon-SagaLog?style=flat-square)](LICENSE)
 
 <img src="./Assets/SagaLog.jpg" alt="SagaLog icon" width="128">
 

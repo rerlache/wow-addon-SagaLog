@@ -19,6 +19,12 @@ end
 function ns:InitDB()
     SagaLogDB.chars = SagaLogDB.chars or {}
     SagaLogDB.minimapAngle = SagaLogDB.minimapAngle or 220
+    if SagaLogDB.completionToastsMuted == nil then
+        SagaLogDB.completionToastsMuted = SagaLogDB.completionNotificationsMuted == true
+    end
+    if SagaLogDB.completionSoundMuted == nil then
+        SagaLogDB.completionSoundMuted = SagaLogDB.completionNotificationsMuted == true
+    end
 
     local charKey = ns:GetCurrentCharKey()
     ns.PlayerCharKey = charKey
@@ -35,6 +41,17 @@ function ns:InitDB()
     pDB.active = pDB.active or {}
     pDB.history = pDB.history or {}
     pDB.level = UnitLevel("player")
+end
+
+function ns:AddActiveTask(db, task, charKey)
+    local text = string.lower(task.text:match("^%s*(.-)%s*$"))
+    for _, existing in ipairs(db.active) do
+        if string.lower(existing.text:match("^%s*(.-)%s*$")) == text then
+            print(string.format(ns.L["MSG_DUPLICATE"], task.text, charKey))
+            break
+        end
+    end
+    table.insert(db.active, task)
 end
 
 -- Creates an independent copy of a task for another character.
@@ -54,7 +71,7 @@ function ns:CopyTaskToChar(task, targetCharKey)
         copy.fromChar = (ns.PlayerCharKey or "Alt"):match("^([^-]+)")
     end
 
-    table.insert(targetDB.active, copy)
+    ns:AddActiveTask(targetDB, copy, targetCharKey)
     print(string.format(ns.L["MSG_COPIED"], copy.text, targetCharKey))
 end
 

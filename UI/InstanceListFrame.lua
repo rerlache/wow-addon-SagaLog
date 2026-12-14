@@ -80,12 +80,12 @@ function ns:RefreshInstanceFrame()
             row:SetScript("OnClick", function()
                 local db = ns:GetViewedDB()
                 if not db then return end
-                table.insert(db.active, {
+                ns:AddActiveTask(db, {
                     type = "boss",
                     npcID = entry.npcID,
                     text = string.format("[%s] %s", entry.code, entry.name),
                     done = false
-                })
+                }, ns.ViewedCharKey or ns.PlayerCharKey)
                 if ns.RefreshMainFrame then ns:RefreshMainFrame() end
             end)
             row.label:SetText(string.format("|cffffd100[%s]|r |cffffffff%s|r |cff888888(%s)|r", entry.code, entry.name, entry.lvl))

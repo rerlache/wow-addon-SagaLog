@@ -11,6 +11,9 @@ L["IMPORT_BTN"]         = "Import"
 L["EXPORT_ALL_BTN"]     = "Export Scroll"
 L["ARCHIVE_BTN"]        = "Archive Deeds"
 L["CLEAR_HIST_BTN"]     = "Clear Annals"
+L["COMPLETION_TOAST"]   = "Completion toast"
+L["COMPLETION_SOUND"]   = "Completion sound"
+L["OPTIONS_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Addon options are unavailable; use the main window to change notifications."
 
 -- Main Frame
 L["STATUS_DEFAULT"]     = "|cff888888SagaLog | L-Click: Mark | R-Click: Banish | [>]: Send|r"
@@ -72,6 +75,7 @@ L["MM_DRAG"]            = "Drag: Move the Minimap Raven"
 L["TOAST_TITLE"]        = "A Deed for the Sagas!"
 L["TOAST_ALL_DONE"]     = "All deeds complete — your saga is told!"
 L["MSG_COPIED"]         = "|cff00ff00[SagaLog]|r Inscribed '%s' for |cffffd100%s|r"
+L["MSG_DUPLICATE"]      = "|cffffaa00[SagaLog]|r Warning: '%s' is already on %s's active list. Added anyway."
 L["MSG_INCOMING"]       = "|cff00ff00[SagaLog]|r The ravens bear |cffffd100%d|r new task(s) from your clan:"
 L["MSG_FROM_FORMAT"]    = "'%s' (from %s)"
 

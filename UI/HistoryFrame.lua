@@ -137,7 +137,7 @@ function ns:RefreshHistoryFrame()
             if button == "LeftButton" then
                 task.done = false
                 task.completedAt = nil
-                table.insert(histDB.active, task)
+                ns:AddActiveTask(histDB, task, histKey)
                 table.remove(histDB.history, i)
                 if ns.ViewedCharKey == histKey and ns.RefreshMainFrame then
                     ns:RefreshMainFrame()
