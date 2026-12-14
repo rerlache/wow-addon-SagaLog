@@ -239,7 +239,28 @@ function ns:GetConsumableBuffChoices()
     return choices
 end
 
+local function GetPetReminderSpell()
+    local _, class = UnitClass("player")
+    if class ~= "HUNTER" then return nil end
+    if IsSpellKnown(415370) then return nil end
+    if UnitIsDeadOrGhost("pet") then return 982 end
+    if not UnitExists("pet") then
+        if IsSpellKnown(883) then return 883 end
+        return nil
+    end
+    local happiness = GetPetHappiness()
+    if happiness and happiness < 3 then return 6991 end
+end
+
 function ns:GetBuffTaskMacro(task)
+    if task.type == "auto_buff" and task.buffType == "pet_happiness" then
+        local spellID = GetPetReminderSpell()
+        if spellID and spellID == task.petSpellID and IsSpellKnown(spellID) then
+            local name = GetSpellInfo(spellID)
+            if name then return "/cast " .. name end
+        end
+        return nil
+    end
     if task.type == "auto_buff" and task.buffType == "consumable" and task.consumableAvailable then
         return "/use [@player] item:" .. task.itemID
     end
@@ -298,8 +319,37 @@ function ns:CheckConsumableReminders()
     if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then ns:RefreshMainFrame() end
 end
 
+function ns:CheckPetHappinessReminder()
+    local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
+    if not db or not db.active then return end
+    local spellID = GetPetReminderSpell()
+    local labels = { [6991] = "PET_HAPPINESS_TASK", [982] = "PET_REVIVE_TASK", [883] = "PET_CALL_TASK" }
+    local task = FindAutoBuffTask(db, "pet_happiness")
+    local changed = false
+    if spellID and not task then
+        table.insert(db.active, {
+            type = "auto_buff", buffType = "pet_happiness",
+            text = ns.L[labels[spellID]], petSpellID = spellID, tag = "Pet", done = false,
+        })
+        changed = true
+    elseif spellID and task then
+        local text = ns.L[labels[spellID]]
+        if task.petSpellID ~= spellID or task.text ~= text or task.done then
+            task.petSpellID, task.text, task.done = spellID, text, false
+            changed = true
+        end
+    elseif not spellID and task then
+        for i, existing in ipairs(db.active) do
+            if existing == task then table.remove(db.active, i); break end
+        end
+        changed = true
+    end
+    if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then ns:RefreshMainFrame() end
+end
+
 -- Evaluates buff timers against the configured reactivate threshold.
 function ns:CheckBuffReminders()
+    ns:CheckPetHappinessReminder()
     if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
     ns:CheckConsumableReminders()
     if SagaLogDB.autoBuffs == false and not SagaLogDB.autoWeaponBuffs then return end

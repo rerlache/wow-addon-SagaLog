@@ -18,7 +18,7 @@ Inscribe your own custom goals or offer SagaLog a prepared scroll of tasks—it 
 
 No hunt through menus is needed. Speak a goal in plain words, **Shift-click** an item from your bags, or offer SagaLog a prepared roll of tasks. When the deed is done, the rune is marked.
 
-SagaLog warns in chat when a task with the same text is already on the destination character's active list. Matching ignores ASCII capitalization and surrounding whitespace; duplicates are still added.
+Before a deed is carved twice, SagaLog's scribe warns in chat when the same text already appears on the destination character's active scroll. Matching ignores ASCII capitalization and surrounding whitespace; duplicates are still added.
 
 ### Ordering Your Deeds
 
@@ -39,7 +39,7 @@ When a tag filter is active, only the visible tasks are reordered; hidden tasks 
 
 ## The Strength of the Ledger
 
-### Automatic Auto-Scribing & Heraldry
+### The Scribe & the Herald
 
 SagaLog understands your goals and updates them as the world responds:
 
@@ -53,25 +53,31 @@ SagaLog understands your goals and updates them as the world responds:
 - Scans Legacy Achievements in the current client.
 - Completes relevant tasks in real time, or lets you toggle any entry manually with a Left-Click.
 - Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
-- Use **Completion toast** and **Completion sound** in the SagaLog panel under in-game Options > AddOns to control them independently. Both settings are shared across characters and saved between sessions.
+- Choose whether the herald raises a banner or sounds a call: **Herald's banner (completion toast)** and **Herald's call (completion sound)** in Options > AddOns > SagaLog work independently. Both settings are shared across characters and saved between sessions.
 
-### Buff Reminders
+### Provisions for the Long Road
 
-Enable **Buff reminders** in Options > AddOns > SagaLog to track the logged-in character's Well Fed and Sleeping Bag buffs. Reminders are off by default. SagaLog adds a task when a watched buff is missing or nearing expiry and the corresponding food or sleeping bag is in your bags; it marks the task complete when the buff has enough time remaining. Checks pause in combat and while dead.
+No warrior should march on an empty stomach. Under **Supplies for the Journey** in Options > AddOns > SagaLog, enable **Camp reminders: Well Fed and Sleeping Bag** to watch the logged-in character's buffs. Reminders are off by default. SagaLog adds a task when a watched buff is missing or nearing expiry and the corresponding food or sleeping bag is in your bags; it marks the task complete when the buff has enough time remaining. Checks pause in combat and while dead.
 
 Buff reminder tasks are pinned above regular tasks and marked with `*` instead of a drag handle. They still respect the tag filter and complete silently, without a completion toast or sound.
 
-**Temporary weapon buffs** have their own opt-in checkbox. Enabling it reveals main-hand and off-hand dropdowns listing weapon-enhancement consumables in your bags (such as stones, oils, and poisons) and learned shaman imbues (Rockbiter, Flametongue, Frostbrand, and Windfury). Each learned spell rank is listed separately, and each hand remembers its selected spell and rank. Choose a source for each hand or leave it on **Any available weapon buff**. A reminder is created only when a source is available and a weapon is equipped; shields and other non-weapons are ignored.
+**Ready the steel.** The **Battle readiness: temporary weapon buffs** checkbox reveals main-hand and off-hand dropdowns listing weapon-enhancement consumables in your bags (such as stones, oils, and poisons) and learned shaman imbues (Rockbiter, Flametongue, Frostbrand, and Windfury). Each learned spell rank is listed separately, and each hand remembers its selected spell and rank. Choose a source for each hand or leave it on **Any available weapon buff**. A reminder is created only when a source is available and a weapon is equipped; shields and other non-weapons are ignored.
 
 Weapon reminders use the same check interval and expiry threshold, stay pinned, and complete silently. Left-click a weapon reminder outside combat to apply its selected item or spell rank to that hand on your logged-in character. Right-click still removes the reminder. Rogue poisons in your bags are included alongside other weapon consumables. Application may require the game's replacement confirmation; the reminder completes only when the weapon enchant is detected.
 
 Any active temporary enchant counts as buffed, even if it differs from the selected source; permanent enchants do not count. Disabling weapon reminders removes their tasks.
 
-**Consumables** are separate from the single buff-food selection. In addon options, select multiple bag items from **Consumables (flasks, elixirs, scrolls)**. Each selection creates its own pinned, silent reminder; left-click it outside combat to use the item on yourself. The task completes when the item's use-spell buff is detected and reopens when it expires or reaches the shared expiry threshold. Some custom items whose use spell differs from their applied aura may not be detected.
+**Stock the war chest.** Consumables are separate from the single buff-food selection. In addon options, select multiple bag items from **Battle supplies (flasks, elixirs, scrolls)**. Each selection carves its own pinned, silent reminder; left-click it outside combat to use the item on yourself. The task completes when the item's use-spell buff is detected and reopens when it expires or reaches the shared expiry threshold. Some custom items whose use spell differs from their applied aura may not be detected.
 
 Selections persist across sessions. Depleted items remain selectable for removal and existing tasks remain visible, but cannot be used until restocked. Deselecting an item removes its reminder. Conflicting consumables are not prevented; choose combinations supported by your client.
 
 Choose any eligible food or a specific food from your bags, set the check interval (default: 5 seconds), and choose how many seconds before expiry to reactivate the reminder (default: 0). The food list includes Food & Drink items with a required level greater than zero; this does not guarantee every listed item grants Well Fed. Settings are shared across characters. Disabling reminders stops checks but leaves existing reminder tasks on the scroll.
+
+### The Hunter & the Loyal Companion
+
+Hunters who have **Lone Wolf** learned receive no Feed Pet, Revive Pet, or Call Pet reminders; existing pet reminders are removed when the talent is learned.
+
+No hunter walks the wilds alone. A pinned reminder bids you **Feed your hunting companion** below maximum happiness, **Revive your fallen companion** when dead, or **Call your hunting companion** when dismissed. Left-click outside combat to cast the corresponding learned spell: **Feed Pet**, **Revive Pet**, or **Call Pet**. Feeding also opens your bags so you can select suitable food; calling and reviving do not. The reminder disappears silently when a living, happy pet is active, independently of other buff-reminder settings.
 
 ### Marks on the Scroll
 
@@ -99,7 +105,7 @@ Completed tasks—whether auto-scribed or checked off by hand—are carried into
 - Copy a past milestone onto the active character.
 - Clear the selected history when a new chapter begins.
 
-### The Browsers
+### Codices of Trials & Legends
 
 - `/sagainstances` or the **Dungeons** button opens the categorized dungeon and raid codex.
 - `/sagalegacy` or the **Legacy** button opens the Legacy Challenge catalog.
@@ -215,7 +221,7 @@ SagaLog/
 ├── Core/
 │   ├── Database.lua          # Character storage, history, and cross-character tasks
 │   ├── Parser.lua            # Smart detection and instance catalog
-│   ├── BuffWatcher.lua       # Optional food and sleeping bag reminders
+│   ├── BuffWatcher.lua       # Camp supplies, weapon buffs, consumables, and hunter pet care
 │   └── Events.lua            # Progress and login event handlers
 └── UI/
     ├── MinimapButton.lua     # Draggable minimap raven

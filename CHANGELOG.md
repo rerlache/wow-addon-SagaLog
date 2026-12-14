@@ -2,26 +2,30 @@
 
 > *Every update carved in stone, every milestone remembered in the annals of SagaLog.*
 
-All notable changes to **SagaLog** are documented in this scroll.
+The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
 ## Unreleased
 
+*At the forge: the next chapter of the saga.*
+
 ### Added
-- **Consumable Multi-Select:** Select flasks, elixirs, and scrolls separately from buff food, with an individual pinned, silent click-to-use reminder for each selected item.
-- **Click-to-Apply Weapon Buffs:** Left-click a weapon reminder outside combat to apply the selected consumable or spell rank to its hand. Includes explicit detection of Classic rogue poisons.
-- **Weapon Buff Reminders:** Independent opt-in setting with main-hand and off-hand source dropdowns for bag consumables and learned shaman imbues, with each learned rank selectable separately. Reminders are pinned, silent, and use the shared expiry threshold.
-- **Drag-and-Drop Task Ordering:** Rearrange the viewed character's active tasks using the `::` handle. The order is saved per character, and tasks hidden by a tag filter stay in place.
-- **Optional Buff Reminders:** Track Well Fed and Sleeping Bag buffs with configurable check interval, expiry threshold, and food selection in addon options. Buff reminder tasks stay pinned above regular tasks and complete without a toast or sound.
+- **The Lone Hunter:** Hunters with Lone Wolf learned no longer receive feeding, revival, or calling reminders for a companion.
+- **The Hunter's Loyal Companion — Pet Care:** A pinned reminder to feed an unhappy companion, revive a fallen one, or call a dismissed pet. Click outside combat to cast the corresponding learned spell; feeding also opens bags for food selection.
+- **The War Chest — Consumable Multi-Select:** Choose flasks, elixirs, and scrolls separately from feast provisions, with an individual pinned, silent click-to-use reminder for each selected item.
+- **Ready the Steel — Click-to-Apply Weapon Buffs:** Left-click a weapon reminder outside combat to apply the selected consumable or spell rank to its hand. Includes explicit detection of Classic rogue poisons.
+- **Battle Readiness — Weapon Buff Reminders:** Independent opt-in setting with main-hand and off-hand source dropdowns for bag consumables and learned shaman imbues, with each learned rank selectable separately. Reminders are pinned, silent, and use the shared expiry threshold.
+- **Order the Scroll — Drag-and-Drop Tasks:** Rearrange the viewed character's active deeds using the `::` handle. The order is saved per character, and tasks hidden by a tag filter stay in place.
+- **By the Campfire — Optional Buff Reminders:** Watch Well Fed and Sleeping Bag buffs with configurable check interval, expiry threshold, and food selection in addon options. Reminders stay pinned above regular deeds and complete without a banner or herald's call.
 
 ---
 
 ## 1.10.0 - 2026-12-14
 
 ### Added
-- **Duplicate Task Warning:** Alerts you in chat when adding a task that already exists on the target character's active scroll.
-- **Toast & Sound Toggles:** Independent controls for the completion banner and sound alert in both the main ledger and Blizzard's `Options > AddOns` panel.
+- **The Scribe's Caution — Duplicate Task Warning:** Alerts you in chat when adding a task that already exists on the target character's active scroll.
+- **The Herald's Choice — Toast & Sound Toggles:** Independent controls for the completion banner and sound alert in both the main ledger and Blizzard's `Options > AddOns` panel.
 
 ---
 
