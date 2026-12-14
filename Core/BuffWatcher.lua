@@ -532,5 +532,6 @@ function ns:RestartBuffTicker()
         if ns.CheckBuffReminders then
             ns:CheckBuffReminders()
         end
+        if ns.DebugSnapshot then ns:DebugSnapshot() end
     end)
 end

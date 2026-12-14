@@ -9,6 +9,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 ## Unreleased
 
 ### Added
+- **The Scribe's Lens:** Optional debug logging prints SagaLog events and state changes to chat, including character initialization, learned skills, tasks, settings, and profession cooldowns.
 - **The Artisan's Hour:** Remember profession recipe cooldowns after crafting and pin a silent reminder on any character when they are ready, even after logging out.
 
 ---

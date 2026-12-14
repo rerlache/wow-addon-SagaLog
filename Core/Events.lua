@@ -25,6 +25,7 @@ end
 
 -- Fires the completion toast and checks whether the entire active scroll is now finished
 local function TriggerTaskCompleted(playerDB, taskText)
+    if ns.DebugLog then ns:DebugLog("Task completed automatically:", taskText) end
     if not ns.ShowCompletionToast then return end
 
     local anyOpen = false
@@ -164,6 +165,11 @@ eventFrame:RegisterUnitEvent("UNIT_HEALTH", "pet")
 eventFrame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 
 eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
+    if ns.DebugLog and event ~= "COMBAT_LOG_EVENT_UNFILTERED" and event ~= "UNIT_AURA"
+        and event ~= "UNIT_HEALTH" and event ~= "BAG_UPDATE_DELAYED"
+        and event ~= "TRADE_SKILL_LIST_UPDATE" and event ~= "UNIT_SPELLCAST_SUCCEEDED" then
+        ns:DebugLog("Event:", event, arg1 or "")
+    end
     if event == "ADDON_LOADED" and arg1 == addonName then
         ns:InitDB()
         ns:BuildReputationStandings()
@@ -222,4 +228,5 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     else
         ns:CheckAllProgress()
     end
+    if ns.DebugSnapshot then ns:DebugSnapshot() end
 end)

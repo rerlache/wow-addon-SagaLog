@@ -14,6 +14,7 @@ L["ARCHIVE_BTN"]        = "Taten archivieren"
 L["CLEAR_HIST_BTN"]     = "Annalen leeren"
 
 -- Options Window
+L["DEBUG_LOGGING"]      = "Debug-Protokollierung"
 L["COMPLETION_TOAST"]   = "Banner des Herolds (Abschlussmeldung)"
 L["COMPLETION_SOUND"]   = "Ruf des Herolds (Abschlusston)"
 L["BUFF_OPTIONS_TITLE"] = "Vorräte für die Reise"

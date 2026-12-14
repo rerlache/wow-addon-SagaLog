@@ -101,6 +101,7 @@ function ns:ToggleLegacyFrame()
         ns:RefreshLegacyFrame()
         frame:Show()
     end
+    if ns.DebugLog then ns:DebugLog("Legacy window:", frame:IsShown() and "open" or "closed") end
 end
 
 SLASH_SAGALOGLEGACY1 = "/sagalegacy"

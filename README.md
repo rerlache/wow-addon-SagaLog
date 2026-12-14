@@ -56,6 +56,7 @@ SagaLog understands your goals and updates them as the world responds:
 - Completes relevant tasks in real time, or lets you toggle any entry manually with a Left-Click.
 - Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
 - Choose whether the herald raises a banner or sounds a call: **Herald's banner (completion toast)** and **Herald's call (completion sound)** in Options > AddOns > SagaLog work independently. Both settings are shared across characters and saved between sessions.
+- Developers can enable **Debug logging** in addon options to print SagaLog events and database changes, including the logged-in character, learned skills and tracked tasks. This setting is shared across characters and is off by default. Repeated checks without changes are not printed; logs may contain character names and task text.
 
 ### Provisions for the Long Road
 

@@ -17,11 +17,26 @@ local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 title:SetPoint("TOPLEFT", 16, -16)
 title:SetText("SagaLog")
 
+local debugCheck = CreateFrame("CheckButton", "SagaLogDebugCheck", panel, "UICheckButtonTemplate")
+debugCheck:SetPoint("LEFT", title, "RIGHT", 45, 0)
+local debugLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+debugLabel:SetPoint("LEFT", debugCheck, "RIGHT", 2, 0)
+debugLabel:SetText(L["DEBUG_LOGGING"])
+debugCheck:SetScript("OnClick", function(self)
+    SagaLogDB.debugLogging = not not self:GetChecked()
+    ns:ResetDebugState()
+    if SagaLogDB.debugLogging then
+        ns:DebugLog("Debug logging enabled; character:", ns.PlayerCharKey)
+        ns:DebugSnapshot()
+    end
+end)
+
 local toastCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
 toastCheck:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -16)
 toastCheck:SetScript("OnClick", function(self)
     ns:SetCompletionToastsMuted(not self:GetChecked())
     ns:RefreshNotificationControls()
+    ns:DebugSnapshot()
 end)
 
 local toastLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -33,6 +48,7 @@ soundCheck:SetPoint("TOPLEFT", toastCheck, "BOTTOMLEFT", 0, -8)
 soundCheck:SetScript("OnClick", function(self)
     SagaLogDB.completionSoundMuted = not self:GetChecked()
     ns:RefreshNotificationControls()
+    ns:DebugSnapshot()
 end)
 
 local soundLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -49,6 +65,7 @@ buffCheck:SetScript("OnClick", function(self)
     SagaLogDB.autoBuffs = not not self:GetChecked()
     ns:RestartBuffTicker()
     ns:CheckBuffReminders()
+    ns:DebugSnapshot()
 end)
 
 local buffLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -82,6 +99,7 @@ local function CreateSecondsOption(anchor, labelText, key, defaultValue, minimum
             SagaLogDB[key] = value
             if restart then ns:RestartBuffTicker() end
             ns:CheckBuffReminders()
+            ns:DebugSnapshot()
         end
     end)
     return input
@@ -113,6 +131,7 @@ UIDropDownMenu_Initialize(foodDropdown, function(_, level)
             SagaLogDB.selectedBuffFoodID = id
             RefreshFoodSelection()
             if SagaLogDB.autoBuffs then ns:CheckBuffReminders() end
+            ns:DebugSnapshot()
         end
         UIDropDownMenu_AddButton(info, level)
     end
@@ -168,6 +187,7 @@ local function CreateWeaponSelector(labelText, key, anchor, x, y)
                 SagaLogDB[key] = value
                 RefreshWeaponSelections()
                 ns:CheckBuffReminders()
+                ns:DebugSnapshot()
             end
             UIDropDownMenu_AddButton(info, level)
         end
@@ -195,6 +215,7 @@ weaponCheck:SetScript("OnClick", function(self)
     else
         ns:CheckWeaponBuffReminders()
     end
+    ns:DebugSnapshot()
 end)
 
 local consumableLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -225,6 +246,7 @@ UIDropDownMenu_Initialize(consumableDropdown, function(_, level)
             RefreshConsumableSelection()
             ns:RestartBuffTicker()
             ns:CheckBuffReminders()
+            ns:DebugSnapshot()
         end
         UIDropDownMenu_AddButton(info, level)
     end
@@ -289,6 +311,7 @@ local function CreateWarlockSelector(key, labelKey, x, y)
                 db.warlockDemons[key] = id
                 RefreshWarlockSelections()
                 ns:CheckWarlockPetReminder()
+                ns:DebugSnapshot()
             end
             UIDropDownMenu_AddButton(info, level)
         end
@@ -305,6 +328,7 @@ CreateWarlockSelector("dungeon", "WARLOCK_PET_DUNGEON", 0, -85)
 CreateWarlockSelector("raid", "WARLOCK_PET_RAID", 240, -85)
 
 function ns:RefreshOptions()
+    debugCheck:SetChecked(SagaLogDB.debugLogging == true)
     toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
     soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
     buffCheck:SetChecked(SagaLogDB.autoBuffs == true)

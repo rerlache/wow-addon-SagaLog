@@ -18,6 +18,7 @@ function ns:CreateSearchBox(parent, onChange)
     box:SetPoint("LEFT", label, "RIGHT", 8, 0)
     box:SetAutoFocus(false)
     box:SetScript("OnTextChanged", function(self)
+        if ns.DebugLog then ns:DebugLog("Search:", parent:GetName() or "window", self:GetText()) end
         onChange(string.lower(self:GetText()))
     end)
     box:SetScript("OnEscapePressed", function(self)
@@ -439,6 +440,7 @@ local function UpdateWeaponAction(row)
         action:SetAttribute("_onstate-combat", "if newstate == '1' then self:Hide() end")
         RegisterStateDriver(action, "combat", "[combat] 1; 0")
         action:SetScript("PreClick", function(_, button)
+            if ns.DebugLog then ns:DebugLog("Secure reminder click:", button, row.task.text) end
             if button == "LeftButton" and row.task.buffType == "pet_happiness" and row.task.petSpellID == 6991 and not InCombatLockdown() then
                 OpenAllBags()
             end
@@ -526,6 +528,7 @@ local function FinishTaskDrag(cancel)
         if source and target then
             table.insert(tasks, target, table.remove(tasks, source))
             for i, slot in ipairs(slots) do state.db.active[slot] = tasks[i] end
+            if ns.DebugLog then ns:DebugLog("Task reordered:", state.task.text, source, "->", target) end
         end
     end
     ns:RefreshMainFrame()
@@ -536,6 +539,7 @@ frame:HookScript("OnHide", function()
 end)
 
 function ns:RefreshMainFrame()
+    if ns.DebugSnapshot then ns:DebugSnapshot() end
     local db = ns:GetViewedDB()
     if not db or not db.active then return end
     local isOwnChar = (ns.ViewedCharKey == ns.PlayerCharKey)
@@ -660,6 +664,7 @@ function ns:RefreshMainFrame()
             end)
 
             row.clickTask = function(button)
+                if ns.DebugLog then ns:DebugLog("Task click:", button, entry.owner or ns.ViewedCharKey, task.text) end
                 if task.type == "auto_buff" and task.buffType == "profession_cooldown" then
                     ns:DismissProfessionCooldown(taskDB, task)
                     table.remove(taskDB.active, i)
@@ -704,6 +709,7 @@ end
 
 -- Submits single-line input task
 local function SubmitSingle()
+    if ns.DebugLog then ns:DebugLog("Add task input:", singleInput:GetText()) end
     ns:AddTask(singleInput:GetText())
     singleInput:SetText("")
     if ns.ViewedCharKey == ns.PlayerCharKey then
@@ -717,6 +723,7 @@ singleInput:SetScript("OnEnterPressed", SubmitSingle)
 
 -- Imports multiple tasks separated by newlines or semicolons
 importBtn:SetScript("OnClick", function()
+    if ns.DebugLog then ns:DebugLog("Import tasks for:", ns.ViewedCharKey) end
     for line in importBox:GetText():gmatch("[^\r\n;]+") do
         ns:AddTask(line)
     end
@@ -731,6 +738,7 @@ end)
 exportAllBtn:SetScript("OnClick", function()
     local db = ns:GetViewedDB()
     if not db then return end
+    if ns.DebugLog then ns:DebugLog("Export tasks for:", ns.ViewedCharKey, "count:", #db.active) end
     local lines = {}
     for _, task in ipairs(db.active) do
         table.insert(lines, ns:SerializeTask(task))
@@ -747,6 +755,7 @@ end)
 
 function ns:ToggleMainFrame()
     if frame:IsShown() then frame:Hide() else frame:Show() end
+    if ns.DebugLog then ns:DebugLog("Main window:", frame:IsShown() and "open" or "closed") end
 end
 
 -- Prints formatted command and syntax help in chat

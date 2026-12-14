@@ -151,6 +151,7 @@ function ns:RefreshHistoryFrame()
         end)
 
         row.btn:SetScript("OnClick", function(_, button)
+            if ns.DebugLog then ns:DebugLog("History task click:", button, histKey, task.text) end
             if button == "LeftButton" then
                 task.done = false
                 task.completedAt = nil
@@ -162,6 +163,7 @@ function ns:RefreshHistoryFrame()
             elseif button == "RightButton" then
                 table.remove(histDB.history, i)
             end
+            if ns.DebugSnapshot then ns:DebugSnapshot() end
             ns:RefreshHistoryFrame()
         end)
 
@@ -177,7 +179,9 @@ clearHistoryBtn:SetScript("OnClick", function()
     local histKey = ns.HistoryCharKey or ns.PlayerCharKey
     local histDB = SagaLogDB.chars and SagaLogDB.chars[histKey]
     if histDB and histDB.history then
+        if ns.DebugLog then ns:DebugLog("History cleared:", histKey, "count:", #histDB.history) end
         wipe(histDB.history)
+        if ns.DebugSnapshot then ns:DebugSnapshot() end
         ns:RefreshHistoryFrame()
     end
 end)
@@ -189,6 +193,7 @@ function ns:ToggleHistoryFrame()
         ns:RefreshHistoryFrame()
         frame:Show()
     end
+    if ns.DebugLog then ns:DebugLog("History window:", frame:IsShown() and "open" or "closed") end
 end
 
 SLASH_SAGALOGHISTORY1 = "/sagahistory"

@@ -14,6 +14,7 @@ L["ARCHIVE_BTN"]        = "Archive Deeds"
 L["CLEAR_HIST_BTN"]     = "Clear Annals"
 
 -- Options Window
+L["DEBUG_LOGGING"]      = "Debug logging"
 L["COMPLETION_TOAST"]   = "Herald's banner (completion toast)"
 L["COMPLETION_SOUND"]   = "Herald's call (completion sound)"
 L["BUFF_OPTIONS_TITLE"] = "Supplies for the Journey"

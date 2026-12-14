@@ -124,6 +124,7 @@ function ns:ProfessionCraftSucceeded(spellID)
         if id == spellID then
             local info = C_TradeSkillUI.GetRecipeInfo(id)
             if not info or not info.learned then return end
+            if ns.DebugLog then ns:DebugLog("Profession craft:", info.name or spellID, "recipe:", id) end
             local cast = { name = info.name or GetSpellInfo(id) or ("spell:" .. id) }
             pendingCasts[id] = cast
             ns:ScanProfessionCooldowns()
@@ -133,6 +134,7 @@ function ns:ProfessionCraftSucceeded(spellID)
                         ns:ScanProfessionCooldowns()
                         if delay == 3 and pendingCasts[id] == cast then
                             pendingCasts[id] = nil
+                            if ns.DebugLog then ns:DebugLog("No readable cooldown for recipe:", id) end
                             local db = PlayerDB()
                             local record = db and db.professionCooldowns and db.professionCooldowns[id]
                             if record then

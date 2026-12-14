@@ -121,6 +121,7 @@ function ns:ToggleInstanceFrame()
         ns:RefreshInstanceFrame()
         frame:Show()
     end
+    if ns.DebugLog then ns:DebugLog("Instance window:", frame:IsShown() and "open" or "closed") end
 end
 
 SLASH_SAGALOGINSTANCES1 = "/sagainstances"

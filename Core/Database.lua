@@ -1,6 +1,55 @@
 local _, ns = ...
 SagaLogDB = SagaLogDB or {}
 
+local debugState = {}
+
+function ns:DebugLog(...)
+    if not SagaLogDB or not SagaLogDB.debugLogging then return end
+    local parts = {}
+    for i = 1, select("#", ...) do parts[i] = tostring(select(i, ...)) end
+    print("|cff80cfff[SagaLog Debug]|r " .. table.concat(parts, " "))
+end
+
+function ns:ResetDebugState()
+    debugState = {}
+end
+
+function ns:DebugSnapshot()
+    if not SagaLogDB or not SagaLogDB.debugLogging then return end
+    local current = {}
+    local function collect(value, path, ancestors)
+        if type(value) ~= "table" then
+            current[path] = tostring(value)
+            return
+        end
+        if ancestors[value] then
+            current[path] = "<cycle>"
+            return
+        end
+        ancestors[value] = true
+        for key, child in pairs(value) do
+            collect(child, path .. "." .. tostring(key), ancestors)
+        end
+        ancestors[value] = nil
+    end
+    collect(SagaLogDB, "db", {})
+    current["session.player"] = tostring(ns.PlayerCharKey)
+    current["session.viewed"] = tostring(ns.ViewedCharKey)
+    current["session.tagFilter"] = tostring(ns.ActiveTagFilter)
+    local keys = {}
+    for key in pairs(current) do table.insert(keys, key) end
+    for key in pairs(debugState) do
+        if current[key] == nil then table.insert(keys, key) end
+    end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        if current[key] ~= debugState[key] then
+            ns:DebugLog(key, "=", current[key] or "<removed>")
+        end
+    end
+    debugState = current
+end
+
 -- Returns the name and realm key for the current character.
 function ns:GetCurrentCharKey()
     local name = UnitName("player")
@@ -33,6 +82,7 @@ function ns:InitDB()
     end
 
     local charKey = ns:GetCurrentCharKey()
+    local existing = SagaLogDB.chars[charKey] ~= nil
     ns.PlayerCharKey = charKey
     ns.ViewedCharKey = ns.ViewedCharKey or charKey
 
@@ -47,6 +97,10 @@ function ns:InitDB()
     pDB.active = pDB.active or {}
     pDB.history = pDB.history or {}
     pDB.level = UnitLevel("player")
+    if SagaLogDB.debugLogging then
+        local _, class = UnitClass("player")
+        ns:DebugLog("Character:", charKey, existing and "(existing)" or "(new)", "class:", class, "level:", pDB.level)
+    end
 end
 
 function ns:AddActiveTask(db, task, charKey)
@@ -58,6 +112,7 @@ function ns:AddActiveTask(db, task, charKey)
         end
     end
     table.insert(db.active, task)
+    ns:DebugLog("Task added:", task.text, "type:", task.type, "character:", charKey)
 end
 
 function ns:GetTaskTags(task)
@@ -110,6 +165,7 @@ function ns:ArchiveCompletedTasks(targetCharKey)
             task.completedAt = task.completedAt or date("%Y-%m-%d %H:%M")
             table.insert(db.history, 1, task)
             table.remove(db.active, i)
+            ns:DebugLog("Task archived:", task.text, "character:", key)
         end
     end
 end
