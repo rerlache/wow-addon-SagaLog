@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'SagaLog.toc'
+      - 'SagaLog.tga'
+      - 'Locales/**'
+      - 'Core/**'
+      - 'UI/**'
 
 permissions:
   contents: write
@@ -15,15 +21,27 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Extract Addon Version from .toc
+      - name: Extract Addon Version & Check Existing Tag
         id: version
         run: |
           VER=$(grep -E '^## Version:' SagaLog.toc | sed 's/^## Version:[[:space:]]*//' | tr -d '\r')
-          echo "tag=v$VER" >> $GITHUB_OUTPUT
+          TAG="v$VER"
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
           echo "ver=$VER" >> $GITHUB_OUTPUT
 
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+            echo "Tag $TAG already exists. Skipping release creation."
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+            echo "Tag $TAG is new. Proceeding with release build."
+          fi
+
       - name: Package Addon ZIP
+        if: steps.version.outputs.exists == 'false'
         run: |
           mkdir -p build/SagaLog
           cp SagaLog.toc SagaLog.tga build/SagaLog/
@@ -32,6 +50,7 @@ jobs:
           zip -r "../SagaLog-${{ steps.version.outputs.ver }}.zip" SagaLog/
 
       - name: Create GitHub Release
+        if: steps.version.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}

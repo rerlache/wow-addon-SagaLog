@@ -1,0 +1,55 @@
+name: Bug Report
+description: Report an issue, broken auto-trigger, or Lua error in SagaLog
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue with **SagaLog**! Please fill out the details below so it can be reproduced easily.
+
+  - type: input
+    id: version
+    attributes:
+      label: SagaLog Version
+      description: Which version of SagaLog are you using? (Check SagaLog.toc or /addons)
+      placeholder: "e.g. 1.7.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: locale
+    attributes:
+      label: WoW Client Language
+      options:
+        - English (enUS / enGB)
+        - German (deDE)
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: task_input
+    attributes:
+      label: Task Text / Import String
+      description: What exact text or import string did you enter?
+      placeholder: "e.g. Finish SM:G or quest:33:Wolves Across the Border"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe what went wrong and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: lua_error
+    attributes:
+      label: Lua Error Message (if any)
+      description: Paste any Lua error from BugSack or the WoW error window here.
+      render: lua
+    validations:
+      required: false

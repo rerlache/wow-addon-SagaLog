@@ -1,0 +1,41 @@
+name: Feature Request / New Shorthand
+description: Suggest a new feature, auto-trigger, or dungeon/raid shorthand
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to improve **SagaLog** or missing a dungeon/raid shorthand? Let us know!
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - New Auto-Completion Trigger
+        - Missing Dungeon / Raid Shorthand or NPC ID
+        - UI / Usability Improvement
+        - New Localization / Language
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe your suggestion
+      description: Explain how the feature should work or provide the missing dungeon name / NPC ID.
+      placeholder: "e.g. Add support for tracking weapon skills or add shorthand 'xyz' for NPC ID 12345"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: SagaLog Version
+      description: Which version of SagaLog are you using? (Check SagaLog.toc or /addons)
+      placeholder: "e.g. 1.7.0"
+    validations:
+      required: true
+  
