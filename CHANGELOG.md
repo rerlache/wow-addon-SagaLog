@@ -6,7 +6,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
-## Unreleased
+## 1.12.0 - 2026-12-14
 
 ### Fixed
 - **Marks on the Scroll:** Tags entered with new tasks and imports now appear in the tag filter.
