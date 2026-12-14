@@ -4,6 +4,30 @@ local L = ns.L
 local isCompact = false
 ns.ActiveTagFilter = nil -- nil = show all tasks regardless of tag
 
+function ns:MatchesSearch(text, query)
+    return query == "" or string.lower(text):find(query, 1, true) ~= nil
+end
+
+function ns:CreateSearchBox(parent, onChange)
+    local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    label:SetPoint("TOPLEFT", 18, -82)
+    label:SetText(L["SEARCH_LABEL"])
+
+    local box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    box:SetSize(220, 20)
+    box:SetPoint("LEFT", label, "RIGHT", 8, 0)
+    box:SetAutoFocus(false)
+    box:SetScript("OnTextChanged", function(self)
+        onChange(string.lower(self:GetText()))
+    end)
+    box:SetScript("OnEscapePressed", function(self)
+        self:SetText("")
+        self:ClearFocus()
+    end)
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    return box, label
+end
+
 -- Create main movable ledger window
 local frame = CreateFrame("Frame", "SagaLogMainFrame", UIParent, "BackdropTemplate")
 frame:SetSize(440, 460)
@@ -169,9 +193,17 @@ addBtn:SetSize(80, 24)
 addBtn:SetPoint("LEFT", singleInput, "RIGHT", 6, 0)
 addBtn:SetText(L["ADD_BTN"])
 
+local activeSearch = ""
+local scrollFrame
+local _, searchLabel = ns:CreateSearchBox(frame, function(query)
+    activeSearch = query
+    scrollFrame:SetVerticalScroll(0)
+    ns:RefreshMainFrame()
+end)
+
 -- Scrollable task list area
-local scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-scrollFrame:SetPoint("TOPLEFT", 16, -84)
+scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+scrollFrame:SetPoint("TOPLEFT", 16, -108)
 scrollFrame:SetPoint("BOTTOMRIGHT", -36, 114)
 
 local scrollChild = CreateFrame("Frame")
@@ -312,7 +344,9 @@ compactBtn:SetScript("OnClick", function()
         importBtn:Hide()
         exportAllBtn:Hide()
         archiveNowBtn:Hide()
-        scrollFrame:SetPoint("TOPLEFT", 16, -38)
+        searchLabel:ClearAllPoints()
+        searchLabel:SetPoint("TOPLEFT", 18, -40)
+        scrollFrame:SetPoint("TOPLEFT", 16, -64)
         scrollFrame:SetPoint("BOTTOMRIGHT", -36, 14)
     else
         compactBtn:SetText("-")
@@ -326,7 +360,9 @@ compactBtn:SetScript("OnClick", function()
         importBtn:Show()
         exportAllBtn:Show()
         archiveNowBtn:Show()
-        scrollFrame:SetPoint("TOPLEFT", 16, -84)
+        searchLabel:ClearAllPoints()
+        searchLabel:SetPoint("TOPLEFT", 18, -82)
+        scrollFrame:SetPoint("TOPLEFT", 16, -108)
         scrollFrame:SetPoint("BOTTOMRIGHT", -36, 114)
     end
 end)
@@ -411,7 +447,7 @@ dropMarker:Hide()
 local function UpdateDropTarget()
     dropMarker:Hide()
     dragState.target = nil
-    if ns:GetViewedDB() ~= dragState.db or ns.ActiveTagFilter ~= dragState.filter
+    if ns:GetViewedDB() ~= dragState.db or ns.ActiveTagFilter ~= dragState.filter or activeSearch ~= dragState.search
         or not scrollFrame:IsMouseOver() then return end
 
     local _, cursorY = GetCursorPosition()
@@ -453,7 +489,8 @@ local function FinishTaskDrag(cancel)
         -- Reorder visible tasks in their existing slots, leaving filtered-out tasks in place.
         local slots, tasks, source, target = {}, {}, nil, nil
         for i, task in ipairs(state.db.active) do
-            if task.type ~= "auto_buff" and (not state.filter or ns:TaskHasTag(task, state.filter)) then
+            if task.type ~= "auto_buff" and (not state.filter or ns:TaskHasTag(task, state.filter))
+                and ns:MatchesSearch(task.text, state.search) then
                 table.insert(slots, i)
                 table.insert(tasks, task)
                 if task == state.task then source = #tasks end
@@ -515,7 +552,8 @@ function ns:RefreshMainFrame()
     for _, entry in ipairs(displayTasks) do
         local task, i = entry.task, entry.index
         -- Apply active #Tag filter if selected
-        if not ns.ActiveTagFilter or ns:TaskHasTag(task, ns.ActiveTagFilter) then
+        if (not ns.ActiveTagFilter or ns:TaskHasTag(task, ns.ActiveTagFilter))
+            and ns:MatchesSearch(task.text, activeSearch) then
             visibleIndex = visibleIndex + 1
             local row = rowFrames[visibleIndex]
             if not row then
@@ -567,7 +605,7 @@ function ns:RefreshMainFrame()
             local pinned = task.type == "auto_buff"
             row.dragBtn.label:SetText(pinned and "*" or "::")
             row.dragBtn:SetScript("OnDragStart", not pinned and function()
-                dragState = { db = db, task = task, filter = ns.ActiveTagFilter, sourceIndex = row.visibleIndex }
+                dragState = { db = db, task = task, filter = ns.ActiveTagFilter, search = activeSearch, sourceIndex = row.visibleIndex }
                 GameTooltip:Hide()
                 row:SetAlpha(0.5)
                 scrollFrame:SetScript("OnUpdate", UpdateDropTarget)

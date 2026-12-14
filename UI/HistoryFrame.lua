@@ -66,8 +66,18 @@ local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 subtitle:SetPoint("TOP", 0, -34)
 subtitle:SetText(L["HIST_SUBTITLE"])
 
-local scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-scrollFrame:SetPoint("TOPLEFT", 16, -54)
+local historySearch = ""
+local scrollFrame
+local _, searchLabel = ns:CreateSearchBox(frame, function(query)
+    historySearch = query
+    scrollFrame:SetVerticalScroll(0)
+    ns:RefreshHistoryFrame()
+end)
+searchLabel:ClearAllPoints()
+searchLabel:SetPoint("TOPLEFT", 18, -57)
+
+scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+scrollFrame:SetPoint("TOPLEFT", 16, -82)
 scrollFrame:SetPoint("BOTTOMRIGHT", -36, 42)
 
 local scrollChild = CreateFrame("Frame")
@@ -94,12 +104,19 @@ function ns:RefreshHistoryFrame()
 
     for _, row in ipairs(rowFrames) do row:Hide() end
 
+    local visibleTasks = {}
     for i, task in ipairs(histDB.history) do
-        local row = rowFrames[i]
+        if ns:MatchesSearch(task.text, historySearch) then
+            table.insert(visibleTasks, { task = task, index = i })
+        end
+    end
+    for visibleIndex, entry in ipairs(visibleTasks) do
+        local task, i = entry.task, entry.index
+        local row = rowFrames[visibleIndex]
         if not row then
             row = CreateFrame("Frame", nil, scrollChild)
             row:SetSize(350, 20)
-            row:SetPoint("TOPLEFT", 0, -(i - 1) * 20)
+            row:SetPoint("TOPLEFT", 0, -(visibleIndex - 1) * 20)
 
             row.copyBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
             row.copyBtn:SetSize(22, 18)
@@ -122,7 +139,7 @@ function ns:RefreshHistoryFrame()
             row.label:SetPoint("RIGHT")
             row.label:SetJustifyH("LEFT")
 
-            rowFrames[i] = row
+            rowFrames[visibleIndex] = row
         end
 
         row.copyBtn:SetScript("OnClick", function()
@@ -153,7 +170,7 @@ function ns:RefreshHistoryFrame()
         row:Show()
     end
 
-    scrollChild:SetHeight(math.max(1, #histDB.history * 20))
+    scrollChild:SetHeight(math.max(1, #visibleTasks * 20))
 end
 
 clearHistoryBtn:SetScript("OnClick", function()

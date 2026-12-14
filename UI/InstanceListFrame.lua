@@ -28,8 +28,18 @@ local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 subtitle:SetPoint("TOP", 0, -32)
 subtitle:SetText(L["INST_SUBTITLE"])
 
-local scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-scrollFrame:SetPoint("TOPLEFT", 16, -50)
+local instanceSearch = ""
+local scrollFrame
+local _, searchLabel = ns:CreateSearchBox(frame, function(query)
+    instanceSearch = query
+    scrollFrame:SetVerticalScroll(0)
+    ns:RefreshInstanceFrame()
+end)
+searchLabel:ClearAllPoints()
+searchLabel:SetPoint("TOPLEFT", 18, -53)
+
+scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+scrollFrame:SetPoint("TOPLEFT", 16, -78)
 scrollFrame:SetPoint("BOTTOMRIGHT", -36, 16)
 
 local scrollChild = CreateFrame("Frame")
@@ -51,11 +61,19 @@ function ns:RefreshInstanceFrame()
     local displayItems = {}
     local lastCat = nil
     for _, entry in ipairs(ns.InstanceCatalog) do
-        if entry.cat ~= lastCat then
-            table.insert(displayItems, { isHeader = true, label = L[catHeaders[entry.cat]] or entry.cat })
-            lastCat = entry.cat
+        local matches = ns:MatchesSearch(entry.name, instanceSearch) or ns:MatchesSearch(entry.code, instanceSearch)
+        if not matches then
+            for _, key in ipairs(entry.keys) do
+                if ns:MatchesSearch(key, instanceSearch) then matches = true; break end
+            end
         end
-        table.insert(displayItems, { isHeader = false, data = entry })
+        if matches then
+            if entry.cat ~= lastCat then
+                table.insert(displayItems, { isHeader = true, label = L[catHeaders[entry.cat]] or entry.cat })
+                lastCat = entry.cat
+            end
+            table.insert(displayItems, { isHeader = false, data = entry })
+        end
     end
 
     for i, item in ipairs(displayItems) do

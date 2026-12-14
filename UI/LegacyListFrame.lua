@@ -28,8 +28,18 @@ local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 subtitle:SetPoint("TOP", 0, -32)
 subtitle:SetText(L["LEGACY_SUBTITLE"])
 
-local scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-scrollFrame:SetPoint("TOPLEFT", 16, -50)
+local legacySearch = ""
+local scrollFrame
+local _, searchLabel = ns:CreateSearchBox(frame, function(query)
+    legacySearch = query
+    scrollFrame:SetVerticalScroll(0)
+    ns:RefreshLegacyFrame()
+end)
+searchLabel:ClearAllPoints()
+searchLabel:SetPoint("TOPLEFT", 18, -53)
+
+scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+scrollFrame:SetPoint("TOPLEFT", 16, -78)
 scrollFrame:SetPoint("BOTTOMRIGHT", -36, 16)
 
 local scrollChild = CreateFrame("Frame")
@@ -45,16 +55,22 @@ function ns:RefreshLegacyFrame()
 
     for _, btn in ipairs(rows) do btn:Hide() end
 
-    for i, ach in ipairs(ns.LegacyChallenges) do
-        local btn = rows[i]
+    local visibleChallenges = {}
+    for _, ach in ipairs(ns.LegacyChallenges) do
+        if ns:MatchesSearch(ach.name, legacySearch) or ns:MatchesSearch(tostring(ach.id), legacySearch) then
+            table.insert(visibleChallenges, ach)
+        end
+    end
+    for visibleIndex, ach in ipairs(visibleChallenges) do
+        local btn = rows[visibleIndex]
         if not btn then
             btn = CreateFrame("Button", nil, scrollChild)
             btn:SetSize(320, 20)
-            btn:SetPoint("TOPLEFT", 0, -(i - 1) * 20)
+            btn:SetPoint("TOPLEFT", 0, -(visibleIndex - 1) * 20)
             btn.label = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             btn.label:SetPoint("LEFT")
             btn.label:SetJustifyH("LEFT")
-            rows[i] = btn
+            rows[visibleIndex] = btn
         end
 
         btn:SetScript("OnClick", function()
@@ -75,7 +91,7 @@ function ns:RefreshLegacyFrame()
         btn:Show()
     end
 
-    scrollChild:SetHeight(math.max(1, #ns.LegacyChallenges * 20))
+    scrollChild:SetHeight(math.max(1, #visibleChallenges * 20))
 end
 
 function ns:ToggleLegacyFrame()

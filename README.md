@@ -22,9 +22,11 @@ Before a deed is carved twice, SagaLog's scribe warns in chat when the same text
 
 ### Ordering Your Deeds
 
+Use **Search** in the active ledger, history, dungeon and raid codex, or Legacy catalog to narrow the visible list as you type. Search matches literal text without distinguishing ASCII uppercase and lowercase; the instance codex also searches abbreviations and the Legacy catalog searches achievement IDs. Press Escape in the search field to clear it.
+
 Drag the `::` handle beside an active task onto another task to change its place on the scroll. The gold marker shows where it will land; release outside the task list to cancel. Reordering works in compact mode and for the currently viewed character, and the order is saved between sessions.
 
-When a tag filter is active, only the visible tasks are reordered; hidden tasks keep their positions. The task text still supports left-click to mark a deed and right-click to remove it.
+When a tag filter or search is active, only the visible tasks are reordered; hidden tasks keep their positions. The task text still supports left-click to mark a deed and right-click to remove it. In history, **Clear Annals** still clears the entire selected character's history, even while searching.
 
 ### Deeds of Progress
 

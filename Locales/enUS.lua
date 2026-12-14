@@ -3,6 +3,7 @@ local L = {}
 ns.L = L
 
 -- General & Buttons
+L["SEARCH_LABEL"]       = "Search:"
 L["LEGACY_BTN"]         = "Legacy"
 L["HISTORY_BTN"]        = "Annals"
 L["CHARACTER_BTN"]      = "Warrior v"
