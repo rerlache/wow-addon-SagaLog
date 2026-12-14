@@ -6,9 +6,9 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
-## Unreleased
+## 1.11.0 - 2026-12-14
 
-*At the forge: the next chapter of the saga.*
+*Fresh from the forge: a new chapter of the saga.*
 
 ### Added
 - **The Lone Hunter:** Hunters with Lone Wolf learned no longer receive feeding, revival, or calling reminders for a companion.
