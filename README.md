@@ -22,7 +22,9 @@ Before a deed is carved twice, SagaLog's scribe warns in chat when the same text
 
 ### Ordering Your Deeds
 
-Use **Search** in the active ledger, history, dungeon and raid codex, or Legacy catalog to narrow the visible list as you type. Search matches literal text without distinguishing ASCII uppercase and lowercase; the instance codex also searches abbreviations and the Legacy catalog searches achievement IDs. Press Escape in the search field to clear it.
+Use the four icon tabs on the right edge of SagaLog to move between **Saga**, **Annals**, **Trials**, and **Legacy**. The Settings gear opens SagaLog's options inside the same window. `/sagahistory`, `/sagainstances`, and `/sagalegacy` open the main frame on the matching tab.
+
+Use **Search** in Saga, Annals, Trials, or Legacy to narrow the visible list as you type. Search matches literal text without distinguishing ASCII uppercase and lowercase; Trials also searches abbreviations and Legacy searches achievement IDs. Press Escape in the search field to clear it.
 
 Drag the `::` handle beside an active task onto another task to change its place on the scroll. The gold marker shows where it will land; release outside the task list to cancel. Reordering works in compact mode and for the currently viewed character, and the order is saved between sessions.
 
@@ -47,7 +49,7 @@ SagaLog understands your goals and updates them as the world responds:
 
 - **Live Progress Counters** — displays real-time `(current/target)` progress directly beside item, profession, and level goals (e.g., `20x Linen Cloth (14/20)`).
 - **Shift-Click Item Linking** — Shift-clicking any item in your bags, character sheet, or chat while SagaLog is open inscribes `item:<ID>:1:<Name>` straight into the input line.
-- **Compact Dungeon Mode (`-` / `+`)** — collapse the input and import scrolls into a slim checklist window during dungeons and raids.
+- **Borderless HUD (`-`)** — collapse SagaLog to a slim task tracker with an open/total count. Use its `+` button to reveal a quick-add row; submitting a deed hides the row again. Press `[ ]` to restore the full framed ledger and side tabs.
 - Checks bags and bank storage for crafting materials.
 - Reads learned professions and rank progress.
 - Honors localized faction standings.
@@ -55,14 +57,13 @@ SagaLog understands your goals and updates them as the world responds:
 - Scans Legacy Achievements in the current client.
 - Completes relevant tasks in real time, or lets you toggle any entry manually with a Left-Click.
 - Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
-- Choose whether the herald raises a banner or sounds a call: **Herald's banner (completion toast)** and **Herald's call (completion sound)** in Options > AddOns > SagaLog work independently. Both settings are shared across characters and saved between sessions.
-- SagaLog's windows use a parchment theme inspired by dialogue interfaces. Disable **Parchment window theme** in addon options to restore the dark theme; changing it requires `/reload`. The theme is shared across characters and uses a built-in game texture. Blizzard's addon settings panel retains its own appearance.
-- Open the <a href="./Assets/frame-preview.html" target="_blank" rel="noopener noreferrer">frame preview</a> in a browser to explore approximate layouts in both themes.
-- Developers can enable **Debug logging** in addon options to print SagaLog events and database changes, including the logged-in character, learned skills and tracked tasks. This setting is shared across characters and is off by default. Repeated checks without changes are not printed; logs may contain character names and task text.
+- Choose whether the herald raises a banner or sounds a call: **Herald's banner (completion toast)** and **Herald's call (completion sound)** in the **Settings** tab work independently. Both settings are shared across characters and saved between sessions.
+- The **Settings** tab holds notification, camp reminder, weapon buff, consumable, and Warlock companion controls. Its contents scroll within the main window.
+- **Debug logging** is currently enabled by default for troubleshooting and prints SagaLog events and database changes to chat. Repeated checks without changes are not printed; logs may contain character names and task text.
 
 ### Provisions for the Long Road
 
-No warrior should march on an empty stomach. Under **Supplies for the Journey** in Options > AddOns > SagaLog, enable **Camp reminders: Well Fed and Sleeping Bag** to watch the logged-in character's buffs. Reminders are off by default. SagaLog adds a task when a watched buff is missing or nearing expiry and the corresponding food or sleeping bag is in your bags; it marks the task complete when the buff has enough time remaining. Checks pause in combat and while dead.
+No warrior should march on an empty stomach. Open the **Settings** side tab and, under **Supplies for the Journey**, enable **Camp reminders: Well Fed and Sleeping Bag** to watch the logged-in character's buffs. Reminders are off by default. SagaLog adds a task when a watched buff is missing or nearing expiry and the corresponding food or sleeping bag is in your bags; it marks the task complete when the buff has enough time remaining. Checks pause in combat and while dead.
 
 Buff reminder tasks are pinned above regular tasks and marked with `*` instead of a drag handle. They still respect the tag filter and complete silently, without a completion toast or sound.
 
@@ -72,7 +73,7 @@ Weapon reminders use the same check interval and expiry threshold, stay pinned, 
 
 Any active temporary enchant counts as buffed, even if it differs from the selected source; permanent enchants do not count. Disabling weapon reminders removes their tasks.
 
-**Stock the war chest.** Consumables are separate from the single buff-food selection. In addon options, select multiple bag items from **Battle supplies (flasks, elixirs, scrolls)**. Each selection carves its own pinned, silent reminder; left-click it outside combat to use the item on yourself. The task completes when the item's use-spell buff is detected and reopens when it expires or reaches the shared expiry threshold. Some custom items whose use spell differs from their applied aura may not be detected.
+**Stock the war chest.** Consumables are separate from the single buff-food selection. In the **Settings** side tab, select multiple bag items from **Battle supplies (flasks, elixirs, scrolls)**. Each selection carves its own pinned, silent reminder; left-click it outside combat to use the item on yourself. The task completes when the item's use-spell buff is detected and reopens when it expires or reaches the shared expiry threshold. Some custom items whose use spell differs from their applied aura may not be detected.
 
 Selections persist across sessions. Depleted items remain selectable for removal and existing tasks remain visible, but cannot be used until restocked. Deselecting an item removes its reminder. Conflicting consumables are not prevented; choose combinations supported by your client.
 
@@ -82,11 +83,11 @@ Choose any eligible food or a specific food from your bags, set the check interv
 
 Hunters who have **Lone Wolf** learned receive no Feed Pet, Revive Pet, or Call Pet reminders; existing pet reminders are removed when the talent is learned.
 
-No hunter walks the wilds alone. A pinned reminder bids you **Feed your hunting companion** below maximum happiness, **Revive your fallen companion** when dead, or **Call your hunting companion** when dismissed. Left-click outside combat to cast the corresponding learned spell: **Feed Pet**, **Revive Pet**, or **Call Pet**. Feeding also opens your bags so you can select suitable food; calling and reviving do not. The reminder disappears silently when a living, happy pet is active, independently of other buff-reminder settings.
+No hunter walks the wilds alone. A pinned reminder can bid you **Revive your fallen companion** when dead, or **Call your hunting companion** when dismissed; SagaLog finds the learned Call spell by scanning the spellbook, including clients that display a pet-specific name such as `Call <pet name>`. Left-click outside combat to cast the corresponding spell. On clients that still expose pet happiness, SagaLog can also remind you to **Feed your hunting companion** below maximum happiness; current Interface 16001 clients may not expose that API, so Feed Pet detection can be unavailable there. Reminder checks continue without crashing, and Call/Revive remain available.
 
 ### The Warlock & the Demonic Pact
 
-Warlocks can choose a learned demon separately for solo travel, a group outside instances, dungeons, and raids under **Demonic companions** in addon options. Each choice is saved per character and defaults to **No reminder**. Dungeon and raid instances take precedence over group membership; outside an instance a raid group uses the raid choice.
+Warlocks can choose a learned demon separately for solo travel, a group outside instances, dungeons, and raids under **Demonic companions** in the **Settings** side tab. Each choice is saved per character and defaults to **No reminder**. Dungeon and raid instances take precedence over group membership; outside an instance a raid group uses the raid choice.
 
 When the chosen demon is missing, dead, or different from the active pet, a pinned, silent reminder appears. Left-click it outside combat to cast the selected summoning spell; summoning still requires the spell's normal reagents and conditions. The reminder vanishes once the chosen demon is active. If a previously selected spell is no longer learned, it remains visible in options and its reminder cannot be cast until relearned or changed. Standard imp, voidwalker, succubus, felhunter, and felguard summons are supported when learned.
 
@@ -124,15 +125,15 @@ Completed tasks—whether auto-scribed or checked off by hand—are carried into
 
 ### Codices of Trials & Legends
 
-- `/sagainstances` or the **Dungeons** button opens the categorized dungeon and raid codex.
-- `/sagalegacy` or the **Legacy** button opens the Legacy Challenge catalog.
+- **Trials** contains the categorized dungeon and raid codex; **Legacy** contains the Legacy Challenge catalog.
+- `/sagainstances` or `/sagadungeons` opens SagaLog on Trials. `/sagalegacy` opens it on Legacy.
 
 ### The Minimap Raven
 
-The draggable minimap button keeps both books within reach:
+The draggable minimap button keeps SagaLog close at hand:
 
 - **Left-click** — open or close SagaLog.
-- **Right-click** — open or close the history hall.
+- **Right-click** — open SagaLog on Annals.
 - **Drag** — choose a place around the minimap.
 
 ## The Mead Hall
@@ -160,13 +161,13 @@ The draggable minimap button keeps both books within reach:
 | :--- | :--- |
 | `/sagalog` or `/todo` | Open or close the main ledger |
 | `/sagalog ?` or `/sagalog help` | Print command and syntax guidance in chat |
-| `/sagahistory` | Open or close the history hall |
-| `/sagainstances` or `/sagadungeons` | Open or close the dungeon and raid codex |
-| `/sagalegacy` | Open or close the Legacy Challenge catalog |
+| `/sagahistory` | Open SagaLog on Annals |
+| `/sagainstances` or `/sagadungeons` | Open SagaLog on Trials |
+| `/sagalegacy` | Open SagaLog on Legacy |
 
 ## The Rune Grammar
 
-Write a single task in the upper field, or inscribe many tasks in the lower scroll. Separate batch tasks with new lines or semicolons (`;`). Add one or more `#tags` to any task to make it filterable.
+Write a single task in the Task field, or inscribe many tasks in the multiline import field below the ledger. Separate batch tasks with new lines or semicolons (`;`). Add one or more `#tags` to any task to make it filterable.
 
 ```text
 Clean bank tabs

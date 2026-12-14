@@ -88,11 +88,19 @@ end
 -- Reads all current skills and professions from the character skill book
 function ns:GetLearnedSkills()
     local skills = {}
-    local numSkills = GetNumSkillLines()
-    for i = 1, numSkills do
-        local skillName, isHeader, _, skillRank = GetSkillLineInfo(i)
-        if skillName and not isHeader then
-            skills[string.lower(skillName)] = skillRank or 0
+    if GetProfessions and GetProfessionInfo then
+        for _, professionIndex in pairs({ GetProfessions() }) do
+            local skillName, _, skillRank = GetProfessionInfo(professionIndex)
+            if skillName then
+                skills[string.lower(skillName)] = skillRank or 0
+            end
+        end
+    elseif GetNumSkillLines and GetSkillLineInfo then
+        for i = 1, GetNumSkillLines() do
+            local skillName, isHeader, _, skillRank = GetSkillLineInfo(i)
+            if skillName and not isHeader then
+                skills[string.lower(skillName)] = skillRank or 0
+            end
         end
     end
     return skills

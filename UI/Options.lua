@@ -1,5 +1,13 @@
 local _, ns = ...
 local L = ns.L
+local function GetItemInfoCompat(itemInfo)
+    if C_Item and C_Item.GetItemInfo then
+        return C_Item.GetItemInfo(itemInfo)
+    end
+    if _G.GetItemInfo then
+        return _G.GetItemInfo(itemInfo)
+    end
+end
 
 local categoryPanel = CreateFrame("Frame", "SagaLogOptionsPanel", UIParent)
 categoryPanel.name = "SagaLog"
@@ -9,7 +17,7 @@ local scroll = CreateFrame("ScrollFrame", nil, categoryPanel, "UIPanelScrollFram
 scroll:SetPoint("TOPLEFT")
 scroll:SetPoint("BOTTOMRIGHT", -28, 0)
 local panel = CreateFrame("Frame", nil, scroll)
-panel:SetSize(520, 780)
+panel:SetSize(300, 980)
 scroll:SetScrollChild(panel)
 scroll:SetScript("OnSizeChanged", function(_, width) panel:SetWidth(math.max(1, width)) end)
 
@@ -55,19 +63,8 @@ local soundLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 soundLabel:SetPoint("LEFT", soundCheck, "RIGHT", 2, 0)
 soundLabel:SetText(L["COMPLETION_SOUND"])
 
-local themeCheck = CreateFrame("CheckButton", "SagaLogParchmentCheck", panel, "UICheckButtonTemplate")
-themeCheck:SetPoint("TOPLEFT", soundCheck, "BOTTOMLEFT", 0, -8)
-themeCheck:SetScript("OnClick", function(self)
-    SagaLogDB.parchmentTheme = not not self:GetChecked()
-    print(L["THEME_RELOAD"])
-    ns:DebugSnapshot()
-end)
-local themeLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-themeLabel:SetPoint("LEFT", themeCheck, "RIGHT", 2, 0)
-themeLabel:SetText(L["THEME_PARCHMENT"])
-
 local buffTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-buffTitle:SetPoint("TOPLEFT", themeCheck, "BOTTOMLEFT", 0, -20)
+buffTitle:SetPoint("TOPLEFT", soundCheck, "BOTTOMLEFT", 0, -20)
 buffTitle:SetText(L["BUFF_OPTIONS_TITLE"])
 
 local buffCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
@@ -129,7 +126,7 @@ UIDropDownMenu_SetWidth(foodDropdown, 220)
 
 local function RefreshFoodSelection()
     local id = SagaLogDB.selectedBuffFoodID
-    local name = id and GetItemInfo(id)
+    local name = id and GetItemInfoCompat(id)
     UIDropDownMenu_SetText(foodDropdown, id and (name or ("item:" .. id)) or L["BUFF_ANY_FOOD"])
 end
 
@@ -161,6 +158,8 @@ weaponLabel:SetPoint("LEFT", weaponCheck, "RIGHT", 2, 0)
 weaponLabel:SetText(L["BUFF_WEAPON_ENABLE"])
 
 local weaponSelectors = {}
+local offHandDropdown
+local consumableLabel
 local function RefreshWeaponSelections()
     for _, selector in ipairs(weaponSelectors) do
         selector.label:SetShown(SagaLogDB.autoWeaponBuffs == true)
@@ -170,7 +169,7 @@ local function RefreshWeaponSelections()
         if key then
             local kind, id = key:match("^(%a+):(%d+)$")
             if kind == "item" then
-                text = GetItemInfo(tonumber(id)) or key
+                text = GetItemInfoCompat(tonumber(id)) or key
             elseif kind == "spell" then
                 text = ns:GetWeaponBuffSpellLabel(tonumber(id)) or key
             else
@@ -178,6 +177,12 @@ local function RefreshWeaponSelections()
             end
         end
         UIDropDownMenu_SetText(selector.dropdown, text)
+    end
+    consumableLabel:ClearAllPoints()
+    if SagaLogDB.autoWeaponBuffs == true then
+        consumableLabel:SetPoint("TOPLEFT", offHandDropdown, "BOTTOMLEFT", 0, -12)
+    else
+        consumableLabel:SetPoint("TOPLEFT", weaponCheck, "BOTTOMLEFT", 0, -16)
     end
 end
 
@@ -213,10 +218,11 @@ local function CreateWeaponSelector(labelText, key, anchor, x, y)
             UIDropDownMenu_AddButton(info, level)
         end
     end)
+    return dropdown
 end
 
 CreateWeaponSelector(L["BUFF_MAIN_HAND"], "selectedMainHandBuff", weaponCheck, 0, -8)
-CreateWeaponSelector(L["BUFF_OFF_HAND"], "selectedOffHandBuff", weaponCheck, 240, -8)
+offHandDropdown = CreateWeaponSelector(L["BUFF_OFF_HAND"], "selectedOffHandBuff", weaponCheck, 0, -72)
 weaponCheck:SetScript("OnClick", function(self)
     SagaLogDB.autoWeaponBuffs = not not self:GetChecked()
     RefreshWeaponSelections()
@@ -229,12 +235,12 @@ weaponCheck:SetScript("OnClick", function(self)
     ns:DebugSnapshot()
 end)
 
-local consumableLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-consumableLabel:SetPoint("TOPLEFT", weaponCheck, "BOTTOMLEFT", 0, -100)
+consumableLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+consumableLabel:SetPoint("TOPLEFT", offHandDropdown, "BOTTOMLEFT", 0, -12)
 consumableLabel:SetText(L["BUFF_CONSUMABLES"])
 local consumableDropdown = CreateFrame("Frame", "SagaLogConsumableDropDown", panel, "UIDropDownMenuTemplate")
 consumableDropdown:SetPoint("TOPLEFT", consumableLabel, "BOTTOMLEFT", -16, -4)
-UIDropDownMenu_SetWidth(consumableDropdown, 260)
+UIDropDownMenu_SetWidth(consumableDropdown, 220)
 
 local function RefreshConsumableSelection()
     local count = 0
@@ -272,7 +278,7 @@ UIDropDownMenu_Initialize(consumableDropdown, function(_, level)
     end
     table.sort(missing)
     for _, id in ipairs(missing) do
-        AddChoice(id, string.format(L["BUFF_CONSUMABLE_MISSING"], GetItemInfo(id) or ("item:" .. id)))
+        AddChoice(id, string.format(L["BUFF_CONSUMABLE_MISSING"], GetItemInfoCompat(id) or ("item:" .. id)))
     end
     if #choices == 0 and #missing == 0 then
         local info = UIDropDownMenu_CreateInfo()
@@ -283,7 +289,7 @@ end)
 
 local warlockPanel = CreateFrame("Frame", nil, panel)
 warlockPanel:SetPoint("TOPLEFT", consumableDropdown, "BOTTOMLEFT", 16, -16)
-warlockPanel:SetSize(500, 185)
+warlockPanel:SetSize(280, 270)
 local warlockTitle = warlockPanel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 warlockTitle:SetPoint("TOPLEFT")
 warlockTitle:SetText(L["WARLOCK_PET_OPTIONS"])
@@ -302,9 +308,9 @@ local function RefreshWarlockSelections()
     end
 end
 
-local function CreateWarlockSelector(key, labelKey, x, y)
+local function CreateWarlockSelector(key, labelKey, y)
     local label = warlockPanel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    label:SetPoint("TOPLEFT", warlockTitle, "BOTTOMLEFT", x, y)
+    label:SetPoint("TOPLEFT", warlockTitle, "BOTTOMLEFT", 0, y)
     label:SetText(L[labelKey])
     local dropdown = CreateFrame("Frame", nil, warlockPanel, "UIDropDownMenuTemplate")
     dropdown:SetPoint("TOPLEFT", label, "BOTTOMLEFT", -16, -4)
@@ -333,14 +339,13 @@ local function CreateWarlockSelector(key, labelKey, x, y)
     end)
 end
 
-CreateWarlockSelector("solo", "WARLOCK_PET_SOLO", 0, -12)
-CreateWarlockSelector("group", "WARLOCK_PET_GROUP", 240, -12)
-CreateWarlockSelector("dungeon", "WARLOCK_PET_DUNGEON", 0, -85)
-CreateWarlockSelector("raid", "WARLOCK_PET_RAID", 240, -85)
+CreateWarlockSelector("solo", "WARLOCK_PET_SOLO", -12)
+CreateWarlockSelector("group", "WARLOCK_PET_GROUP", -70)
+CreateWarlockSelector("dungeon", "WARLOCK_PET_DUNGEON", -128)
+CreateWarlockSelector("raid", "WARLOCK_PET_RAID", -186)
 
 function ns:RefreshOptions()
     debugCheck:SetChecked(SagaLogDB.debugLogging == true)
-    themeCheck:SetChecked(SagaLogDB.parchmentTheme ~= false)
     toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
     soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
     buffCheck:SetChecked(SagaLogDB.autoBuffs == true)
@@ -352,7 +357,7 @@ function ns:RefreshOptions()
     RefreshConsumableSelection()
     local _, class = UnitClass("player")
     warlockPanel:SetShown(class == "WARLOCK")
-    panel:SetHeight(class == "WARLOCK" and 980 or 780)
+    panel:SetHeight(class == "WARLOCK" and 1280 or 980)
     if class == "WARLOCK" then RefreshWarlockSelections() end
 end
 
@@ -360,11 +365,4 @@ categoryPanel:SetScript("OnShow", function()
     ns:RefreshOptions()
 end)
 
-if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
-    local category = Settings.RegisterCanvasLayoutCategory(categoryPanel, categoryPanel.name)
-    Settings.RegisterAddOnCategory(category)
-elseif InterfaceOptions_AddCategory then
-    InterfaceOptions_AddCategory(categoryPanel)
-else
-    print(L["OPTIONS_UNAVAILABLE"])
-end
+ns:RegisterMainTab("settings", "Settings", categoryPanel)

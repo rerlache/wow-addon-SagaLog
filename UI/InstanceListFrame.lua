@@ -1,34 +1,10 @@
 local _, ns = ...
 local L = ns.L
 
-local frame = CreateFrame("Frame", "SagaLogInstanceFrame", UIParent, "BackdropTemplate")
-frame:SetSize(410, 440)
-frame:SetPoint("CENTER", 395, 0)
-frame:SetBackdrop({
-    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-    tile = true, tileSize = 32, edgeSize = 16,
-    insets = { left = 4, right = 4, top = 4, bottom = 4 }
-})
-ns:ApplyWindowTheme(frame)
-frame:SetMovable(true)
-frame:EnableMouse(true)
-frame:RegisterForDrag("LeftButton")
-frame:SetScript("OnDragStart", frame.StartMoving)
-frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-frame:Hide()
-
-local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-ns:ApplyParchmentText(title)
-title:SetPoint("TOP", 0, -12)
-title:SetText(L["INST_TITLE"])
-
-local closeBtn = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-closeBtn:SetPoint("TOPRIGHT", -4, -4)
+local frame = CreateFrame("Frame", nil, SagaLogMainFrame)
 
 local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-ns:ApplyParchmentText(subtitle, true)
-subtitle:SetPoint("TOP", 0, -32)
+subtitle:SetPoint("TOP", frame, "TOP", 0, -8)
 subtitle:SetText(L["INST_SUBTITLE"])
 
 local instanceSearch = ""
@@ -39,18 +15,17 @@ local _, searchLabel = ns:CreateSearchBox(frame, function(query)
     ns:RefreshInstanceFrame()
 end)
 searchLabel:ClearAllPoints()
-searchLabel:SetPoint("TOPLEFT", 18, -53)
+searchLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -30)
 
 scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-scrollFrame:SetPoint("TOPLEFT", 16, -78)
-scrollFrame:SetPoint("BOTTOMRIGHT", -36, 16)
+scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -56)
+scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -26, 8)
 
-local scrollChild = CreateFrame("Frame")
-scrollChild:SetSize(350, 1)
+local scrollChild = CreateFrame("Frame", nil, scrollFrame)
+scrollChild:SetSize(286, 1)
 scrollFrame:SetScrollChild(scrollChild)
 
 local catHeaders = {
-    ["FW_RAID"] = "INST_CAT_FW_RAID",
     ["FW_DUNG"] = "INST_CAT_FW_DUNG",
     ["CL_DUNG"] = "INST_CAT_CL_DUNG",
     ["CL_RAID"] = "INST_CAT_CL_RAID",
@@ -83,10 +58,9 @@ function ns:RefreshInstanceFrame()
         local row = rows[i]
         if not row then
             row = CreateFrame("Button", nil, scrollChild)
-            row:SetSize(350, 20)
+            row:SetSize(286, 20)
             row:SetPoint("TOPLEFT", 0, -(i - 1) * 20)
             row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            ns:ApplyParchmentText(row.label)
             row.label:SetPoint("LEFT")
             row.label:SetJustifyH("LEFT")
             rows[i] = row
@@ -119,14 +93,16 @@ function ns:RefreshInstanceFrame()
 end
 
 function ns:ToggleInstanceFrame()
-    if frame:IsShown() then
-        frame:Hide()
-    else
-        ns:RefreshInstanceFrame()
-        frame:Show()
-    end
-    if ns.DebugLog then ns:DebugLog("Instance window:", frame:IsShown() and "open" or "closed") end
+    ns:OpenMainTab("trials")
 end
+
+function ns:HideInstanceFrame()
+    if ns.SelectMainTab then ns:SelectMainTab("saga") end
+end
+
+ns:RegisterMainTab("trials", L["TAB_TRIALS"] or L["INSTANCES_BTN"], frame, function()
+    ns:RefreshInstanceFrame()
+end)
 
 SLASH_SAGALOGINSTANCES1 = "/sagainstances"
 SLASH_SAGALOGINSTANCES2 = "/sagadungeons"

@@ -4,6 +4,7 @@ local L = ns.L
 
 -- General & Buttons
 L["SEARCH_LABEL"]       = "Suche:"
+L["DEED_LABEL"]         = "Aufgabe:"
 L["LEGACY_BTN"]         = "Legacy"
 L["HISTORY_BTN"]        = "Annalen"
 L["CHARACTER_BTN"]      = "Krieger v"
@@ -15,8 +16,6 @@ L["CLEAR_HIST_BTN"]     = "Annalen leeren"
 
 -- Options Window
 L["DEBUG_LOGGING"]      = "Debug-Protokollierung"
-L["THEME_PARCHMENT"]    = "Pergament-Fensterdesign"
-L["THEME_RELOAD"]       = "|cffffaa00[SagaLog]|r Lade die Oberfläche mit /reload neu, um das Fensterdesign anzuwenden."
 L["COMPLETION_TOAST"]   = "Banner des Herolds (Abschlussmeldung)"
 L["COMPLETION_SOUND"]   = "Ruf des Herolds (Abschlusston)"
 L["BUFF_OPTIONS_TITLE"] = "Vorräte für die Reise"
@@ -76,7 +75,7 @@ L["TAG_FILTER_ALL"]     = "Alle Tags"
 L["TAG_FILTER_TITLE"]   = "Nach Tag filtern"
 L["TASK_DRAG_TIP"]      = "Ziehen, um diese Tat auf deiner Schriftrolle zu verschieben"
 L["TASK_PINNED_TIP"]    = "Reise-Erinnerung über deinen Taten angeheftet"
-L["STATUS_DEFAULT"]     = "|cff888888SagaLog | L-Klick: Markieren | R-Klick: Verbannen | [>]: Senden|r"
+L["STATUS_DEFAULT"]     = "|cff888888Klick: markieren | Rechtsklick: entfernen | >: senden|r"
 L["STATUS_VIEWING_ALT"] = "|cffffaa00SagaLog - Sippen-Chronik: %s|r"
 L["IMPORT_LABEL"]       = "Runen-Import / Export (Strg+C Kopieren, Strg+V Einfügen):"
 L["SWITCH_CHAR_TITLE"]  = "Krieger wählen"

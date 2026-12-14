@@ -1,5 +1,6 @@
 local _, ns = ...
 SagaLogDB = SagaLogDB or {}
+SagaLogDB.debugLogging = true
 
 local debugState = {}
 
@@ -7,7 +8,7 @@ function ns:DebugLog(...)
     if not SagaLogDB or not SagaLogDB.debugLogging then return end
     local parts = {}
     for i = 1, select("#", ...) do parts[i] = tostring(select(i, ...)) end
-    print("|cff80cfff[SagaLog Debug]|r " .. table.concat(parts, " "))
+    print(string.format("|cff80cfff[SagaLog %.3f]|r %s", GetTime(), table.concat(parts, " ")))
 end
 
 function ns:ResetDebugState()
@@ -48,6 +49,16 @@ function ns:DebugSnapshot()
         end
     end
     debugState = current
+end
+
+function ns:GetItemCountCompat(item, includeBank)
+    if C_Item and C_Item.GetItemCount then
+        return C_Item.GetItemCount(item, includeBank)
+    end
+    if GetItemCount then
+        return GetItemCount(item, includeBank)
+    end
+    return 0
 end
 
 -- Returns the name and realm key for the current character.

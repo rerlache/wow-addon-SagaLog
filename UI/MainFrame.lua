@@ -2,6 +2,7 @@ local _, ns = ...
 local L = ns.L
 
 local isCompact = false
+local activeTab = "saga"
 ns.ActiveTagFilter = nil -- nil = show all tasks regardless of tag
 
 function ns:MatchesSearch(text, query)
@@ -10,7 +11,6 @@ end
 
 function ns:CreateSearchBox(parent, onChange)
     local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    ns:ApplyParchmentText(label)
     label:SetPoint("TOPLEFT", 18, -82)
     label:SetText(L["SEARCH_LABEL"])
 
@@ -31,65 +31,220 @@ function ns:CreateSearchBox(parent, onChange)
 end
 
 -- Create main movable ledger window
-local frame = CreateFrame("Frame", "SagaLogMainFrame", UIParent, "BackdropTemplate")
-frame:SetSize(440, 460)
+local frame = CreateFrame("Frame", "SagaLogMainFrame", UIParent, "PortraitFrameTemplate")
+frame:SetSize(360, 390)
 frame:SetPoint("CENTER")
-frame:SetBackdrop({
-    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-    tile = true, tileSize = 32, edgeSize = 16,
-    insets = { left = 4, right = 4, top = 4, bottom = 4 }
-})
-ns:ApplyWindowTheme(frame)
+ns:StyleWindow(frame, "SagaLog")
 frame:SetMovable(true)
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
 frame:SetScript("OnDragStart", frame.StartMoving)
 frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
 
-local closeBtn = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-closeBtn:SetPoint("TOPRIGHT", -4, -4)
-
 -- Compact dungeon mode toggle button [-] / [+]
 local compactBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-compactBtn:SetSize(22, 20)
-compactBtn:SetPoint("RIGHT", closeBtn, "LEFT", -2, 0)
+compactBtn:SetSize(28, 22)
+compactBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -42, -5)
 compactBtn:SetText("-")
-
--- Top-left addon icon and browser buttons
-local appIcon = frame:CreateTexture(nil, "ARTWORK")
-appIcon:SetSize(20, 20)
-appIcon:SetPoint("TOPLEFT", 12, -10)
-appIcon:SetTexture("Interface\\AddOns\\SagaLog\\SagaLog")
-
-local legacyBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-legacyBtn:SetSize(52, 20)
-legacyBtn:SetPoint("LEFT", appIcon, "RIGHT", 6, 0)
-legacyBtn:SetText(L["LEGACY_BTN"])
-legacyBtn:SetScript("OnClick", function()
-    if ns.ToggleLegacyFrame then ns:ToggleLegacyFrame() end
+compactBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(L["MINIMIZE_TIP"] or "Minimize SagaLog")
+    GameTooltip:Show()
 end)
+compactBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-local historyBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-historyBtn:SetSize(54, 20)
-historyBtn:SetPoint("LEFT", legacyBtn, "RIGHT", 4, 0)
-historyBtn:SetText(L["HISTORY_BTN"])
-historyBtn:SetScript("OnClick", function()
-    if ns.ToggleHistoryFrame then ns:ToggleHistoryFrame() end
-end)
+local quickAddVisible = false
+local hudTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+hudTitle:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -7)
+hudTitle:SetTextColor(1, 0.82, 0.2)
+hudTitle:Hide()
 
-local instancesBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-instancesBtn:SetSize(62, 20)
-instancesBtn:SetPoint("LEFT", historyBtn, "RIGHT", 4, 0)
-instancesBtn:SetText(L["INSTANCES_BTN"])
-instancesBtn:SetScript("OnClick", function()
-    if ns.ToggleInstanceFrame then ns:ToggleInstanceFrame() end
+local hudDivider = frame:CreateTexture(nil, "ARTWORK")
+hudDivider:SetColorTexture(0.78, 0.62, 0.22, 0.72)
+hudDivider:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -31)
+hudDivider:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -31)
+hudDivider:SetHeight(1)
+hudDivider:Hide()
+
+local hudExpandBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+hudExpandBtn:SetSize(30, 20)
+hudExpandBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -5)
+hudExpandBtn:SetText("[ ]")
+hudExpandBtn:Hide()
+hudExpandBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(L["EXPAND_TIP"] or "Expand SagaLog")
+    GameTooltip:Show()
 end)
+hudExpandBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+local quickAddToggleBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+quickAddToggleBtn:SetSize(22, 20)
+quickAddToggleBtn:SetPoint("RIGHT", hudExpandBtn, "LEFT", -2, 0)
+quickAddToggleBtn:SetText("+")
+quickAddToggleBtn:Hide()
+quickAddToggleBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(quickAddVisible and "Hide quick add" or "Add a task")
+    GameTooltip:Show()
+end)
+quickAddToggleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+local sideTabContainer = CreateFrame("Frame", nil, frame)
+sideTabContainer:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, -52)
+sideTabContainer:SetSize(38, 195)
+
+local mainTabs = {}
+local tabOrder = 0
+local mainReady = false
+local ApplyModeLayout
+local switchCharBtn, statusBanner, deedLabel, singleInput, addBtn, searchEditBox, searchLabel, scrollFrame, tagFilterBtn, sagaPanel
+local importLabel, helpBtn, importBox, importBtn, exportAllBtn, archiveNowBtn
+local function SetCompactFrameStyle(compact)
+    local art = {
+        frame.PortraitContainer, frame.PortraitFrame, frame.TopRightCorner, frame.TopLeftCorner,
+        frame.TopBorder, frame.TopTileStreaks, frame.BotLeftCorner, frame.BotRightCorner,
+        frame.BottomBorder, frame.LeftBorder, frame.RightBorder,
+    }
+    for _, region in pairs(art) do
+        if region then
+            if compact then region:Hide() else region:Show() end
+        end
+    end
+
+    if frame.Bg then
+        if compact then
+            frame.Bg:SetColorTexture(0.015, 0.015, 0.015, 0.68)
+        else
+            frame.Bg:SetColorTexture(30 / 255, 23 / 255, 18 / 255, 0.96)
+        end
+    end
+    if frame.TitleText then
+        frame.TitleText:SetShown(not compact)
+    end
+end
+
+local function RefreshTabSelection()
+    for _, tab in ipairs(mainTabs) do
+        tab.panel:SetShown(tab.id == activeTab)
+        if tab.button then
+            local selected = tab.id == activeTab
+            if selected then
+                tab.button:SetBackdropBorderColor(1, 0.82, 0.25, 1)
+                tab.button.icon:SetVertexColor(1, 1, 1)
+            else
+                tab.button:SetBackdropBorderColor(0.35, 0.31, 0.24, 1)
+                tab.button.icon:SetVertexColor(0.72, 0.72, 0.72)
+            end
+        end
+    end
+
+    local showSaga = activeTab == "saga"
+    local expanded = not isCompact
+    sagaPanel:SetShown(showSaga)
+    statusBanner:SetShown(showSaga and expanded)
+    local showTaskInput = showSaga and (expanded or quickAddVisible)
+    deedLabel:SetShown(showTaskInput)
+    singleInput:SetShown(showTaskInput)
+    addBtn:SetShown(showTaskInput)
+    tagFilterBtn:SetShown(showSaga and expanded)
+    searchEditBox:SetShown(showSaga and expanded)
+    searchLabel:SetShown(showSaga and expanded)
+    scrollFrame:SetShown(showSaga)
+    importLabel:SetShown(showSaga and expanded)
+    helpBtn:SetShown(showSaga and expanded)
+    importBox:SetShown(showSaga and expanded)
+    importBtn:SetShown(showSaga and expanded)
+    exportAllBtn:SetShown(showSaga and expanded)
+    archiveNowBtn:SetShown(showSaga and expanded)
+    switchCharBtn:SetShown(expanded)
+    sideTabContainer:SetShown(expanded)
+    compactBtn:SetShown(expanded)
+    frame.CloseButton:SetShown(expanded)
+    hudTitle:SetShown(isCompact)
+    hudDivider:SetShown(isCompact)
+    quickAddToggleBtn:SetShown(isCompact)
+    hudExpandBtn:SetShown(isCompact)
+
+    if activeTab == "saga" then
+        if ns.RefreshMainFrame then ns:RefreshMainFrame() end
+    else
+        local selected
+        for _, tab in ipairs(mainTabs) do
+            if tab.id == activeTab then selected = tab; break end
+        end
+        if selected and selected.refresh then selected.refresh() end
+    end
+end
+
+function ns:RegisterMainTab(id, label, panel, refresh)
+    tabOrder = tabOrder + 1
+    panel:SetParent(frame)
+    panel:ClearAllPoints()
+    panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -62)
+    panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -10, 34)
+    panel:Hide()
+
+    local button = CreateFrame("Button", nil, sideTabContainer, "BackdropTemplate")
+    button:SetSize(36, 36)
+    button:SetPoint("TOPLEFT", sideTabContainer, "TOPLEFT", 0, -(tabOrder - 1) * 39)
+    button:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = false,
+        edgeSize = 10,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    button:SetBackdropColor(0.04, 0.035, 0.025, 0.96)
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetPoint("TOPLEFT", 4, -4)
+    button.icon:SetPoint("BOTTOMRIGHT", -4, 4)
+    local icons = {
+        saga = "Interface\\AddOns\\SagaLog\\SagaLog",
+        annals = "Interface\\Icons\\INV_Misc_Book_09",
+        trials = "Interface\\Icons\\INV_Misc_Key_14",
+        legacy = "Interface\\Icons\\Achievement_General",
+        settings = "Interface\\Icons\\INV_Misc_Gear_01",
+    }
+    button.icon:SetTexture(icons[id])
+    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(label)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    button:SetScript("OnClick", function() ns:SelectMainTab(id) end)
+    table.insert(mainTabs, { id = id, panel = panel, button = button, refresh = refresh })
+    if mainReady then RefreshTabSelection() end
+end
+
+function ns:SelectMainTab(id)
+    if isCompact and id ~= "saga" then
+        isCompact = false
+        quickAddVisible = false
+    end
+    activeTab = id
+    if ApplyModeLayout then ApplyModeLayout() else RefreshTabSelection() end
+end
+
+function ns:OpenMainTab(id)
+    if isCompact then
+        isCompact = false
+        quickAddVisible = false
+    end
+    activeTab = id
+    if not frame:IsShown() then frame:Show() end
+    if ApplyModeLayout then ApplyModeLayout() else RefreshTabSelection() end
+end
+
+sagaPanel = CreateFrame("Frame", nil, frame)
+ns:RegisterMainTab("saga", L["TAB_SAGA"] or "Saga", sagaPanel, function() ns:RefreshMainFrame() end)
 
 -- Tag filter dropdown button
-local tagFilterBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+tagFilterBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 tagFilterBtn:SetSize(74, 20)
-tagFilterBtn:SetPoint("LEFT", instancesBtn, "RIGHT", 4, 0)
+tagFilterBtn:SetPoint("TOPRIGHT", sagaPanel, "TOPRIGHT", -6, -72)
 tagFilterBtn:SetText(L["TAG_FILTER_ALL"] .. " v")
 
 local tagDropdown = CreateFrame("Frame", "SagaLogTagDropDown", UIParent, "UIDropDownMenuTemplate")
@@ -167,7 +322,7 @@ tagFilterBtn:SetScript("OnClick", function(self)
 end)
 
 -- Character switcher dropdown button
-local switchCharBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+switchCharBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 switchCharBtn:SetSize(84, 20)
 switchCharBtn:SetPoint("RIGHT", compactBtn, "LEFT", -4, 0)
 switchCharBtn:SetText(L["CHARACTER_BTN"])
@@ -207,47 +362,58 @@ switchCharBtn:SetScript("OnClick", function(self)
 end)
 
 -- Status bar displaying open task counter and current mode
-local statusBanner = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-ns:ApplyParchmentText(statusBanner, true)
-statusBanner:SetPoint("TOP", 0, -34)
+statusBanner = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+statusBanner:SetPoint("TOPLEFT", sagaPanel, "TOPLEFT", 8, -4)
+statusBanner:SetWidth(316)
+statusBanner:SetHeight(22)
+statusBanner:SetJustifyH("LEFT")
+statusBanner:SetWordWrap(false)
+
+deedLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+deedLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -108)
+deedLabel:SetText(L["DEED_LABEL"] or "Task:")
 
 -- Single-line task input field
-local singleInput = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
-singleInput:SetSize(315, 24)
-singleInput:SetPoint("TOPLEFT", 18, -52)
+singleInput = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+singleInput:SetHeight(24)
 singleInput:SetAutoFocus(false)
 
-local addBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+addBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 addBtn:SetSize(80, 24)
-addBtn:SetPoint("LEFT", singleInput, "RIGHT", 6, 0)
+addBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -106)
 addBtn:SetText(L["ADD_BTN"])
+singleInput:SetPoint("TOPLEFT", deedLabel, "TOPRIGHT", 8, 2)
+singleInput:SetPoint("RIGHT", addBtn, "LEFT", -6, 0)
 
 local activeSearch = ""
-local scrollFrame
-local _, searchLabel = ns:CreateSearchBox(frame, function(query)
+scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+searchEditBox, searchLabel = ns:CreateSearchBox(sagaPanel, function(query)
     activeSearch = query
     scrollFrame:SetVerticalScroll(0)
     ns:RefreshMainFrame()
 end)
+searchLabel:ClearAllPoints()
+searchLabel:SetPoint("TOPLEFT", sagaPanel, "TOPLEFT", 8, -78)
+searchEditBox:SetParent(sagaPanel)
+searchEditBox:SetWidth(136)
 
 -- Scrollable task list area
-scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-scrollFrame:SetPoint("TOPLEFT", 16, -108)
-scrollFrame:SetPoint("BOTTOMRIGHT", -36, 114)
+scrollFrame:SetParent(sagaPanel)
+scrollFrame:SetPoint("TOPLEFT", sagaPanel, "TOPLEFT", 6, -140)
+scrollFrame:SetPoint("BOTTOMRIGHT", sagaPanel, "BOTTOMRIGHT", -26, 108)
 
-local scrollChild = CreateFrame("Frame")
-scrollChild:SetSize(380, 1)
+local scrollChild = CreateFrame("Frame", nil, scrollFrame)
+scrollChild:SetSize(286, 1)
 scrollFrame:SetScrollChild(scrollChild)
 
 -- Batch import / export section
-local importLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-ns:ApplyParchmentText(importLabel, true)
-importLabel:SetPoint("BOTTOMLEFT", 18, 93)
+importLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+importLabel:SetPoint("BOTTOMLEFT", 18, 127)
 importLabel:SetText(L["IMPORT_LABEL"])
 
-local helpBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+helpBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 helpBtn:SetSize(20, 18)
-helpBtn:SetPoint("BOTTOMRIGHT", -16, 91)
+helpBtn:SetPoint("BOTTOMRIGHT", -16, 125)
 helpBtn:SetText("?")
 helpBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -267,9 +433,9 @@ helpBtn:SetScript("OnEnter", function(self)
 end)
 helpBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-local importBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
-importBox:SetSize(400, 48)
-importBox:SetPoint("BOTTOM", 0, 42)
+importBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+importBox:SetSize(320, 48)
+importBox:SetPoint("BOTTOM", 0, 76)
 importBox:SetMultiLine(true)
 importBox:SetAutoFocus(false)
 
@@ -344,68 +510,105 @@ UIDropDownMenu_Initialize(sendDropdown, function(self, level)
 end, "MENU")
 
 -- Bottom action buttons
-local importBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-importBtn:SetSize(128, 22)
-importBtn:SetPoint("BOTTOMLEFT", 16, 12)
+importBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+importBtn:SetSize(96, 22)
+importBtn:SetPoint("BOTTOMLEFT", 16, 46)
 importBtn:SetText(L["IMPORT_BTN"])
 
-local exportAllBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-exportAllBtn:SetSize(128, 22)
-exportAllBtn:SetPoint("LEFT", importBtn, "RIGHT", 8, 0)
+exportAllBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+exportAllBtn:SetSize(96, 22)
+exportAllBtn:SetPoint("LEFT", importBtn, "RIGHT", 4, 0)
 exportAllBtn:SetText(L["EXPORT_ALL_BTN"])
 
-local archiveNowBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-archiveNowBtn:SetSize(128, 22)
-archiveNowBtn:SetPoint("LEFT", exportAllBtn, "RIGHT", 8, 0)
+archiveNowBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+archiveNowBtn:SetSize(96, 22)
+archiveNowBtn:SetPoint("LEFT", exportAllBtn, "RIGHT", 4, 0)
 archiveNowBtn:SetText(L["ARCHIVE_BTN"])
 
--- Toggles compact dungeon checklist mode
-compactBtn:SetScript("OnClick", function()
-    isCompact = not isCompact
+-- Switches between the framed window and borderless HUD layouts.
+ApplyModeLayout = function()
+    SetCompactFrameStyle(isCompact)
     if isCompact then
-        compactBtn:SetText("+")
-        frame:SetHeight(260)
-        statusBanner:Hide()
-        singleInput:Hide()
-        addBtn:Hide()
-        importLabel:Hide()
-        helpBtn:Hide()
-        importBox:Hide()
-        importBtn:Hide()
-        exportAllBtn:Hide()
-        archiveNowBtn:Hide()
-        searchLabel:ClearAllPoints()
-        searchLabel:SetPoint("TOPLEFT", 18, -40)
-        scrollFrame:SetPoint("TOPLEFT", 16, -64)
-        scrollFrame:SetPoint("BOTTOMRIGHT", -36, 14)
-    else
+        activeTab = "saga"
         compactBtn:SetText("-")
-        frame:SetHeight(460)
-        statusBanner:Show()
-        singleInput:Show()
-        addBtn:Show()
-        importLabel:Show()
-        helpBtn:Show()
-        importBox:Show()
-        importBtn:Show()
-        exportAllBtn:Show()
-        archiveNowBtn:Show()
-        searchLabel:ClearAllPoints()
-        searchLabel:SetPoint("TOPLEFT", 18, -82)
-        scrollFrame:SetPoint("TOPLEFT", 16, -108)
-        scrollFrame:SetPoint("BOTTOMRIGHT", -36, 114)
+        frame:SetSize(360, quickAddVisible and 246 or 208)
+        deedLabel:ClearAllPoints()
+        deedLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -43)
+        addBtn:SetSize(72, 22)
+        addBtn:ClearAllPoints()
+        addBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -40)
+        singleInput:ClearAllPoints()
+        singleInput:SetPoint("TOPLEFT", deedLabel, "TOPRIGHT", 6, 2)
+        singleInput:SetPoint("RIGHT", addBtn, "LEFT", -6, 0)
+        quickAddToggleBtn:SetText("+")
+    else
+        quickAddVisible = false
+        compactBtn:SetText("-")
+        frame:SetSize(360, 390)
+        deedLabel:ClearAllPoints()
+        deedLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -108)
+        addBtn:SetSize(80, 24)
+        addBtn:ClearAllPoints()
+        addBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -106)
+        singleInput:ClearAllPoints()
+        singleInput:SetPoint("TOPLEFT", deedLabel, "TOPRIGHT", 8, 2)
+        singleInput:SetPoint("RIGHT", addBtn, "LEFT", -6, 0)
     end
+
+    scrollFrame:ClearAllPoints()
+    if isCompact then
+        scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, quickAddVisible and -76 or -42)
+        scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -30, 12)
+    else
+        scrollFrame:SetPoint("TOPLEFT", sagaPanel, "TOPLEFT", 6, -140)
+        scrollFrame:SetPoint("BOTTOMRIGHT", sagaPanel, "BOTTOMRIGHT", -26, 108)
+    end
+    RefreshTabSelection()
+end
+
+compactBtn:SetScript("OnClick", function()
+    isCompact = true
+    quickAddVisible = false
+    ApplyModeLayout()
 end)
+
+quickAddToggleBtn:SetScript("OnClick", function()
+    quickAddVisible = not quickAddVisible
+    ApplyModeLayout()
+    if quickAddVisible then singleInput:SetFocus() end
+end)
+
+hudExpandBtn:SetScript("OnClick", function()
+    isCompact = false
+    quickAddVisible = false
+    ApplyModeLayout()
+end)
+
+local function SubmitSingle()
+    if ns.DebugLog then ns:DebugLog("Add task input:", singleInput:GetText()) end
+    ns:AddTask(singleInput:GetText())
+    singleInput:SetText("")
+    if ns.ViewedCharKey == ns.PlayerCharKey then ns:CheckAllProgress() end
+    if isCompact and quickAddVisible then
+        quickAddVisible = false
+        ApplyModeLayout()
+    else
+        ns:RefreshMainFrame()
+    end
+end
+
+addBtn:SetScript("OnClick", SubmitSingle)
+singleInput:SetScript("OnEnterPressed", SubmitSingle)
 
 -- Computes live "(current/target)" progress suffix for trackable tasks
 local function GetTaskProgressSuffix(task, db, isOwnChar)
     if task.done then return "" end
 
     if task.type == "item" and isOwnChar then
-        local cur = C_Item.GetItemCount(task.id, true)
+        local cur = ns:GetItemCountCompat(task.id, true)
         return string.format(" %s(%d/%d)|r", ns.Theme.accent, math.min(cur, task.count), task.count)
     elseif task.type == "item_name" and isOwnChar then
-        local cur = C_Item.GetItemCount(task.name, true)
+        local cur = ns:GetItemCountCompat(task.name, true)
         return string.format(" %s(%d/%d)|r", ns.Theme.accent, math.min(cur, task.count), task.count)
     elseif task.type == "prof" then
         local cur = isOwnChar and ns:GetProfessionSkill(task.prof) or (db.skills and db.skills[task.prof] or 0)
@@ -432,17 +635,27 @@ local function UpdateWeaponAction(row)
     local visible = macro and row:IsVisible() and top and bottom
         and top <= scrollFrame:GetTop() and bottom >= scrollFrame:GetBottom()
     if not visible then
-        if action then action:Hide() end
+        if action and action:IsShown() then
+            ns:DebugLog("Secure reminder hide:", row.task and row.task.buffType or "unknown", "not visible or no macro")
+            action:Hide()
+            ns:DebugLog("Secure reminder hidden")
+        end
         return
     end
     if not action then
         -- An independent overlay avoids making the movable ledger a protected ancestor.
+        ns:DebugLog("Secure reminder CreateFrame begin:", row.task.buffType, row.task.text)
         action = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate,SecureHandlerStateTemplate")
         row.weaponAction = action
+        ns:DebugLog("Secure reminder CreateFrame complete")
         action:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        ns:DebugLog("Secure reminder RegisterForClicks complete")
         action:SetAttribute("type1", "macro")
+        ns:DebugLog("Secure reminder type attribute complete")
         action:SetAttribute("_onstate-combat", "if newstate == '1' then self:Hide() end")
+        ns:DebugLog("Secure reminder combat handler attribute complete")
         RegisterStateDriver(action, "combat", "[combat] 1; 0")
+        ns:DebugLog("Secure reminder RegisterStateDriver complete")
         action:SetScript("PreClick", function(_, button)
             if ns.DebugLog then ns:DebugLog("Secure reminder click:", button, row.task.text) end
             if button == "LeftButton" and row.task.buffType == "pet_happiness" and row.task.petSpellID == 6991 and not InCombatLockdown() then
@@ -462,13 +675,28 @@ local function UpdateWeaponAction(row)
         action:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end
     local scale = row.btn:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local firstPlacement = not action.sagaLogPlacementInitialized
+    if firstPlacement then ns:DebugLog("Secure reminder placement begin") end
     action:SetFrameStrata(frame:GetFrameStrata())
     action:SetFrameLevel(row.btn:GetFrameLevel() + 1)
     action:ClearAllPoints()
     action:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", row.btn:GetLeft() * scale, row.btn:GetBottom() * scale)
     action:SetSize(row.btn:GetWidth() * scale, row.btn:GetHeight() * scale)
-    action:SetAttribute("macrotext1", macro)
-    action:Show()
+    if firstPlacement then
+        action.sagaLogPlacementInitialized = true
+        ns:DebugLog("Secure reminder placement complete")
+    end
+    if action.sagaLogMacro ~= macro then
+        ns:DebugLog("Secure reminder macro attribute begin; length:", #macro)
+        action:SetAttribute("macrotext1", macro)
+        action.sagaLogMacro = macro
+        ns:DebugLog("Secure reminder macro attribute complete")
+    end
+    if not action:IsShown() then
+        ns:DebugLog("Secure reminder Show begin")
+        action:Show()
+        ns:DebugLog("Secure reminder Show complete")
+    end
 end
 
 local dropMarker = scrollChild:CreateTexture(nil, "OVERLAY")
@@ -560,20 +788,13 @@ function ns:RefreshMainFrame()
 
     local countColor = (openCount == 0) and ns.Theme.green or ns.Theme.accent
     local headerPrefix = string.format("SagaLog (%s%d|r/%d)", countColor, openCount, #db.active + #otherProfessionTasks)
+    hudTitle:SetText(string.format("|cffffd100SagaLog (%d/%d)|r", openCount, #db.active + #otherProfessionTasks))
 
     local viewedShortName = (ns.ViewedCharKey or ""):match("^([^-]+)") or "Char"
     switchCharBtn:SetText(viewedShortName .. " v")
     tagFilterBtn:SetText((ns.ActiveTagFilter and ("#" .. ns.ActiveTagFilter) or L["TAG_FILTER_ALL"]) .. " v")
 
-    if not isOwnChar then
-        local status = string.format(L["STATUS_VIEWING_ALT"], ns.ViewedCharKey)
-        if ns.IsParchmentTheme then status = status:gsub("|cffffaa00", ns.Theme.accent) end
-        statusBanner:SetText(headerPrefix .. " - " .. status)
-    else
-        local status = L["STATUS_DEFAULT"]
-        if ns.IsParchmentTheme then status = status:gsub("|cff888888", ns.Theme.muted) end
-        statusBanner:SetText(headerPrefix .. " | " .. status)
-    end
+    statusBanner:SetText(headerPrefix .. " | " .. L["STATUS_DEFAULT"])
 
     for _, row in ipairs(rowFrames) do row:Hide() end
 
@@ -609,7 +830,7 @@ function ns:RefreshMainFrame()
             local row = rowFrames[visibleIndex]
             if not row then
                 row = CreateFrame("Frame", nil, scrollChild)
-                row:SetSize(380, 20)
+                row:SetSize(286, 20)
                 row:SetScript("OnUpdate", UpdateWeaponAction)
                 row:SetScript("OnHide", function(self)
                     if self.weaponAction and not InCombatLockdown() then self.weaponAction:Hide() end
@@ -620,7 +841,6 @@ function ns:RefreshMainFrame()
                 row.dragBtn:SetPoint("LEFT", 0, 0)
                 row.dragBtn:RegisterForDrag("LeftButton")
                 row.dragBtn.label = row.dragBtn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-                ns:ApplyParchmentText(row.dragBtn.label, true)
                 row.dragBtn.label:SetPoint("CENTER")
                 row.dragBtn.label:SetText("::")
                 row.dragBtn:SetScript("OnEnter", function(self)
@@ -641,7 +861,6 @@ function ns:RefreshMainFrame()
                 row.btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
                 row.label = row.btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-                ns:ApplyParchmentText(row.label)
                 row.label:SetPoint("LEFT")
                 row.label:SetPoint("RIGHT")
                 row.label:SetJustifyH("LEFT")
@@ -717,20 +936,10 @@ function ns:RefreshMainFrame()
     scrollChild:SetHeight(math.max(1, visibleIndex * 20))
 end
 
+mainReady = true
+RefreshTabSelection()
+
 -- Submits single-line input task
-local function SubmitSingle()
-    if ns.DebugLog then ns:DebugLog("Add task input:", singleInput:GetText()) end
-    ns:AddTask(singleInput:GetText())
-    singleInput:SetText("")
-    if ns.ViewedCharKey == ns.PlayerCharKey then
-        ns:CheckAllProgress()
-    end
-    ns:RefreshMainFrame()
-end
-
-addBtn:SetScript("OnClick", SubmitSingle)
-singleInput:SetScript("OnEnterPressed", SubmitSingle)
-
 -- Imports multiple tasks separated by newlines or semicolons
 importBtn:SetScript("OnClick", function()
     if ns.DebugLog then ns:DebugLog("Import tasks for:", ns.ViewedCharKey) end

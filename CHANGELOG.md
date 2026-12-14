@@ -6,12 +6,21 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
-## 1.13.0 - 2026-12-14
+## 1.13.0 - 2026-12-15
 
 ### Added
-- **The Parchment Scroll:** SagaLog windows have a parchment theme using a built-in game texture; the previous dark theme remains available in options after reloading the UI.
-- **The Scribe's Lens:** Optional debug logging prints SagaLog events and state changes to chat, including character initialization, learned skills, tasks, settings, and profession cooldowns.
+- **The Fourfold Wayfinder:** Saga, Annals, Trials, and Legacy now live behind right-side icon tabs inside one framed MainFrame, with a fifth Settings tab for SagaLog options.
+- **The Quiet Scout's HUD:** Minimize the ledger into a borderless task tracker with an open/total count, quick-add bar, and a single press to restore the full frame.
+- **The Scribe's Lens:** Debug logging is enabled by default for troubleshooting and records SagaLog events and state changes in chat.
 - **The Artisan's Hour:** Remember profession recipe cooldowns after crafting and pin a silent reminder on any character when they are ready, even after logging out.
+
+### Fixed
+- **Runes Across New Realms:** Guarded item, spell, spellbook, profession, aura, and bag lookups for the APIs available in WoW Interface 16001.
+- **The Hunter's True Call:** Find dynamically named Call Pet spells in the Hunter spellbook and use the spellbook name for the reminder action.
+- **A Clearer Ledger:** Repositioned the task input, Inscribe button, status line, and list so they remain within the MainFrame.
+
+### Changed
+- **No More Parchment Veil:** Removed the parchment skin option; SagaLog now uses the restrained dark Questie-inspired frame treatment.
 
 ---
 

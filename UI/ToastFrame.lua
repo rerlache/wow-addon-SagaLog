@@ -15,7 +15,6 @@ toast:SetBackdrop({
     tile = true, tileSize = 32, edgeSize = 16,
     insets = { left = 5, right = 5, top = 5, bottom = 5 }
 })
-ns:ApplyWindowTheme(toast, true)
 toast:Hide()
 
 local icon = toast:CreateTexture(nil, "ARTWORK")
@@ -24,12 +23,10 @@ icon:SetPoint("LEFT", 14, 0)
 icon:SetTexture("Interface\\AddOns\\SagaLog\\SagaLog")
 
 local header = toast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-ns:ApplyParchmentText(header)
 header:SetPoint("TOPLEFT", icon, "TOPRIGHT", 12, -4)
 header:SetText(L["TOAST_TITLE"])
 
 local body = toast:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-ns:ApplyParchmentText(body)
 body:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -4)
 body:SetPoint("RIGHT", -14, 0)
 body:SetJustifyH("LEFT")

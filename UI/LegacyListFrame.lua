@@ -1,34 +1,10 @@
 local _, ns = ...
 local L = ns.L
 
-local frame = CreateFrame("Frame", "SagaLogLegacyFrame", UIParent, "BackdropTemplate")
-frame:SetSize(380, 420)
-frame:SetPoint("CENTER", 395, 0)
-frame:SetBackdrop({
-    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-    tile = true, tileSize = 32, edgeSize = 16,
-    insets = { left = 4, right = 4, top = 4, bottom = 4 }
-})
-ns:ApplyWindowTheme(frame)
-frame:SetMovable(true)
-frame:EnableMouse(true)
-frame:RegisterForDrag("LeftButton")
-frame:SetScript("OnDragStart", frame.StartMoving)
-frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-frame:Hide()
-
-local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-ns:ApplyParchmentText(title)
-title:SetPoint("TOP", 0, -12)
-title:SetText(L["LEGACY_TITLE"])
-
-local closeBtn = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-closeBtn:SetPoint("TOPRIGHT", -4, -4)
+local frame = CreateFrame("Frame", nil, SagaLogMainFrame)
 
 local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-ns:ApplyParchmentText(subtitle, true)
-subtitle:SetPoint("TOP", 0, -32)
+subtitle:SetPoint("TOP", frame, "TOP", 0, -8)
 subtitle:SetText(L["LEGACY_SUBTITLE"])
 
 local legacySearch = ""
@@ -39,14 +15,14 @@ local _, searchLabel = ns:CreateSearchBox(frame, function(query)
     ns:RefreshLegacyFrame()
 end)
 searchLabel:ClearAllPoints()
-searchLabel:SetPoint("TOPLEFT", 18, -53)
+searchLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -30)
 
 scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-scrollFrame:SetPoint("TOPLEFT", 16, -78)
-scrollFrame:SetPoint("BOTTOMRIGHT", -36, 16)
+scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -56)
+scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -26, 8)
 
-local scrollChild = CreateFrame("Frame")
-scrollChild:SetSize(320, 1)
+local scrollChild = CreateFrame("Frame", nil, scrollFrame)
+scrollChild:SetSize(286, 1)
 scrollFrame:SetScrollChild(scrollChild)
 
 local rows = {}
@@ -68,10 +44,9 @@ function ns:RefreshLegacyFrame()
         local btn = rows[visibleIndex]
         if not btn then
             btn = CreateFrame("Button", nil, scrollChild)
-            btn:SetSize(320, 20)
+            btn:SetSize(286, 20)
             btn:SetPoint("TOPLEFT", 0, -(visibleIndex - 1) * 20)
             btn.label = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            ns:ApplyParchmentText(btn.label)
             btn.label:SetPoint("LEFT")
             btn.label:SetJustifyH("LEFT")
             rows[visibleIndex] = btn
@@ -99,14 +74,16 @@ function ns:RefreshLegacyFrame()
 end
 
 function ns:ToggleLegacyFrame()
-    if frame:IsShown() then
-        frame:Hide()
-    else
-        ns:RefreshLegacyFrame()
-        frame:Show()
-    end
-    if ns.DebugLog then ns:DebugLog("Legacy window:", frame:IsShown() and "open" or "closed") end
+    ns:OpenMainTab("legacy")
 end
+
+function ns:HideLegacyFrame()
+    if ns.SelectMainTab then ns:SelectMainTab("saga") end
+end
+
+ns:RegisterMainTab("legacy", L["TAB_LEGACY"] or L["LEGACY_BTN"], frame, function()
+    ns:RefreshLegacyFrame()
+end)
 
 SLASH_SAGALOGLEGACY1 = "/sagalegacy"
 SlashCmdList["SAGALOGLEGACY"] = function()

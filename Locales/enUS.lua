@@ -4,6 +4,7 @@ ns.L = L
 
 -- General & Buttons
 L["SEARCH_LABEL"]       = "Search:"
+L["DEED_LABEL"]         = "Task:"
 L["LEGACY_BTN"]         = "Legacy"
 L["HISTORY_BTN"]        = "Annals"
 L["CHARACTER_BTN"]      = "Warrior v"
@@ -15,8 +16,6 @@ L["CLEAR_HIST_BTN"]     = "Clear Annals"
 
 -- Options Window
 L["DEBUG_LOGGING"]      = "Debug logging"
-L["THEME_PARCHMENT"]    = "Parchment window theme"
-L["THEME_RELOAD"]       = "|cffffaa00[SagaLog]|r Reload the UI (/reload) to apply the window theme."
 L["COMPLETION_TOAST"]   = "Herald's banner (completion toast)"
 L["COMPLETION_SOUND"]   = "Herald's call (completion sound)"
 L["BUFF_OPTIONS_TITLE"] = "Supplies for the Journey"
@@ -76,7 +75,7 @@ L["TAG_FILTER_ALL"]     = "All tags"
 L["TAG_FILTER_TITLE"]   = "Filter by tag"
 L["TASK_DRAG_TIP"]      = "Drag to move this deed on your scroll"
 L["TASK_PINNED_TIP"]    = "Journey reminder pinned above your deeds"
-L["STATUS_DEFAULT"]     = "|cff888888SagaLog | L-Click: Mark | R-Click: Banish | [>]: Send|r"
+L["STATUS_DEFAULT"]     = "|cff888888Click: mark | Right-click: remove | >: send|r"
 L["STATUS_VIEWING_ALT"] = "|cffffaa00SagaLog - Clan Chronicle: %s|r"
 L["IMPORT_LABEL"]       = "Rune Import / Export (Ctrl+C to copy, Ctrl+V to paste):"
 L["SWITCH_CHAR_TITLE"]  = "Choose the Warrior"

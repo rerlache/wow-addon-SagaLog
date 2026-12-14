@@ -71,14 +71,14 @@ function ns:CheckAllProgress()
                 end
             elseif task.type == "item" then
                 hasTrackableTasks = true
-                if C_Item.GetItemCount(task.id, true) >= task.count then
+                if ns:GetItemCountCompat(task.id, true) >= task.count then
                     task.done = true
                     changed = true
                     TriggerTaskCompleted(playerDB, task.text)
                 end
             elseif task.type == "item_name" then
                 hasTrackableTasks = true
-                if C_Item.GetItemCount(task.name, true) >= task.count then
+                if ns:GetItemCountCompat(task.name, true) >= task.count then
                     task.done = true
                     changed = true
                     TriggerTaskCompleted(playerDB, task.text)
@@ -139,6 +139,14 @@ end
 
 -- Central event frame handling initialization, combat log boss kills, and live progress updates
 local eventFrame = CreateFrame("Frame")
+local startupTraceActive = true
+
+local function TraceStartupStep(label, callback)
+    ns:DebugLog("Startup step begin:", label)
+    callback()
+    ns:DebugLog("Startup step complete:", label)
+end
+
 eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 eventFrame:RegisterEvent("PLAYER_LEVEL_UP")
@@ -159,30 +167,39 @@ eventFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
 eventFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 eventFrame:RegisterEvent("TRADE_SKILL_SHOW")
 eventFrame:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
-eventFrame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
 eventFrame:RegisterUnitEvent("UNIT_AURA", "player")
 eventFrame:RegisterUnitEvent("UNIT_HEALTH", "pet")
 eventFrame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+ns:DebugLog("Event frame registered")
 
 eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
-    if ns.DebugLog and event ~= "COMBAT_LOG_EVENT_UNFILTERED" and event ~= "UNIT_AURA"
+    if ns.DebugLog and event ~= "COMBAT_LOG_EVENT_UNFILTERED" and (startupTraceActive or event ~= "UNIT_AURA"
         and event ~= "UNIT_HEALTH" and event ~= "BAG_UPDATE_DELAYED"
-        and event ~= "TRADE_SKILL_LIST_UPDATE" and event ~= "UNIT_SPELLCAST_SUCCEEDED" then
-        ns:DebugLog("Event:", event, arg1 or "")
+        and event ~= "TRADE_SKILL_LIST_UPDATE" and event ~= "UNIT_SPELLCAST_SUCCEEDED") then
+        ns:DebugLog("Event begin:", event, "args:", tostring(arg1), tostring(arg2), tostring(arg3))
+    end
+    if event == "SPELLS_CHANGED" and ns.ResetHunterCallPetSpellCache then
+        ns:ResetHunterCallPetSpellCache()
     end
     if event == "ADDON_LOADED" and arg1 == addonName then
-        ns:InitDB()
-        ns:BuildReputationStandings()
-        ns:ArchiveCompletedTasks(ns.PlayerCharKey)
-        if ns.UpdateMinimapPosition then ns:UpdateMinimapPosition() end
-        if ns.RefreshMainFrame then ns:RefreshMainFrame() end
+        TraceStartupStep("ADDON_LOADED InitDB", function() ns:InitDB() end)
+        TraceStartupStep("ADDON_LOADED BuildReputationStandings", function() ns:BuildReputationStandings() end)
+        TraceStartupStep("ADDON_LOADED ArchiveCompletedTasks", function() ns:ArchiveCompletedTasks(ns.PlayerCharKey) end)
+        if ns.UpdateMinimapPosition then
+            TraceStartupStep("ADDON_LOADED UpdateMinimapPosition", function() ns:UpdateMinimapPosition() end)
+        end
+        if ns.RefreshMainFrame then
+            TraceStartupStep("ADDON_LOADED RefreshMainFrame", function() ns:RefreshMainFrame() end)
+        end
     elseif event == "PLAYER_ENTERING_WORLD" then
-        ns:InitDB()
-        ns:ScanLegacyAchievements()
-        ns:CheckAllProgress()
-        ns:NotifyIncomingTasks()
-        if ns.RestartBuffTicker then ns:RestartBuffTicker() end
-        ns:CheckProfessionCooldowns()
+        TraceStartupStep("PLAYER_ENTERING_WORLD InitDB", function() ns:InitDB() end)
+        TraceStartupStep("PLAYER_ENTERING_WORLD ScanLegacyAchievements", function() ns:ScanLegacyAchievements() end)
+        TraceStartupStep("PLAYER_ENTERING_WORLD CheckAllProgress", function() ns:CheckAllProgress() end)
+        TraceStartupStep("PLAYER_ENTERING_WORLD NotifyIncomingTasks", function() ns:NotifyIncomingTasks() end)
+        if ns.RestartBuffTicker then
+            TraceStartupStep("PLAYER_ENTERING_WORLD RestartBuffTicker", function() ns:RestartBuffTicker() end)
+        end
+        TraceStartupStep("PLAYER_ENTERING_WORLD CheckProfessionCooldowns", function() ns:CheckProfessionCooldowns() end)
     elseif event == "TRADE_SKILL_SHOW" then
         ns:ProfessionWindowOpened()
     elseif event == "TRADE_SKILL_LIST_UPDATE" then
@@ -229,4 +246,13 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         ns:CheckAllProgress()
     end
     if ns.DebugSnapshot then ns:DebugSnapshot() end
+    if startupTraceActive and event == "PLAYER_ENTERING_WORLD" then
+        ns:DebugLog("Event end:", event)
+        startupTraceActive = false
+        ns:DebugLog("Startup event trace complete")
+    elseif ns.DebugLog and event ~= "COMBAT_LOG_EVENT_UNFILTERED" and (startupTraceActive or event ~= "UNIT_AURA"
+        and event ~= "UNIT_HEALTH" and event ~= "BAG_UPDATE_DELAYED"
+        and event ~= "TRADE_SKILL_LIST_UPDATE" and event ~= "UNIT_SPELLCAST_SUCCEEDED") then
+        ns:DebugLog("Event end:", event)
+    end
 end)

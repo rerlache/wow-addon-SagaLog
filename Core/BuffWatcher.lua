@@ -1,4 +1,136 @@
 local _, ns = ...
+local function GetItemInfoCompat(itemInfo)
+    if C_Item and C_Item.GetItemInfo then
+        return C_Item.GetItemInfo(itemInfo)
+    end
+    if _G.GetItemInfo then
+        return _G.GetItemInfo(itemInfo)
+    end
+end
+
+local function GetSpellInfoCompat(spellID)
+    if type(_G.GetSpellInfo) == "function" then
+        return _G.GetSpellInfo(spellID)
+    end
+
+    local spellAPI = C_Spell
+    if not spellAPI then return nil end
+
+    local spellInfo = spellAPI.GetSpellInfo and spellAPI.GetSpellInfo(spellID)
+    local name = spellAPI.GetSpellName and spellAPI.GetSpellName(spellID)
+    if not name and type(spellInfo) == "table" then
+        name = spellInfo.name
+    elseif not name and type(spellInfo) == "string" then
+        name = spellInfo
+    end
+
+    local rank = spellAPI.GetSpellSubtext and spellAPI.GetSpellSubtext(spellID)
+    return name, rank
+end
+
+local function IsSpellKnownCompat(spellID)
+    if type(_G.IsSpellKnown) == "function" then
+        return _G.IsSpellKnown(spellID)
+    end
+    if type(_G.IsPlayerSpell) == "function" then
+        return _G.IsPlayerSpell(spellID)
+    end
+    if C_SpellBook and type(C_SpellBook.IsSpellKnown) == "function" then
+        return C_SpellBook.IsSpellKnown(spellID)
+    end
+    return false
+end
+
+local hunterCallPetSpellScanned = false
+local hunterCallPetSpellID, hunterCallPetSpellName
+
+function ns:ResetHunterCallPetSpellCache()
+    hunterCallPetSpellScanned = false
+    hunterCallPetSpellID = nil
+    hunterCallPetSpellName = nil
+end
+
+local function FindHunterCallPetSpell()
+    if hunterCallPetSpellScanned then
+        return hunterCallPetSpellID, hunterCallPetSpellName
+    end
+    hunterCallPetSpellScanned = true
+
+    local function MatchCallSpell(spellID, spellName)
+        if not spellName and spellID then spellName = GetSpellInfoCompat(spellID) end
+        if type(spellID) == "number" and type(spellName) == "string"
+            and string.lower(spellName):sub(1, 4) == "call" then
+            return spellID, spellName
+        end
+    end
+
+    if C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines
+        and C_SpellBook.GetSpellBookSkillLineInfo and C_SpellBook.GetSpellBookItemInfo
+        and Enum and Enum.SpellBookSpellBank then
+        local playerBank = Enum.SpellBookSpellBank.Player
+        for tab = 1, C_SpellBook.GetNumSpellBookSkillLines() do
+            local skillLine = C_SpellBook.GetSpellBookSkillLineInfo(tab)
+            if skillLine then
+                local firstSlot = (skillLine.itemIndexOffset or 0) + 1
+                local lastSlot = firstSlot + (skillLine.numSpellBookItems or 0) - 1
+                for slot = firstSlot, lastSlot do
+                    local info = C_SpellBook.GetSpellBookItemInfo(slot, playerBank)
+                    if info then
+                        local spellID = info.spellID or info.actionID
+                        local spellName = info.name
+                        if not spellName and C_SpellBook.GetSpellBookItemName then
+                            spellName = C_SpellBook.GetSpellBookItemName(slot, playerBank)
+                        end
+                        local matchedID, matchedName = MatchCallSpell(spellID, spellName)
+                        if matchedID then
+                            hunterCallPetSpellID, hunterCallPetSpellName = matchedID, matchedName
+                            return hunterCallPetSpellID, hunterCallPetSpellName
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    if type(_G.GetNumSpellTabs) == "function" and type(_G.GetSpellTabInfo) == "function"
+        and type(_G.GetSpellBookItemInfo) == "function" then
+        local spellBookType = BOOKTYPE_SPELL or "spell"
+        for tab = 1, GetNumSpellTabs() do
+            local _, _, offset, count = GetSpellTabInfo(tab)
+            for slot = offset + 1, offset + count do
+                local kind, spellID = GetSpellBookItemInfo(slot, spellBookType)
+                if kind == "SPELL" then
+                    local spellName = type(_G.GetSpellBookItemName) == "function"
+                        and _G.GetSpellBookItemName(slot, spellBookType)
+                    local matchedID, matchedName = MatchCallSpell(spellID, spellName)
+                    if matchedID then
+                        hunterCallPetSpellID, hunterCallPetSpellName = matchedID, matchedName
+                        return hunterCallPetSpellID, hunterCallPetSpellName
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function GetContainerNumSlotsCompat(bag)
+    if C_Container and C_Container.GetContainerNumSlots then
+        return C_Container.GetContainerNumSlots(bag)
+    end
+    if _G.GetContainerNumSlots then
+        return _G.GetContainerNumSlots(bag)
+    end
+    return 0
+end
+
+local function GetContainerItemLinkCompat(bag, slot)
+    if C_Container and C_Container.GetContainerItemLink then
+        return C_Container.GetContainerItemLink(bag, slot)
+    end
+    if _G.GetContainerItemLink then
+        return _G.GetContainerItemLink(bag, slot)
+    end
+end
 
 -- Known Classic / Forever "Well Fed" Spell IDs
 local WELL_FED_SPELL_IDS = {
@@ -18,11 +150,24 @@ local SLEEPING_BAG_SPELL_IDS = {
     [433189] = true, -- Cozy Sleeping Bag (Tier 3)
 }
 
+local function GetBuffAuraData(unit, index)
+    if C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex) == "function" then
+        local aura = C_UnitAuras.GetAuraDataByIndex(unit, index, "HELPFUL")
+        if not aura then return nil end
+        return aura.name, aura.expirationTime, aura.spellId
+    end
+
+    if type(_G.UnitBuff) == "function" then
+        local name, _, _, _, _, expirationTime, _, _, _, spellId = _G.UnitBuff(unit, index)
+        return name, expirationTime, spellId
+    end
+end
+
 -- Scans active player buffs via Spell ID (with localized name fallback) and returns status + remaining seconds
 local function GetBuffRemainingSeconds(targetType)
     local now = GetTime()
     for i = 1, 40 do
-        local name, _, _, _, _, expirationTime, _, _, _, spellId = UnitBuff("player", i)
+        local name, expirationTime, spellId = GetBuffAuraData("player", i)
         if not name then break end
 
         local remaining = (expirationTime and expirationTime > 0) and (expirationTime - now) or 9999
@@ -48,12 +193,12 @@ function ns:GetBagConsumables()
     local hasSleepingBag = false
 
     for bag = 0, 4 do
-        local numSlots = C_Container and C_Container.GetContainerNumSlots(bag) or GetContainerNumSlots(bag)
+        local numSlots = GetContainerNumSlotsCompat(bag)
         for slot = 1, numSlots do
-            local itemLink = C_Container and C_Container.GetContainerItemLink(bag, slot) or GetContainerItemLink(bag, slot)
+            local itemLink = GetContainerItemLinkCompat(bag, slot)
             if itemLink then
                 local itemID = tonumber(itemLink:match("item:(%d+)"))
-                local itemName, _, _, _, itemMinLevel, itemType, itemSubType, _, _, _, _, itemClassID, itemSubClassID = GetItemInfo(itemLink)
+                local itemName, _, _, _, itemMinLevel, itemType, itemSubType, _, _, _, _, itemClassID, itemSubClassID = GetItemInfoCompat(itemLink)
                 if itemID and itemName then
                     local lowerName = string.lower(itemName)
                     if SLEEPING_BAG_ITEM_IDS[itemID] or lowerName:find("sleeping bag", 1, true) or lowerName:find("schlafsack", 1, true) then
@@ -66,7 +211,7 @@ function ns:GetBagConsumables()
                             table.insert(foods, {
                                 id = itemID,
                                 name = itemName,
-                                count = C_Item.GetItemCount(itemID, false)
+                                count = ns:GetItemCountCompat(itemID, false)
                             })
                         end
                     end
@@ -99,7 +244,7 @@ local POISON_ITEM_IDS = {
 }
 
 function ns:GetWeaponBuffSpellLabel(id)
-    local name, rank = GetSpellInfo(id)
+    local name, rank = GetSpellInfoCompat(id)
     if not name then return nil end
     return rank and rank ~= "" and (name .. " (" .. rank .. ")") or name
 end
@@ -112,7 +257,7 @@ function ns:GetWeaponBuffMacro(task)
     if kind == "item" then
         return "/use item:" .. id .. "\n/use " .. slot .. "\n/stopspelltarget"
     elseif kind == "spell" then
-        local name, rank = GetSpellInfo(tonumber(id))
+        local name, rank = GetSpellInfoCompat(tonumber(id))
         if not name then return nil end
         local spell = rank and rank ~= "" and (name .. "(" .. rank .. ")") or name
         return "/cast " .. spell .. "\n/use " .. slot .. "\n/stopspelltarget"
@@ -122,35 +267,63 @@ end
 function ns:GetWeaponBuffChoices()
     local choices, seen = {}, {}
     for bag = 0, 4 do
-        local slots = C_Container and C_Container.GetContainerNumSlots(bag) or GetContainerNumSlots(bag)
+        local slots = GetContainerNumSlotsCompat(bag)
         for slot = 1, slots do
-            local link = C_Container and C_Container.GetContainerItemLink(bag, slot) or GetContainerItemLink(bag, slot)
+            local link = GetContainerItemLinkCompat(bag, slot)
             if link then
                 local id = tonumber(link:match("item:(%d+)"))
-                local name, _, _, _, _, _, _, _, _, _, _, classID, subclassID = GetItemInfo(link)
+                local name, _, _, _, _, _, _, _, _, _, _, classID, subclassID = GetItemInfoCompat(link)
                 if id and name and ((classID == 0 and subclassID == 6) or POISON_ITEM_IDS[id]) and not seen[id] then
                     seen[id] = true
-                    table.insert(choices, { key = "item:" .. id, name = name, count = C_Item.GetItemCount(id, false) })
+                    table.insert(choices, { key = "item:" .. id, name = name, count = ns:GetItemCountCompat(id, false) })
                 end
             end
         end
     end
 
-    local imbueNames = {}
-    for _, id in ipairs(WEAPON_IMBUE_SPELL_IDS) do
-        local name = GetSpellInfo(id)
-        if name then imbueNames[name] = id end
-    end
-    for tab = 1, GetNumSpellTabs() do
-        local _, _, offset, count = GetSpellTabInfo(tab)
-        for slot = offset + 1, offset + count do
-            local kind, id = GetSpellBookItemInfo(slot, BOOKTYPE_SPELL)
-            if kind == "SPELL" then
-                local name = GetSpellInfo(id)
-                if name and imbueNames[name] and not seen["spell:" .. id] then
-                    local key = "spell:" .. id
-                    seen[key] = true
-                    table.insert(choices, { key = key, name = ns:GetWeaponBuffSpellLabel(id) })
+    local _, playerClass = UnitClass("player")
+    if playerClass == "SHAMAN" then
+        local imbueNames = {}
+        for _, id in ipairs(WEAPON_IMBUE_SPELL_IDS) do
+            local name = GetSpellInfoCompat(id)
+            if name then imbueNames[name] = id end
+        end
+
+        local function AddSpellChoice(id, name)
+            if id and name and imbueNames[name] and not seen["spell:" .. id] then
+                local key = "spell:" .. id
+                seen[key] = true
+                table.insert(choices, { key = key, name = ns:GetWeaponBuffSpellLabel(id) or name })
+            end
+        end
+
+        if type(_G.GetNumSpellTabs) == "function" and type(_G.GetSpellTabInfo) == "function"
+            and type(_G.GetSpellBookItemInfo) == "function" then
+            for tab = 1, GetNumSpellTabs() do
+                local _, _, offset, count = GetSpellTabInfo(tab)
+                for slot = offset + 1, offset + count do
+                    local kind, id = GetSpellBookItemInfo(slot, BOOKTYPE_SPELL)
+                    if kind == "SPELL" then
+                        AddSpellChoice(id, GetSpellInfoCompat(id))
+                    end
+                end
+            end
+        elseif C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines
+            and C_SpellBook.GetSpellBookSkillLineInfo and C_SpellBook.GetSpellBookItemInfo
+            and Enum and Enum.SpellBookSpellBank then
+            local playerBank = Enum.SpellBookSpellBank.Player
+            for tab = 1, C_SpellBook.GetNumSpellBookSkillLines() do
+                local skillLine = C_SpellBook.GetSpellBookSkillLineInfo(tab)
+                if skillLine then
+                    local firstSlot = (skillLine.itemIndexOffset or 0) + 1
+                    local lastSlot = firstSlot + (skillLine.numSpellBookItems or 0) - 1
+                    for slot = firstSlot, lastSlot do
+                        local spellInfo = C_SpellBook.GetSpellBookItemInfo(slot, playerBank)
+                        if spellInfo then
+                            local id = spellInfo.spellID or spellInfo.actionID
+                            AddSpellChoice(id, spellInfo.name or GetSpellInfoCompat(id))
+                        end
+                    end
                 end
             end
         end
@@ -179,7 +352,7 @@ function ns:CheckWeaponBuffReminders()
         local link = enabled and GetInventoryItemLink("player", hand.slot)
         local classID
         if link then
-            local _, _, _, _, _, _, _, _, _, _, _, itemClassID = GetItemInfo(link)
+            local _, _, _, _, _, _, _, _, _, _, _, itemClassID = GetItemInfoCompat(link)
             classID = itemClassID
         end
         local task = FindAutoBuffTask(db, hand.buffType)
@@ -222,15 +395,15 @@ end
 function ns:GetConsumableBuffChoices()
     local choices, seen = {}, {}
     for bag = 0, 4 do
-        local slots = C_Container and C_Container.GetContainerNumSlots(bag) or GetContainerNumSlots(bag)
+        local slots = GetContainerNumSlotsCompat(bag)
         for slot = 1, slots do
-            local link = C_Container and C_Container.GetContainerItemLink(bag, slot) or GetContainerItemLink(bag, slot)
+            local link = GetContainerItemLinkCompat(bag, slot)
             if link then
                 local id = tonumber(link:match("item:(%d+)"))
-                local name, _, _, _, _, _, _, _, _, _, _, classID, subclassID = GetItemInfo(link)
+                local name, _, _, _, _, _, _, _, _, _, _, classID, subclassID = GetItemInfoCompat(link)
                 if id and name and classID == 0 and (subclassID == 2 or subclassID == 3 or subclassID == 4) and not seen[id] then
                     seen[id] = true
-                    table.insert(choices, { id = id, name = name, count = C_Item.GetItemCount(id, false) })
+                    table.insert(choices, { id = id, name = name, count = ns:GetItemCountCompat(id, false) })
                 end
             end
         end
@@ -242,14 +415,16 @@ end
 local function GetPetReminderSpell()
     local _, class = UnitClass("player")
     if class ~= "HUNTER" then return nil end
-    if IsSpellKnown(415370) then return nil end
-    if UnitIsDeadOrGhost("pet") then return 982 end
+    if IsSpellKnownCompat(415370) then return nil end
+    if UnitIsDeadOrGhost("pet") then return 982, GetSpellInfoCompat(982), false end
     if not UnitExists("pet") then
-        if IsSpellKnown(883) then return 883 end
+        local callSpellID, callSpellName = FindHunterCallPetSpell()
+        if callSpellID then return callSpellID, callSpellName, true end
+        if IsSpellKnownCompat(883) then return 883, GetSpellInfoCompat(883), false end
         return nil
     end
-    local happiness = GetPetHappiness()
-    if happiness and happiness < 3 then return 6991 end
+    local happiness = type(_G.GetPetHappiness) == "function" and _G.GetPetHappiness()
+    if happiness and happiness < 3 then return 6991, GetSpellInfoCompat(6991), false end
 end
 
 local WARLOCK_DEMONS = {
@@ -266,8 +441,8 @@ function ns:GetWarlockDemonChoices()
     local _, class = UnitClass("player")
     if class ~= "WARLOCK" then return choices end
     for _, demon in ipairs(WARLOCK_DEMONS) do
-        local name = GetSpellInfo(demon.spellID)
-        if name and IsSpellKnown(demon.spellID) then
+        local name = GetSpellInfoCompat(demon.spellID)
+        if name and IsSpellKnownCompat(demon.spellID) then
             table.insert(choices, { id = demon.spellID, name = name })
         end
     end
@@ -301,17 +476,17 @@ end
 
 function ns:GetBuffTaskMacro(task)
     if task.type == "auto_buff" and task.buffType == "pet_happiness" then
-        local spellID = GetPetReminderSpell()
-        if spellID and spellID == task.petSpellID and IsSpellKnown(spellID) then
-            local name = GetSpellInfo(spellID)
+        local spellID, spellName, foundInSpellbook = GetPetReminderSpell()
+        if spellID and spellID == task.petSpellID and (foundInSpellbook or IsSpellKnownCompat(spellID)) then
+            local name = spellName or GetSpellInfoCompat(spellID)
             if name then return "/cast " .. name end
         end
         return nil
     end
     if task.type == "auto_buff" and task.buffType == "warlock_pet" then
         local spellID = GetWarlockPetReminder()
-        if spellID and spellID == task.petSpellID and IsSpellKnown(spellID) then
-            local name = GetSpellInfo(spellID)
+        if spellID and spellID == task.petSpellID and IsSpellKnownCompat(spellID) then
+            local name = GetSpellInfoCompat(spellID)
             if name then return "/cast " .. name end
         end
         return nil
@@ -345,12 +520,12 @@ function ns:CheckConsumableReminders()
     table.sort(ids)
     for _, id in ipairs(ids) do
         local task = tasks[id]
-        local name = GetItemInfo(id)
+        local name = GetItemInfoCompat(id)
         local spellName, spellID = GetItemSpell(id)
         local remaining
         if spellName then
             for index = 1, 40 do
-                local auraName, _, _, _, _, expires, _, _, _, auraID = UnitBuff("player", index)
+                local auraName, expires, auraID = GetBuffAuraData("player", index)
                 if not auraName then break end
                 if (spellID and auraID == spellID) or auraName == spellName then
                     remaining = expires and expires > 0 and expires - GetTime() or math.huge
@@ -358,7 +533,7 @@ function ns:CheckConsumableReminders()
                 end
             end
         end
-        local available = C_Item.GetItemCount(id, false) > 0
+        local available = ns:GetItemCountCompat(id, false) > 0
         local done = remaining ~= nil and remaining > (tonumber(SagaLogDB.buffRemindSeconds) or 0)
         if not task and name and (available or remaining) then
             task = { type = "auto_buff", buffType = "consumable", itemID = id, text = name, tag = "Buff" }
@@ -377,23 +552,25 @@ end
 function ns:CheckPetHappinessReminder()
     local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
     if not db or not db.active then return end
-    local spellID = GetPetReminderSpell()
+    local spellID, spellName = GetPetReminderSpell()
     local labels = { [6991] = "PET_HAPPINESS_TASK", [982] = "PET_REVIVE_TASK", [883] = "PET_CALL_TASK" }
+    local labelKey = labels[spellID]
+        or (spellName and string.lower(spellName):sub(1, 4) == "call" and "PET_CALL_TASK")
+    local taskText = labelKey and ns.L[labelKey]
     local task = FindAutoBuffTask(db, "pet_happiness")
     local changed = false
-    if spellID and not task then
+    if spellID and taskText and not task then
         table.insert(db.active, {
             type = "auto_buff", buffType = "pet_happiness",
-            text = ns.L[labels[spellID]], petSpellID = spellID, tag = "Pet", done = false,
+            text = taskText, petSpellID = spellID, tag = "Pet", done = false,
         })
         changed = true
-    elseif spellID and task then
-        local text = ns.L[labels[spellID]]
-        if task.petSpellID ~= spellID or task.text ~= text or task.done then
-            task.petSpellID, task.text, task.done = spellID, text, false
+    elseif spellID and taskText and task then
+        if task.petSpellID ~= spellID or task.text ~= taskText or task.done then
+            task.petSpellID, task.text, task.done = spellID, taskText, false
             changed = true
         end
-    elseif not spellID and task then
+    elseif (not spellID or not taskText) and task then
         for i, existing in ipairs(db.active) do
             if existing == task then table.remove(db.active, i); break end
         end
@@ -409,7 +586,7 @@ function ns:CheckWarlockPetReminder()
     local task = FindAutoBuffTask(db, "warlock_pet")
     local changed = false
     if spellID then
-        local name = GetSpellInfo(spellID) or ("spell:" .. spellID)
+        local name = GetSpellInfoCompat(spellID) or ("spell:" .. spellID)
         local text = string.format(ns.L["WARLOCK_PET_TASK"], name)
         if not task then
             table.insert(db.active, {
@@ -451,9 +628,9 @@ function ns:CheckBuffReminders()
     local selectedFoodName = ns.L["BUFF_WELL_FED"]
 
     if selectedFoodID then
-        if C_Item.GetItemCount(selectedFoodID, false) > 0 then
+        if ns:GetItemCountCompat(selectedFoodID, false) > 0 then
             hasRequiredFood = true
-            local itemName = GetItemInfo(selectedFoodID)
+            local itemName = GetItemInfoCompat(selectedFoodID)
             if itemName then selectedFoodName = string.format(ns.L["BUFF_WELL_FED_FOOD"], itemName) end
         end
     else
