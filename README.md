@@ -1,5 +1,13 @@
 # SagaLog
 
+[![GitHub Release](https://shields.io)](https://github.com)
+[![GitHub Downloads](https://shields.io)](https://github.com)
+[![Build Status](https://shields.io)](https://github.com)
+![WoW Interface](https://shields.io)
+[![License](https://shields.io)](LICENSE)
+
+<img src="./Assets/SagaLog.jpg" alt="SagaLog icon" width="128">
+
 > *Every deed leaves a rune. Every victory earns a place in the sagas.*
 
 A personal task ledger and checklist for **World of Warcraft: Forever**  
@@ -10,6 +18,8 @@ Inscribe your own custom goals or offer SagaLog a prepared scroll of tasks—it 
 ## Your Saga Awaits
 
 No hunt through menus is needed. Speak a goal in plain words, **Shift-click** an item from your bags, or offer SagaLog a prepared roll of tasks. When the deed is done, the rune is marked.
+
+SagaLog warns in chat when a task with the same text is already on the destination character's active list. Matching ignores ASCII capitalization and surrounding whitespace; duplicates are still added.
 
 ### Deeds of Progress
 
@@ -38,6 +48,7 @@ SagaLog understands your goals and updates them as the world responds:
 - Scans Legacy Achievements in the current client.
 - Completes relevant tasks in real time, or lets you toggle any entry manually with a Left-Click.
 - Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
+- Use **Completion toast** and **Completion sound** in the main window or the SagaLog panel under in-game Options > AddOns to control them independently. Both settings are shared across characters and saved between sessions.
 
 ### The Clan of Alts
 
@@ -165,6 +176,7 @@ ach:62031:Novice Spelunker
 SagaLog/
 ├── SagaLog.toc               # Addon manifest and SavedVariables
 ├── SagaLog.tga               # Custom 128x128 addon and minimap icon
+├── SagaLog.jpg               # README icon
 ├── README.md                 # The saga
 ├── LICENSE                   # MIT License
 ├── Locales/
