@@ -43,6 +43,9 @@ L["WARLOCK_PET_UNLEARNED"] = "%s (nicht erlernt)"
 L["OPTIONS_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Addon-Optionen nicht verfügbar; ändere Benachrichtigungen im Hauptfenster."
 
 -- Buff Reminder Tasks & Messages
+L["PROFESSION_COOLDOWN_TASK"] = "Herstellung bereit: %s"
+L["PROFESSION_COOLDOWN_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Berufs-Abklingzeiten können nicht erfasst werden: Die nötigen Berufs-APIs fehlen im Spielclient."
+L["PROFESSION_COOLDOWN_UNKNOWN"] = "|cffffaa00[SagaLog]|r Die Abklingzeit für %s konnte nicht gelesen werden. Öffne das Berufsfenster erneut."
 L["PET_HAPPINESS_TASK"] = "Jagdgefährten füttern"
 L["PET_REVIVE_TASK"] = "Gefallenen Gefährten wiederbeleben"
 L["PET_CALL_TASK"] = "Jagdgefährten rufen"

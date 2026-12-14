@@ -6,6 +6,13 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
+## Unreleased
+
+### Added
+- **The Artisan's Hour:** Remember profession recipe cooldowns after crafting and pin a silent reminder on any character when they are ready, even after logging out.
+
+---
+
 ## 1.12.0 - 2026-12-14
 
 ### Fixed

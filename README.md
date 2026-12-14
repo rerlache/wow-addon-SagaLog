@@ -87,6 +87,12 @@ Warlocks can choose a learned demon separately for solo travel, a group outside 
 
 When the chosen demon is missing, dead, or different from the active pet, a pinned, silent reminder appears. Left-click it outside combat to cast the selected summoning spell; summoning still requires the spell's normal reagents and conditions. The reminder vanishes once the chosen demon is active. If a previously selected spell is no longer learned, it remains visible in options and its reminder cannot be cast until relearned or changed. Standard imp, voidwalker, succubus, felhunter, and felguard summons are supported when learned.
 
+### The Artisan's Hour
+
+When you craft a recipe with a cooldown, SagaLog reads its remaining cooldown from the open profession window and saves its expected ready time for that character. Once it expires, a silent reminder is pinned above your deeds on any character, including after logging back in without reopening the profession window. Another character's reminder includes their name; click it to dismiss it for that character's current cycle. Crafting the recipe again starts a new cycle.
+
+The recipe must be in your own open profession window when the successful craft is detected, and the client must report its cooldown shortly afterward. Recipes crafted before tracking began are not discovered automatically. Active shared cooldowns for previously tracked recipes are refreshed when their profession is open; changes made while SagaLog cannot observe them can leave saved times stale. If a previously tracked craft cannot be read, SagaLog warns you and suppresses its reminder until an active cooldown is read again. The reminder indicates that the saved cooldown has elapsed, not that materials or other crafting requirements are met.
+
 ### Marks on the Scroll
 
 The **All tags** dropdown filters the viewed character's active list by an existing task tag. Choose **All tags** to show the full list again; switching characters resets the filter.

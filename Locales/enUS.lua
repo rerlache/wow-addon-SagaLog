@@ -43,6 +43,9 @@ L["WARLOCK_PET_UNLEARNED"] = "%s (not learned)"
 L["OPTIONS_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Addon options are unavailable; use the main window to change notifications."
 
 -- Buff Reminder Tasks & Messages
+L["PROFESSION_COOLDOWN_TASK"] = "Crafting ready: %s"
+L["PROFESSION_COOLDOWN_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Profession cooldown tracking is unavailable: the client does not provide the required profession APIs."
+L["PROFESSION_COOLDOWN_UNKNOWN"] = "|cffffaa00[SagaLog]|r Could not read the cooldown for %s. Open its profession window to retry."
 L["PET_HAPPINESS_TASK"] = "Feed your hunting companion"
 L["PET_REVIVE_TASK"] = "Revive your fallen companion"
 L["PET_CALL_TASK"] = "Call your hunting companion"

@@ -90,6 +90,23 @@ tagFilterBtn:SetPoint("LEFT", instancesBtn, "RIGHT", 4, 0)
 tagFilterBtn:SetText(L["TAG_FILTER_ALL"] .. " v")
 
 local tagDropdown = CreateFrame("Frame", "SagaLogTagDropDown", UIParent, "UIDropDownMenuTemplate")
+local function OtherProfessionTasks()
+    local entries, keys = {}, {}
+    for key in pairs(SagaLogDB.chars or {}) do
+        if key ~= ns.ViewedCharKey then table.insert(keys, key) end
+    end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        local ownerDB = SagaLogDB.chars[key]
+        for i, task in ipairs(ownerDB.active or {}) do
+            if task.type == "auto_buff" and task.buffType == "profession_cooldown" then
+                table.insert(entries, { task = task, index = i, db = ownerDB, owner = key })
+            end
+        end
+    end
+    return entries
+end
+
 UIDropDownMenu_Initialize(tagDropdown, function(self, level)
     local db = ns:GetViewedDB()
     if not db or not db.active then return end
@@ -117,6 +134,14 @@ UIDropDownMenu_Initialize(tagDropdown, function(self, level)
             if not seenTags[tag] then
                 seenTags[tag] = true
                 table.insert(tagList, tag)
+            end
+        end
+        for _, entry in ipairs(OtherProfessionTasks()) do
+            for _, tag in ipairs(ns:GetTaskTags(entry.task)) do
+                if not seenTags[tag] then
+                    seenTags[tag] = true
+                    table.insert(tagList, tag)
+                end
             end
         end
     end
@@ -514,15 +539,19 @@ function ns:RefreshMainFrame()
     local db = ns:GetViewedDB()
     if not db or not db.active then return end
     local isOwnChar = (ns.ViewedCharKey == ns.PlayerCharKey)
+    local otherProfessionTasks = OtherProfessionTasks()
 
     -- Count open tasks across the active scroll
     local openCount = 0
     for _, t in ipairs(db.active) do
         if not t.done then openCount = openCount + 1 end
     end
+    for _, entry in ipairs(otherProfessionTasks) do
+        if not entry.task.done then openCount = openCount + 1 end
+    end
 
     local countColor = (openCount == 0) and "|cff00ff00" or "|cffffd100"
-    local headerPrefix = string.format("SagaLog (%s%d|r/%d)", countColor, openCount, #db.active)
+    local headerPrefix = string.format("SagaLog (%s%d|r/%d)", countColor, openCount, #db.active + #otherProfessionTasks)
 
     local viewedShortName = (ns.ViewedCharKey or ""):match("^([^-]+)") or "Char"
     switchCharBtn:SetText(viewedShortName .. " v")
@@ -543,6 +572,7 @@ function ns:RefreshMainFrame()
             table.insert(displayTasks, { task = task, index = i })
         end
     end
+    for _, entry in ipairs(otherProfessionTasks) do table.insert(displayTasks, entry) end
     for i, task in ipairs(db.active) do
         if task.type ~= "auto_buff" then
             table.insert(displayTasks, { task = task, index = i })
@@ -552,9 +582,17 @@ function ns:RefreshMainFrame()
     local visibleIndex = 0
     for _, entry in ipairs(displayTasks) do
         local task, i = entry.task, entry.index
+        local taskDB = entry.db or db
+        local taskText = task.text
+        if entry.owner then
+            local ownerName, ownerRealm = entry.owner:match("^([^-]+)%-(.+)$")
+            local playerRealm = ns.PlayerCharKey and ns.PlayerCharKey:match("^[^-]+%-(.+)$")
+            local label = ownerName and ownerRealm == playerRealm and ownerName or entry.owner
+            taskText = label .. ": " .. task.text
+        end
         -- Apply active #Tag filter if selected
         if (not ns.ActiveTagFilter or ns:TaskHasTag(task, ns.ActiveTagFilter))
-            and ns:MatchesSearch(task.text, activeSearch) then
+            and ns:MatchesSearch(taskText, activeSearch) then
             visibleIndex = visibleIndex + 1
             local row = rowFrames[visibleIndex]
             if not row then
@@ -615,12 +653,19 @@ function ns:RefreshMainFrame()
                 FinishTaskDrag(false)
             end)
 
+            row.sendBtn:SetShown(task.buffType ~= "profession_cooldown")
             row.sendBtn:SetScript("OnClick", function(self)
                 taskToTransfer = task
                 ToggleDropDownMenu(1, nil, sendDropdown, self, 0, 0)
             end)
 
             row.clickTask = function(button)
+                if task.type == "auto_buff" and task.buffType == "profession_cooldown" then
+                    ns:DismissProfessionCooldown(taskDB, task)
+                    table.remove(taskDB.active, i)
+                    ns:RefreshMainFrame()
+                    return
+                end
                 if button == "LeftButton" then
                     if task.type == "auto_buff" and (task.buffType == "weapon_main" or task.buffType == "weapon_off" or task.buffType == "consumable" or task.buffType == "pet_happiness" or task.buffType == "warlock_pet") then
                         if task.buffType == "pet_happiness" or task.buffType == "warlock_pet" then
@@ -649,7 +694,7 @@ function ns:RefreshMainFrame()
                 tagBadge = tagBadge .. string.format(" |cff00ccff[#%s]|r", tag)
             end
             local progressSuffix = GetTaskProgressSuffix(task, db, isOwnChar)
-            row.label:SetText(prefix .. color .. task.text .. "|r" .. tagBadge .. progressSuffix)
+            row.label:SetText(prefix .. color .. taskText .. "|r" .. tagBadge .. progressSuffix)
             row:Show()
         end
     end

@@ -156,11 +156,14 @@ eventFrame:RegisterEvent("UNIT_FLAGS")
 eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 eventFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
 eventFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+eventFrame:RegisterEvent("TRADE_SKILL_SHOW")
+eventFrame:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
 eventFrame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
 eventFrame:RegisterUnitEvent("UNIT_AURA", "player")
 eventFrame:RegisterUnitEvent("UNIT_HEALTH", "pet")
+eventFrame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 
-eventFrame:SetScript("OnEvent", function(_, event, arg1)
+eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     if event == "ADDON_LOADED" and arg1 == addonName then
         ns:InitDB()
         ns:BuildReputationStandings()
@@ -173,6 +176,13 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
         ns:CheckAllProgress()
         ns:NotifyIncomingTasks()
         if ns.RestartBuffTicker then ns:RestartBuffTicker() end
+        ns:CheckProfessionCooldowns()
+    elseif event == "TRADE_SKILL_SHOW" then
+        ns:ProfessionWindowOpened()
+    elseif event == "TRADE_SKILL_LIST_UPDATE" then
+        ns:ScanProfessionCooldowns()
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        if arg1 == "player" then ns:ProfessionCraftSucceeded(arg3) end
     elseif event == "UNIT_AURA" then
         if ns.CheckBuffReminders then ns:CheckBuffReminders() end
     elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
