@@ -1,101 +1,105 @@
 # SagaLog
 
-A personal to-do list and checklist addon built specifically for **World of Warcraft: Forever** (Interface `16001`).
+> *Every deed leaves a rune. Every victory earns a place in the sagas.*
 
-Write your own custom tasks or batch-import them—**SagaLog** automatically detects matching goals and checks them off in real time as you level up, turn in quests, level professions, farm materials, gain reputation, clear dungeons/raids, or complete Legacy Challenges. Any free-text task without an auto-trigger can also be toggled manually at any time.
+A swift and thoughtful task ledger for **World of Warcraft: Forever**  
+**Interface:** `16001`
 
----
+SagaLog records the trials of every journey — levels, professions, reputations, quests, materials, dungeons, raids, and Legacy Challenges — then strikes completed deeds from the scroll as they occur.
 
-## Features
+## Your Saga Awaits
 
-* **Manual & Smart Auto-Completion:**
-  * **Manual Toggle & Delete:** Add any custom free-text note (e.g., *Clean bank tabs* or *Whisper guild leader*) and **Left-Click** any entry to check or uncheck it manually, or **Right-Click** to remove it.
-  * **Levels:** Typing `Reach Level 35` or `lvl 40` checks off automatically upon reaching that level.
-  * **Professions & Smart Alt-Routing:** Dynamically reads your character's learned skills (`Mining 225`, `Reach 300 First Aid`). If your current character does not have that profession, SagaLog automatically routes the task to the alt that knows it.
-  * **Reputation:** Dynamically reads localized faction standings (`Revered with Argent Dawn`, `Stormwind Exalted`, or via faction IDs) and completes automatically upon reaching the target standing.
-  * **Dungeons & Raids (Language-Independent NPC IDs):** Typing shorthand like `Finish SM:G`, `Clear HoT`, `Run Dalaran`, `Clear Barrow Deeps`, or `Run MC` tracks the final boss via NPC ID and completes automatically when defeated.
-  * **Item Farming:** Typing `20x Linen Cloth` (or using item IDs) tracks your bags and bank and completes once the target count is reached.
-  * **Legacy Challenges:** Automatically scans the client for WoW: Forever Legacy achievements (e.g., *Novice Spelunker*) and checks them off upon completion.
-  * **Explicit ID Imports:** Supports `quest:<ID>:<Text>`, `item:<ID>:<Count>:<Text>`, `boss:<NpcID>:<Text>`, `prof:<Name>:<Skill>:<Text>`, `rep:<FactionID>:<Standing>:<Text>`, and `ach:<ID>:<Text>`.
-* **Built-in Browsers for Instances & Legacy Challenges:**
-  * Open `/sagainstances` (or click **Dungeons**) to browse all Classic and WoW: Forever dungeons and raids grouped by category and level range, and add them with one click.
-  * Open `/sagalegacy` (or click **Legacy**) to browse all client Legacy Challenges with their IDs and completion status.
-* **Multi-Language Support (`enUS` & `deDE`):** Full UI localization alongside language-independent boss IDs, dynamic skill detection, and client-localized reputation standings.
-* **Account-Wide Alt Management & Notifications:**
-  * View and edit the active To-Do lists of all your characters from a single dropdown without relogging.
-  * Send individual tasks directly to any alt with a single click (`>`).
-  * Receive a chat notification upon login whenever another character routed or sent new tasks to your current character.
-* **Automatic History & Milestone Reuse:**
-  * Both auto-completed and manually checked tasks are automatically archived with a timestamp upon login or `/reload`.
-  * Browse any character's completed history and copy past milestones (like `Reach Level 20`) straight onto new alts.
-* **Draggable Minimap Button:** Quick access to your active log (Left-Click) and history (Right-Click).
+No hunt through menus is needed. Speak a goal in plain words or offer SagaLog a prepared roll of tasks. When the deed is done, the rune is marked.
 
----
+### Deeds of Progress
 
-## Project Structure
+- **Levels** — `Reach Level 35` or `lvl 40`
+- **Professions** — `Mining 225` or `Reach 300 First Aid`
+- **Reputation** — `Revered with Argent Dawn` or `Stormwind Exalted`
+- **Items** — `20x Linen Cloth` or an item ID
+- **Dungeons & Raids** — `Finish SM:G`, `Clear HoT`, `Run Dalaran`, `Clear Barrow Deeps`, or `Run MC`
+- **Legacy Challenges** — complete an achievement such as `Novice Spelunker`
+- **Named Imports** — quests, items, bosses, professions, reputation, and achievements by ID
 
-```text
-SagaLog/
-├── SagaLog.toc               # Addon manifest & SavedVariables
-├── SagaLog.tga             # Custom 128x128 addon & minimap icon
-├── README.md                 # Documentation
-├── LICENSE                   # MIT License
-├── Locales/
-│   ├── enUS.lua              # English base strings & fallback
-│   └── deDE.lua              # German localization
-├── Core/
-│   ├── Database.lua          # Per-character storage, archiving & cross-char copy
-│   ├── Parser.lua            # Smart keyword recognition, instance catalog & ID parsing
-│   └── Events.lua            # Real-time event listeners & progress checks
-└── UI/
-    ├── MinimapButton.lua     # Draggable minimap button
-    ├── MainFrame.lua         # Main To-Do window, character switcher & import/export
-    ├── HistoryFrame.lua      # Archived history browser & milestone reuse
-    ├── LegacyListFrame.lua   # Client Legacy Challenges browser
-    └── InstanceListFrame.lua # Categorized Classic & WoW: Forever Dungeon/Raid browser
-```
+## The Strength of the Ledger
 
----
+### Automatic Auto-Scribing
 
-## Installation
+SagaLog understands your goals and updates them as the world responds:
 
-1. Download the latest `SagaLog-<version>.zip` from the [Releases](../../releases) page (or clone this repository).
-2. Extract the `SagaLog` folder into your WoW: Forever AddOns directory:
+- Checks bags and bank storage for crafting materials.
+- Reads learned professions and rank progress.
+- Honors localized faction standings.
+- Recognizes final bosses through language-independent NPC IDs.
+- Scans Legacy Achievements in the current client.
+- Completes relevant tasks in real time.
+
+### The Clan of Alts
+
+Send a task to another character and it follows them across the realm:
+
+- View and edit every known character's active list.
+- Send a task with a single `>` rune.
+- Copy a task to an alt or export it as text.
+- Receive a login notification for tasks sent or routed to you.
+
+### The Hall of Deeds
+
+Completed tasks are carried into the history hall:
+
+- Automatic archiving adds the date and time.
+- Browse the history of any character.
+- Restore an old task or remove it from the annals.
+- Copy a past milestone onto the active character.
+- Clear the selected history when a new chapter begins.
+
+### The Browsers
+
+- `/sagainstances` or the **Dungeons** button opens the categorized dungeon and raid codex.
+- `/sagalegacy` or the **Legacy** button opens the Legacy Challenge catalog.
+
+### The Minimap Raven
+
+The draggable minimap button keeps both books within reach:
+
+- **Left-click** — open or close SagaLog.
+- **Right-click** — open or close the history hall.
+- **Drag** — choose a place around the minimap.
+
+## The Mead Hall
+
+### Installation
+
+1. Clone or download the repository.
+2. Place it beneath your addon directory:
    ```text
    <WoW Forever Folder>/Interface/AddOns/SagaLog/
    ```
-3. Ensure all folders (`Locales/`, `Core/`, `UI/`) and files (`SagaLog.toc`, `SagaLog.tga`) are intact.
-4. Restart your game client (or type `/reload` if updating existing files).
+3. Keep these paths intact:
+   ```text
+   SagaLog.toc
+   SagaLog.tga
+   Locales/
+   Core/
+   UI/
+   ```
+4. Restart the client, or invoke `/reload` after updating the files.
 
----
+### Sacred Commands
 
-## Commands
-
-| Command | Description |
+| Command | Purpose |
 | :--- | :--- |
-| `/sagalog` or `/todo` | Toggle the main SagaLog window |
-| `/sagalog ?` or `/sagalog help` | Print formatted command & syntax help in chat |
-| `/sagahistory` | Toggle the completed deeds history window |
-| `/sagainstances` or `/sagadungeons` | Toggle the Dungeons & Raids browser |
-| `/sagalegacy` | Toggle the Legacy Challenges browser |
+| `/sagalog` or `/todo` | Open or close the main ledger |
+| `/sagalog ?` or `/sagalog help` | Print command and syntax guidance in chat |
+| `/sagahistory` | Open or close the history hall |
+| `/sagainstances` or `/sagadungeons` | Open or close the dungeon and raid codex |
+| `/sagalegacy` | Open or close the Legacy Challenge catalog |
 
----
+## The Rune Grammar
 
-## Supported Dungeon & Raid Shorthands
-
-* **WoW: Forever Raids:** `bd` / `barrow` (The Barrow Deeps), `hs` / `hyjal` (Hyjal Summit)
-* **WoW: Forever Dungeons:** `hot` / `thanes` (Hall of Thanes), `rol` / `lordaeron` (Ruins of Lordaeron), `esw` / `excavation` (Excavation Site: Wetlands), `dal` / `dalaran` (City of Dalaran), `tdc` / `drowned` (The Drowned City), `ks` / `kroldok` (Krol'dok Stronghold), `alcaz` (Alcaz Prison), `bmh` / `blackmaw` (Blackmaw Hold), `tst` / `shapers` (The Shaper's Terrace)
-* **Classic Dungeons:** `rfc`, `wc`, `dm` / `vc`, `sfk`, `bfd`, `stocks`, `gnomer`, `rfk`, `sm:g`, `sm:lib`, `sm:arm`, `sm:cath`, `rfd`, `ulda`, `zf`, `mara`, `st`, `brd`, `lbrs`, `ubrs`, `scholo`, `strat:live`, `strat:ud`, `dm:e`, `dm:w`, `dm:n`
-* **Classic Raids:** `mc`, `ony`, `bwl`, `zg`, `aq20`, `aq40`, `naxx`
-
----
-
-## Import & Input Syntax Examples
-
-You can enter single tasks in the top bar or paste multiple tasks separated by **new lines** or **semicolons (`;`)** into the bottom import box:
+Write a single task in the upper field, or inscribe many tasks in the lower scroll. Separate batch tasks with new lines or semicolons (`;`).
 
 ```text
-Clean bank tabs
 Level 35; Mining 225; Finish HoT
 Reach 300 First Aid
 Clear Barrow Deeps
@@ -110,8 +114,76 @@ rep:72:Exalted:Exalted with Stormwind
 ach:62031:Novice Spelunker
 ```
 
----
+### Elder Runes: Explicit Formats
 
-## License
+| Rune | Form | Meaning |
+| :--- | :--- | :--- |
+| Quest | `quest:<ID>:<Text>` | Track a quest by ID |
+| Item | `item:<ID>:<Count>:<Text>` | Track an item count by ID |
+| Boss | `boss:<NpcID>:<Text>` | Track a dungeon or raid boss |
+| Profession | `prof:<Name>:<Skill>:<Text>` | Track a profession rank |
+| Reputation | `rep:<FactionID>:<Standing>:<Text>` | Track a faction standing |
+| Achievement | `ach:<ID>:<Text>` | Track a Legacy Achievement |
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## Names of the Realms
+
+### WoW: Forever Raids
+
+- `bd` / `barrow` — The Barrow Deeps
+- `hs` / `hyjal` — Hyjal Summit
+
+### WoW: Forever Dungeons
+
+- `hot` / `thanes` — Hall of Thanes
+- `rol` / `lordaeron` — Ruins of Lordaeron
+- `esw` / `excavation` — Excavation Site: Wetlands
+- `dal` / `dalaran` — City of Dalaran
+- `tdc` / `drowned` — The Drowned City
+- `ks` / `kroldok` — Krol'dok Stronghold
+- `alcaz` — Alcaz Prison
+- `bmh` / `blackmaw` — Blackmaw Hold
+- `tst` / `shapers` — The Shaper's Terrace
+
+### Classic Dungeons
+
+`rfc`, `wc`, `dm` / `vc`, `sfk`, `bfd`, `stocks`, `gnomer`, `rfk`, `sm:g`, `sm:lib`, `sm:arm`, `sm:cath`, `rfd`, `ulda`, `zf`, `mara`, `st`, `brd`, `lbrs`, `ubrs`, `scholo`, `strat:live`, `strat:ud`, `dm:e`, `dm:w`, `dm:n`
+
+### Classic Raids
+
+`mc`, `ony`, `bwl`, `zg`, `aq20`, `aq40`, `naxx`
+
+## The Longhouse
+
+```text
+SagaLog/
+├── SagaLog.toc               # Addon manifest and SavedVariables
+├── SagaLog.tga               # Custom 128x128 addon and minimap icon
+├── README.md                 # The saga
+├── LICENSE                   # MIT License
+├── Locales/
+│   ├── enUS.lua              # English base strings and fallback
+│   └── deDE.lua              # German localization
+├── Core/
+│   ├── Database.lua          # Character storage, history, and cross-character tasks
+│   ├── Parser.lua            # Smart detection and instance catalog
+│   └── Events.lua            # Progress and login event handlers
+└── UI/
+    ├── MinimapButton.lua     # Draggable minimap raven
+    ├── MainFrame.lua         # Main ledger and character switcher
+    ├── HistoryFrame.lua      # Archived deeds and milestone reuse
+    ├── LegacyListFrame.lua   # Legacy Challenge catalog
+    └── InstanceListFrame.lua # Dungeon and raid codex
+```
+
+## Language of the Skalds
+
+SagaLog provides full UI localization for:
+
+- `enUS` — English
+- `deDE` — German
+
+Boss tracking remains language-independent through NPC IDs.
+
+## The Mark of the Ravens
+
+SagaLog is released under the MIT License. See [LICENSE](LICENSE) for the full terms.

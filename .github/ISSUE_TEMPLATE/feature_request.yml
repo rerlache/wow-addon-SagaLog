@@ -1,19 +1,19 @@
-name: Feature Request / New Shorthand
-description: Suggest a new feature, auto-trigger, or dungeon/raid shorthand
+name: Feature Request — New Saga
+description: Propose a SagaLog feature, auto-trigger, or dungeon/raid shorthand
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Have an idea to improve **SagaLog** or missing a dungeon/raid shorthand? Let us know!
+        Have a new rune for the **SagaLog** or spotted a missing dungeon/raid shorthand? Share your idea with the skalds!
 
   - type: dropdown
     id: category
     attributes:
-      label: Category
+      label: Saga Category
       options:
-        - New Auto-Completion Trigger
+        - New Auto-Completion Rune
         - Missing Dungeon / Raid Shorthand or NPC ID
         - UI / Usability Improvement
         - New Localization / Language
@@ -24,8 +24,8 @@ body:
   - type: textarea
     id: description
     attributes:
-      label: Describe your suggestion
-      description: Explain how the feature should work or provide the missing dungeon name / NPC ID.
+      label: Tell us your idea
+      description: Explain how the feature should work, or name the missing dungeon and NPC ID.
       placeholder: "e.g. Add support for tracking weapon skills or add shorthand 'xyz' for NPC ID 12345"
     validations:
       required: true
@@ -34,7 +34,7 @@ body:
     id: version
     attributes:
       label: SagaLog Version
-      description: Which version of SagaLog are you using? (Check SagaLog.toc or /addons)
+      description: Which saga version are you using? (Check SagaLog.toc or /addons)
       placeholder: "e.g. 1.7.0"
     validations:
       required: true
