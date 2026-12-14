@@ -20,6 +20,8 @@ No hunt through menus is needed. Speak a goal in plain words, **Shift-click** an
 
 SagaLog warns in chat when a task with the same text is already on the destination character's active list. Matching ignores ASCII capitalization and surrounding whitespace; duplicates are still added.
 
+Drag the `::` handle beside a task to reorder the active list. The order is saved per character; when a tag filter is active, hidden tasks keep their positions.
+
 ### Deeds of Progress
 
 - **Personal Notes** — `Clean bank tabs` or `Whisper guild leader` (Left-click to mark complete, Right-click to remove)

@@ -355,6 +355,76 @@ end
 
 -- Rebuilds the visible task list, applies #Tag filters, and updates counters
 local rowFrames = {}
+local dragState
+local dropMarker = scrollChild:CreateTexture(nil, "OVERLAY")
+dropMarker:SetColorTexture(1, 0.82, 0, 1)
+dropMarker:SetHeight(2)
+dropMarker:Hide()
+
+local function UpdateDropTarget()
+    dropMarker:Hide()
+    dragState.target = nil
+    if ns:GetViewedDB() ~= dragState.db or ns.ActiveTagFilter ~= dragState.filter
+        or not scrollFrame:IsMouseOver() then return end
+
+    local _, cursorY = GetCursorPosition()
+    local closest, distance
+    for _, row in ipairs(rowFrames) do
+        if row:IsShown() and row.task then
+            local _, rowY = row:GetCenter()
+            if rowY then
+                local delta = math.abs(cursorY / row:GetEffectiveScale() - rowY)
+                if not distance or delta < distance then
+                    closest, distance = row, delta
+                end
+            end
+        end
+    end
+    if closest then
+        dragState.target = closest.task
+        dropMarker:ClearAllPoints()
+        if closest.visibleIndex < dragState.sourceIndex then
+            dropMarker:SetPoint("TOPLEFT", closest, "TOPLEFT")
+            dropMarker:SetPoint("TOPRIGHT", closest, "TOPRIGHT")
+        else
+            dropMarker:SetPoint("BOTTOMLEFT", closest, "BOTTOMLEFT")
+            dropMarker:SetPoint("BOTTOMRIGHT", closest, "BOTTOMRIGHT")
+        end
+        dropMarker:Show()
+    end
+end
+
+local function FinishTaskDrag(cancel)
+    if not dragState then return end
+    if not cancel then UpdateDropTarget() end
+    local state = dragState
+    dragState = nil
+    scrollFrame:SetScript("OnUpdate", nil)
+    dropMarker:Hide()
+
+    if not cancel and state.target and state.target ~= state.task then
+        -- Reorder visible tasks in their existing slots, leaving filtered-out tasks in place.
+        local slots, tasks, source, target = {}, {}, nil, nil
+        for i, task in ipairs(state.db.active) do
+            if not state.filter or task.tag == state.filter then
+                table.insert(slots, i)
+                table.insert(tasks, task)
+                if task == state.task then source = #tasks end
+                if task == state.target then target = #tasks end
+            end
+        end
+        if source and target then
+            table.insert(tasks, target, table.remove(tasks, source))
+            for i, slot in ipairs(slots) do state.db.active[slot] = tasks[i] end
+        end
+    end
+    ns:RefreshMainFrame()
+end
+
+frame:HookScript("OnHide", function()
+    FinishTaskDrag(true)
+end)
+
 function ns:RefreshMainFrame()
     local db = ns:GetViewedDB()
     if not db or not db.active then return end
@@ -391,13 +461,27 @@ function ns:RefreshMainFrame()
                 row = CreateFrame("Frame", nil, scrollChild)
                 row:SetSize(380, 20)
 
+                row.dragBtn = CreateFrame("Button", nil, row)
+                row.dragBtn:SetSize(20, 20)
+                row.dragBtn:SetPoint("LEFT", 0, 0)
+                row.dragBtn:RegisterForDrag("LeftButton")
+                row.dragBtn.label = row.dragBtn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+                row.dragBtn.label:SetPoint("CENTER")
+                row.dragBtn.label:SetText("::")
+                row.dragBtn:SetScript("OnEnter", function(self)
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:SetText(L["TASK_DRAG_TIP"])
+                    GameTooltip:Show()
+                end)
+                row.dragBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
                 row.sendBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
                 row.sendBtn:SetSize(22, 18)
                 row.sendBtn:SetPoint("RIGHT", 0, 0)
                 row.sendBtn:SetText(">")
 
                 row.btn = CreateFrame("Button", nil, row)
-                row.btn:SetPoint("TOPLEFT", 0, 0)
+                row.btn:SetPoint("TOPLEFT", row.dragBtn, "TOPRIGHT", 0, 0)
                 row.btn:SetPoint("BOTTOMRIGHT", row.sendBtn, "LEFT", -4, 0)
                 row.btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
@@ -409,7 +493,20 @@ function ns:RefreshMainFrame()
                 rowFrames[visibleIndex] = row
             end
 
+            row.task = task
+            row.visibleIndex = visibleIndex
             row:SetPoint("TOPLEFT", 0, -(visibleIndex - 1) * 20)
+            row:SetAlpha(dragState and dragState.task == task and 0.5 or 1)
+
+            row.dragBtn:SetScript("OnDragStart", function()
+                dragState = { db = db, task = task, filter = ns.ActiveTagFilter, sourceIndex = row.visibleIndex }
+                GameTooltip:Hide()
+                row:SetAlpha(0.5)
+                scrollFrame:SetScript("OnUpdate", UpdateDropTarget)
+            end)
+            row.dragBtn:SetScript("OnDragStop", function()
+                FinishTaskDrag(false)
+            end)
 
             row.sendBtn:SetScript("OnClick", function(self)
                 taskToTransfer = task
