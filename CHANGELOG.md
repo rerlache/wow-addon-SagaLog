@@ -6,6 +6,16 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
+## Unreleased
+
+### Fixed
+- **Marks on the Scroll:** Tags entered with new tasks and imports now appear in the tag filter.
+
+### Added
+- **Many Marks per Deed:** Add multiple tags to tasks and imports; filter by any tag and preserve them when copying or exporting.
+
+---
+
 ## 1.11.0 - 2026-12-14
 
 *Fresh from the forge: a new chapter of the saga.*

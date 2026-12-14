@@ -124,28 +124,17 @@ function ns:ScanLegacyAchievements()
     table.sort(ns.LegacyChallenges, function(a, b) return a.id < b.id end)
 end
 
--- Extracts an optional #Tag (e.g., "#Dungeon" or "#Farm") from raw input text
-local function ExtractTag(input)
-    local tag = input:match("#([%w_%-]+)")
-    local cleanText = input:gsub("%s*#[%w_%-]+", ""):match("^%s*(.-)%s*$")
-    return cleanText, tag
-end
-
--- Parses raw task input, detects smart triggers, and appends the task to the viewed character
-function ns:AddTask(rawText)
-    local db = ns:GetViewedDB()
-    if not db then return end
-
-    local cleanedInput, taskTag = ExtractTag(rawText or "")
-    if cleanedInput == "" then return end
-
-    local beforeCount = #db.active
-    -- Existing smart-parser logic runs using `cleanedInput` instead of `rawText` ...
-
-    -- Attach extracted tag to the newly created task entry
-    if taskTag and #db.active > beforeCount then
-        db.active[#db.active].tag = taskTag
+-- Extracts unique #Tags from raw input text in their original order.
+local function ExtractTags(input)
+    local tags, seen = {}, {}
+    for tag in input:gmatch("#([%w_%-]+)") do
+        if not seen[tag] then
+            seen[tag] = true
+            table.insert(tags, tag)
+        end
     end
+    local cleanText = input:gsub("%s*#[%w_%-]+", ""):match("^%s*(.-)%s*$")
+    return cleanText, #tags > 0 and tags or nil
 end
 
 -- Adds tasks and detects their types intelligently
@@ -154,51 +143,55 @@ function ns:AddTask(rawText)
     if not db then return end
     local isOwnChar = (ns.ViewedCharKey == ns.PlayerCharKey)
 
-    local text = rawText:match("^%s*(.-)%s*$")
+    local text, taskTags = ExtractTags(rawText or "")
     if text == "" then return end
     local lower = string.lower(text)
+    local function AddTaggedTask(task)
+        task.tags = taskTags
+        ns:AddActiveTask(db, task, ns.ViewedCharKey or ns.PlayerCharKey)
+    end
 
     -- 1. Explicit ID/prefix imports
     local qId, qLabel = text:match("^quest:(%d+):(.+)$")
     if qId then
-        ns:AddActiveTask(db, { type = "quest", id = tonumber(qId), text = qLabel, done = false }, ns.ViewedCharKey or ns.PlayerCharKey)
+        AddTaggedTask({ type = "quest", id = tonumber(qId), text = qLabel, done = false })
         return
     end
     local iId, iCount, iLabel = text:match("^item:(%d+):(%d+):(.+)$")
     if iId then
-        ns:AddActiveTask(db, { type = "item", id = tonumber(iId), count = tonumber(iCount), text = iLabel, done = false }, ns.ViewedCharKey or ns.PlayerCharKey)
+        AddTaggedTask({ type = "item", id = tonumber(iId), count = tonumber(iCount), text = iLabel, done = false })
         return
     end
     local aId, aLabel = text:match("^ach:(%d+):(.+)$")
     if aId then
-        ns:AddActiveTask(db, { type = "legacy", id = tonumber(aId), text = aLabel, done = false }, ns.ViewedCharKey or ns.PlayerCharKey)
+        AddTaggedTask({ type = "legacy", id = tonumber(aId), text = aLabel, done = false })
         return
     end
     local bId, bLabel = text:match("^boss:(%d+):(.+)$")
     if bId then
-        ns:AddActiveTask(db, { type = "boss", npcID = tonumber(bId), text = bLabel, done = false }, ns.ViewedCharKey or ns.PlayerCharKey)
+        AddTaggedTask({ type = "boss", npcID = tonumber(bId), text = bLabel, done = false })
         return
     end
     local rId, rStanding, rLabel = text:match("^rep:(%d+):([^:]+):(.+)$")
     if rId and ns.ReputationStandings[string.lower(rStanding)] then
-        ns:AddActiveTask(db, {
+        AddTaggedTask({
             type = "rep",
             faction = tonumber(rId),
             standing = ns.ReputationStandings[string.lower(rStanding)],
             text = rLabel,
             done = false
-        }, ns.ViewedCharKey or ns.PlayerCharKey)
+        })
         return
     end
     local pName, pRank, pLabel = text:match("^prof:([^:]+):(%d+):(.+)$")
     if pName and pRank then
-        ns:AddActiveTask(db, {
+        AddTaggedTask({
             type = "prof",
             prof = string.lower(pName),
             rank = tonumber(pRank),
             text = pLabel,
             done = false
-        }, ns.ViewedCharKey or ns.PlayerCharKey)
+        })
         return
     end
 
@@ -210,13 +203,13 @@ function ns:AddTask(rawText)
         -- Case A: The currently viewed character has the profession
         for skillNameLower, _ in pairs(currentSkills) do
             if lower:find(skillNameLower, 1, true) then
-                ns:AddActiveTask(db, {
+                AddTaggedTask({
                     type = "prof",
                     prof = skillNameLower,
                     rank = tonumber(skillTarget),
                     text = text,
                     done = false
-                }, ns.ViewedCharKey or ns.PlayerCharKey)
+                })
                 return
             end
         end
@@ -232,6 +225,7 @@ function ns:AddTask(rawText)
                                 prof = skillNameLower,
                                 rank = tonumber(skillTarget),
                                 text = text,
+                                tags = taskTags,
                                 done = false
                             }
                             ns:CopyTaskToChar(taskObj, charKey)
@@ -252,13 +246,13 @@ function ns:AddTask(rawText)
             cleaned = cleaned:gsub("[:%-]", " "):match("^%s*(.-)%s*$")
 
             if cleaned ~= "" then
-                ns:AddActiveTask(db, {
+                AddTaggedTask({
                     type = "rep",
                     faction = cleaned,
                     standing = standingID,
                     text = text,
                     done = false
-                }, ns.ViewedCharKey or ns.PlayerCharKey)
+                })
                 return
             end
         end
@@ -268,14 +262,14 @@ function ns:AddTask(rawText)
     local localLevelWord = LEVEL and string.lower(LEVEL) or "level"
     local targetLvl = lower:match("level%s*(%d+)") or lower:match("lvl%s*(%d+)") or lower:match(localLevelWord .. "%s*(%d+)")
     if targetLvl then
-        ns:AddActiveTask(db, { type = "level", level = tonumber(targetLvl), text = text, done = false }, ns.ViewedCharKey or ns.PlayerCharKey)
+        AddTaggedTask({ type = "level", level = tonumber(targetLvl), text = text, done = false })
         return
     end
 
     -- 5. Item quantity and name
     local countStr, itemName = text:match("^(%d+)x?%s+(.+)$")
     if countStr and itemName then
-        ns:AddActiveTask(db, { type = "item_name", name = string.lower(itemName), count = tonumber(countStr), text = text, done = false }, ns.ViewedCharKey or ns.PlayerCharKey)
+        AddTaggedTask({ type = "item_name", name = string.lower(itemName), count = tonumber(countStr), text = text, done = false })
         return
     end
 
@@ -283,7 +277,7 @@ function ns:AddTask(rawText)
     for _, ach in ipairs(ns.LegacyChallenges) do
         if lower:find(ach.lowerName, 1, true) then
             local alreadyDone = isOwnChar and ach.completed or false
-            ns:AddActiveTask(db, { type = "legacy", id = ach.id, text = text, done = alreadyDone }, ns.ViewedCharKey or ns.PlayerCharKey)
+            AddTaggedTask({ type = "legacy", id = ach.id, text = text, done = alreadyDone })
             return
         end
     end
@@ -291,11 +285,11 @@ function ns:AddTask(rawText)
     -- 7. Dungeon and raid abbreviations -> NPC ID(s)
     for key, npcTarget in pairs(ns.InstanceBosses) do
         if lower:find("%f[%w_]" .. key:gsub(":", "%%:") .. "%f[^%w_]") then
-            ns:AddActiveTask(db, { type = "boss", npcID = npcTarget, text = text, done = false }, ns.ViewedCharKey or ns.PlayerCharKey)
+            AddTaggedTask({ type = "boss", npcID = npcTarget, text = text, done = false })
             return
         end
     end
 
     -- 8. Normal text task
-    ns:AddActiveTask(db, { type = "text", text = text, done = false }, ns.ViewedCharKey or ns.PlayerCharKey)
+    AddTaggedTask({ type = "text", text = text, done = false })
 end

@@ -83,7 +83,7 @@ No hunter walks the wilds alone. A pinned reminder bids you **Feed your hunting 
 
 The **All tags** dropdown filters the viewed character's active list by an existing task tag. Choose **All tags** to show the full list again; switching characters resets the filter.
 
-**Current limitation:** Entering a `#tag` in a new task does not yet assign it to the filter.
+Add one or more tags to a new task or an imported entry, for example `20x Linen Cloth #farm #cloth`. Each tag appears in the dropdown when opened; selecting one shows all tasks carrying it. Tags may contain letters, numbers, underscores, and hyphens. Repeated identical tags are saved once, and tags are case-sensitive. Exports retain all tags for re-import.
 
 ### The Clan of Alts
 
@@ -149,18 +149,18 @@ The draggable minimap button keeps both books within reach:
 
 ## The Rune Grammar
 
-Write a single task in the upper field, or inscribe many tasks in the lower scroll. Separate batch tasks with new lines or semicolons (`;`).
+Write a single task in the upper field, or inscribe many tasks in the lower scroll. Separate batch tasks with new lines or semicolons (`;`). Add one or more `#tags` to any task to make it filterable.
 
 ```text
 Clean bank tabs
 Level 35; Mining 225; Finish HoT
-Reach 300 First Aid
+Reach 300 First Aid #profession
 Clear Barrow Deeps
-20x Linen Cloth
+20x Linen Cloth #farm #first-aid
 Revered with Argent Dawn
 Complete Novice Spelunker
 quest:33:Wolves Across the Border
-item:2589:20:Farm 20x Linen Cloth
+item:2589:20:Farm 20x Linen Cloth #farm #cloth
 boss:4543:Kill Bloodmage Thalnos
 prof:Engineering:150:Engineering 150
 rep:72:Exalted:Exalted with Stormwind

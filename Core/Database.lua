@@ -60,6 +60,19 @@ function ns:AddActiveTask(db, task, charKey)
     table.insert(db.active, task)
 end
 
+function ns:GetTaskTags(task)
+    if task.tags then return task.tags end
+    if task.tag and task.tag ~= "" then return { task.tag } end
+    return {}
+end
+
+function ns:TaskHasTag(task, tag)
+    for _, value in ipairs(ns:GetTaskTags(task)) do
+        if value == tag then return true end
+    end
+    return false
+end
+
 -- Creates an independent copy of a task for another character.
 function ns:CopyTaskToChar(task, targetCharKey)
     local targetDB = SagaLogDB.chars and SagaLogDB.chars[targetCharKey]
@@ -68,6 +81,10 @@ function ns:CopyTaskToChar(task, targetCharKey)
     local copy = {}
     for k, v in pairs(task) do
         copy[k] = v
+    end
+    if task.tags then
+        copy.tags = {}
+        for i, tag in ipairs(task.tags) do copy.tags[i] = tag end
     end
     copy.done = false
     copy.completedAt = nil
@@ -117,8 +134,8 @@ function ns:SerializeTask(task)
         baseStr = task.text
     end
 
-    if task.tag and task.tag ~= "" then
-        return baseStr .. " #" .. task.tag
+    for _, tag in ipairs(ns:GetTaskTags(task)) do
+        baseStr = baseStr .. " #" .. tag
     end
     return baseStr
 end

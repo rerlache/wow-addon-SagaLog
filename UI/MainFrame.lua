@@ -89,9 +89,11 @@ UIDropDownMenu_Initialize(tagDropdown, function(self, level)
     -- Collect all unique #Tags present in the active list
     local seenTags, tagList = {}, {}
     for _, task in ipairs(db.active) do
-        if task.tag and not seenTags[task.tag] then
-            seenTags[task.tag] = true
-            table.insert(tagList, task.tag)
+        for _, tag in ipairs(ns:GetTaskTags(task)) do
+            if not seenTags[tag] then
+                seenTags[tag] = true
+                table.insert(tagList, tag)
+            end
         end
     end
     table.sort(tagList)
@@ -451,7 +453,7 @@ local function FinishTaskDrag(cancel)
         -- Reorder visible tasks in their existing slots, leaving filtered-out tasks in place.
         local slots, tasks, source, target = {}, {}, nil, nil
         for i, task in ipairs(state.db.active) do
-            if task.type ~= "auto_buff" and (not state.filter or task.tag == state.filter) then
+            if task.type ~= "auto_buff" and (not state.filter or ns:TaskHasTag(task, state.filter)) then
                 table.insert(slots, i)
                 table.insert(tasks, task)
                 if task == state.task then source = #tasks end
@@ -513,7 +515,7 @@ function ns:RefreshMainFrame()
     for _, entry in ipairs(displayTasks) do
         local task, i = entry.task, entry.index
         -- Apply active #Tag filter if selected
-        if not ns.ActiveTagFilter or task.tag == ns.ActiveTagFilter then
+        if not ns.ActiveTagFilter or ns:TaskHasTag(task, ns.ActiveTagFilter) then
             visibleIndex = visibleIndex + 1
             local row = rowFrames[visibleIndex]
             if not row then
@@ -603,7 +605,10 @@ function ns:RefreshMainFrame()
 
             local prefix = task.done and "|cff00ff00[X]|r " or "|cffff5555[ ]|r "
             local color = task.done and "|cff888888" or "|cffffffff"
-            local tagBadge = task.tag and string.format(" |cff00ccff[#%s]|r", task.tag) or ""
+            local tagBadge = ""
+            for _, tag in ipairs(ns:GetTaskTags(task)) do
+                tagBadge = tagBadge .. string.format(" |cff00ccff[#%s]|r", tag)
+            end
             local progressSuffix = GetTaskProgressSuffix(task, db, isOwnChar)
             row.label:SetText(prefix .. color .. task.text .. "|r" .. tagBadge .. progressSuffix)
             row:Show()
