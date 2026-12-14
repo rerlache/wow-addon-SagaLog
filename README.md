@@ -1,14 +1,15 @@
 # SagaLog
 
-A lightweight, smart To-Do list and deed tracker addon built specifically for **World of Warcraft: Forever** (Interface `16001`).
+A personal to-do list and checklist addon built specifically for **World of Warcraft: Forever** (Interface `16001`).
 
-SagaLog automatically detects your goals from natural text or batch imports and checks them off in real time as you level up, turn in quests, level professions, farm materials, gain reputation, clear dungeons/raids, or complete Legacy Challenges.
+Write your own custom tasks or batch-import them—**SagaLog** automatically detects matching goals and checks them off in real time as you level up, turn in quests, level professions, farm materials, gain reputation, clear dungeons/raids, or complete Legacy Challenges. Any free-text task without an auto-trigger can also be toggled manually at any time.
 
 ---
 
 ## Features
 
-* **Smart Auto-Completion:** Automatically tracks and checks off tasks without needing manual lookups:
+* **Manual & Smart Auto-Completion:**
+  * **Manual Toggle & Delete:** Add any custom free-text note (e.g., *Clean bank tabs* or *Whisper guild leader*) and **Left-Click** any entry to check or uncheck it manually, or **Right-Click** to remove it.
   * **Levels:** Typing `Reach Level 35` or `lvl 40` checks off automatically upon reaching that level.
   * **Professions & Smart Alt-Routing:** Dynamically reads your character's learned skills (`Mining 225`, `Reach 300 First Aid`). If your current character does not have that profession, SagaLog automatically routes the task to the alt that knows it.
   * **Reputation:** Dynamically reads localized faction standings (`Revered with Argent Dawn`, `Stormwind Exalted`, or via faction IDs) and completes automatically upon reaching the target standing.
@@ -25,7 +26,7 @@ SagaLog automatically detects your goals from natural text or batch imports and 
   * Send individual tasks directly to any alt with a single click (`>`).
   * Receive a chat notification upon login whenever another character routed or sent new tasks to your current character.
 * **Automatic History & Milestone Reuse:**
-  * Completed tasks are automatically archived with a timestamp upon login or `/reload`.
+  * Both auto-completed and manually checked tasks are automatically archived with a timestamp upon login or `/reload`.
   * Browse any character's completed history and copy past milestones (like `Reach Level 20`) straight onto new alts.
 * **Draggable Minimap Button:** Quick access to your active log (Left-Click) and history (Right-Click).
 
@@ -58,12 +59,13 @@ SagaLog/
 
 ## Installation
 
-1. Download or clone this repository into your WoW: Forever AddOns directory:
+1. Download the latest `SagaLog-<version>.zip` from the [Releases](../../releases) page (or clone this repository).
+2. Extract the `SagaLog` folder into your WoW: Forever AddOns directory:
    ```text
    <WoW Forever Folder>/Interface/AddOns/SagaLog/
    ```
-2. Ensure all folders (`Locales/`, `Core/`, `UI/`) and files (`SagaLog.toc`, `SagaLog.tga`) are intact.
-3. Restart your game client (or type `/reload` if updating existing files).
+3. Ensure all folders (`Locales/`, `Core/`, `UI/`) and files (`SagaLog.toc`, `SagaLog.tga`) are intact.
+4. Restart your game client (or type `/reload` if updating existing files).
 
 ---
 
@@ -93,6 +95,7 @@ SagaLog/
 You can enter single tasks in the top bar or paste multiple tasks separated by **new lines** or **semicolons (`;`)** into the bottom import box:
 
 ```text
+Clean bank tabs
 Level 35; Mining 225; Finish HoT
 Reach 300 First Aid
 Clear Barrow Deeps

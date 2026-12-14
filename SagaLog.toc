@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: SagaLog
-## Notes: Track your deeds, quests, dungeons, and legacy challenges across characters.
-## Notes-deDE: Verfolge deine Taten, Quests, Dungeons und Legacy-Herausforderungen charakterübergreifend.
+## Notes: Write your own deeds and check them off automatically as you play.
+## Notes-deDE: Halte deine eigenen Ziele fest und lass sie beim Spielen automatisch abhaken.
 ## Author: rerlache
 ## Version: 1.7.0
 ## IconTexture: Interface\AddOns\SagaLog\SagaLog
