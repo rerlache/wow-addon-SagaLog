@@ -1,0 +1,40 @@
+name: Build & Release WoW Addon
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Extract Addon Version from .toc
+        id: version
+        run: |
+          VER=$(grep -E '^## Version:' SagaLog.toc | sed 's/^## Version:[[:space:]]*//' | tr -d '\r')
+          echo "tag=v$VER" >> $GITHUB_OUTPUT
+          echo "ver=$VER" >> $GITHUB_OUTPUT
+
+      - name: Package Addon ZIP
+        run: |
+          mkdir -p build/SagaLog
+          cp SagaLog.toc SagaLog.tga build/SagaLog/
+          cp -r Locales Core UI build/SagaLog/
+          cd build
+          zip -r "../SagaLog-${{ steps.version.outputs.ver }}.zip" SagaLog/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: SagaLog ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          files: SagaLog-${{ steps.version.outputs.ver }}.zip
