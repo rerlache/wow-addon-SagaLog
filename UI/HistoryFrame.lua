@@ -10,6 +10,7 @@ frame:SetBackdrop({
     tile = true, tileSize = 32, edgeSize = 16,
     insets = { left = 4, right = 4, top = 4, bottom = 4 }
 })
+ns:ApplyWindowTheme(frame)
 frame:SetMovable(true)
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
@@ -18,6 +19,7 @@ frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
 frame:Hide()
 
 local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+ns:ApplyParchmentText(title)
 title:SetPoint("TOPLEFT", 16, -12)
 title:SetText(L["HIST_TITLE"])
 
@@ -63,6 +65,7 @@ histCharBtn:SetScript("OnClick", function(self)
 end)
 
 local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+ns:ApplyParchmentText(subtitle, true)
 subtitle:SetPoint("TOP", 0, -34)
 subtitle:SetText(L["HIST_SUBTITLE"])
 
@@ -135,6 +138,7 @@ function ns:RefreshHistoryFrame()
             row.btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
             row.label = row.btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            ns:ApplyParchmentText(row.label)
             row.label:SetPoint("LEFT")
             row.label:SetPoint("RIGHT")
             row.label:SetJustifyH("LEFT")
@@ -167,8 +171,8 @@ function ns:RefreshHistoryFrame()
             ns:RefreshHistoryFrame()
         end)
 
-        local dateStr = task.completedAt and ("|cff888888[" .. task.completedAt .. "]|r ") or ""
-        row.label:SetText(dateStr .. "|cff00ff00[X]|r " .. task.text)
+        local dateStr = task.completedAt and (ns.Theme.muted .. "[" .. task.completedAt .. "]|r ") or ""
+        row.label:SetText(dateStr .. ns.Theme.green .. "[X]|r " .. task.text)
         row:Show()
     end
 

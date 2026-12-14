@@ -10,6 +10,7 @@ frame:SetBackdrop({
     tile = true, tileSize = 32, edgeSize = 16,
     insets = { left = 4, right = 4, top = 4, bottom = 4 }
 })
+ns:ApplyWindowTheme(frame)
 frame:SetMovable(true)
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
@@ -18,6 +19,7 @@ frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
 frame:Hide()
 
 local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+ns:ApplyParchmentText(title)
 title:SetPoint("TOP", 0, -12)
 title:SetText(L["LEGACY_TITLE"])
 
@@ -25,6 +27,7 @@ local closeBtn = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
 closeBtn:SetPoint("TOPRIGHT", -4, -4)
 
 local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+ns:ApplyParchmentText(subtitle, true)
 subtitle:SetPoint("TOP", 0, -32)
 subtitle:SetText(L["LEGACY_SUBTITLE"])
 
@@ -68,6 +71,7 @@ function ns:RefreshLegacyFrame()
             btn:SetSize(320, 20)
             btn:SetPoint("TOPLEFT", 0, -(visibleIndex - 1) * 20)
             btn.label = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            ns:ApplyParchmentText(btn.label)
             btn.label:SetPoint("LEFT")
             btn.label:SetJustifyH("LEFT")
             rows[visibleIndex] = btn
@@ -86,8 +90,8 @@ function ns:RefreshLegacyFrame()
             if ns.RefreshMainFrame then ns:RefreshMainFrame() end
         end)
 
-        local statusColor = ach.completed and "|cff00ff00" or "|cffffffff"
-        btn.label:SetText(string.format("|cffffd100[%d]|r %s%s|r", ach.id, statusColor, ach.name))
+        local statusColor = ach.completed and ns.Theme.green or ns.Theme.text
+        btn.label:SetText(string.format("%s[%d]|r %s%s|r", ns.Theme.accent, ach.id, statusColor, ach.name))
         btn:Show()
     end
 

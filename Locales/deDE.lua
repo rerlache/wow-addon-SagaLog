@@ -15,6 +15,8 @@ L["CLEAR_HIST_BTN"]     = "Annalen leeren"
 
 -- Options Window
 L["DEBUG_LOGGING"]      = "Debug-Protokollierung"
+L["THEME_PARCHMENT"]    = "Pergament-Fensterdesign"
+L["THEME_RELOAD"]       = "|cffffaa00[SagaLog]|r Lade die Oberfläche mit /reload neu, um das Fensterdesign anzuwenden."
 L["COMPLETION_TOAST"]   = "Banner des Herolds (Abschlussmeldung)"
 L["COMPLETION_SOUND"]   = "Ruf des Herolds (Abschlusston)"
 L["BUFF_OPTIONS_TITLE"] = "Vorräte für die Reise"

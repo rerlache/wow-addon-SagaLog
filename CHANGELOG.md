@@ -6,9 +6,10 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
-## Unreleased
+## 1.13.0 - 2026-12-14
 
 ### Added
+- **The Parchment Scroll:** SagaLog windows have a parchment theme using a built-in game texture; the previous dark theme remains available in options after reloading the UI.
 - **The Scribe's Lens:** Optional debug logging prints SagaLog events and state changes to chat, including character initialization, learned skills, tasks, settings, and profession cooldowns.
 - **The Artisan's Hour:** Remember profession recipe cooldowns after crafting and pin a silent reminder on any character when they are ready, even after logging out.
 

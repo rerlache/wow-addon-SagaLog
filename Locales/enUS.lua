@@ -15,6 +15,8 @@ L["CLEAR_HIST_BTN"]     = "Clear Annals"
 
 -- Options Window
 L["DEBUG_LOGGING"]      = "Debug logging"
+L["THEME_PARCHMENT"]    = "Parchment window theme"
+L["THEME_RELOAD"]       = "|cffffaa00[SagaLog]|r Reload the UI (/reload) to apply the window theme."
 L["COMPLETION_TOAST"]   = "Herald's banner (completion toast)"
 L["COMPLETION_SOUND"]   = "Herald's call (completion sound)"
 L["BUFF_OPTIONS_TITLE"] = "Supplies for the Journey"

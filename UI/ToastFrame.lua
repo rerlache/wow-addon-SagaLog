@@ -15,6 +15,7 @@ toast:SetBackdrop({
     tile = true, tileSize = 32, edgeSize = 16,
     insets = { left = 5, right = 5, top = 5, bottom = 5 }
 })
+ns:ApplyWindowTheme(toast, true)
 toast:Hide()
 
 local icon = toast:CreateTexture(nil, "ARTWORK")
@@ -23,10 +24,12 @@ icon:SetPoint("LEFT", 14, 0)
 icon:SetTexture("Interface\\AddOns\\SagaLog\\SagaLog")
 
 local header = toast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+ns:ApplyParchmentText(header)
 header:SetPoint("TOPLEFT", icon, "TOPRIGHT", 12, -4)
 header:SetText(L["TOAST_TITLE"])
 
 local body = toast:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+ns:ApplyParchmentText(body)
 body:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -4)
 body:SetPoint("RIGHT", -14, 0)
 body:SetJustifyH("LEFT")
@@ -84,7 +87,7 @@ function ns:ShowCompletionToast(taskText, allCompleted)
     end
     table.insert(toastQueue, {
         title = L["TOAST_TITLE"],
-        text = allCompleted and ("|cff00ff00" .. L["TOAST_ALL_DONE"] .. "|r") or ("|cffffffff" .. taskText .. "|r")
+        text = allCompleted and (ns.Theme.green .. L["TOAST_ALL_DONE"] .. "|r") or (ns.Theme.text .. taskText .. "|r")
     })
 
     if not isShowing then

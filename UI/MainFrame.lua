@@ -10,6 +10,7 @@ end
 
 function ns:CreateSearchBox(parent, onChange)
     local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    ns:ApplyParchmentText(label)
     label:SetPoint("TOPLEFT", 18, -82)
     label:SetText(L["SEARCH_LABEL"])
 
@@ -39,6 +40,7 @@ frame:SetBackdrop({
     tile = true, tileSize = 32, edgeSize = 16,
     insets = { left = 4, right = 4, top = 4, bottom = 4 }
 })
+ns:ApplyWindowTheme(frame)
 frame:SetMovable(true)
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
@@ -206,6 +208,7 @@ end)
 
 -- Status bar displaying open task counter and current mode
 local statusBanner = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+ns:ApplyParchmentText(statusBanner, true)
 statusBanner:SetPoint("TOP", 0, -34)
 
 -- Single-line task input field
@@ -238,6 +241,7 @@ scrollFrame:SetScrollChild(scrollChild)
 
 -- Batch import / export section
 local importLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+ns:ApplyParchmentText(importLabel, true)
 importLabel:SetPoint("BOTTOMLEFT", 18, 93)
 importLabel:SetText(L["IMPORT_LABEL"])
 
@@ -399,19 +403,19 @@ local function GetTaskProgressSuffix(task, db, isOwnChar)
 
     if task.type == "item" and isOwnChar then
         local cur = C_Item.GetItemCount(task.id, true)
-        return string.format(" |cffffd100(%d/%d)|r", math.min(cur, task.count), task.count)
+        return string.format(" %s(%d/%d)|r", ns.Theme.accent, math.min(cur, task.count), task.count)
     elseif task.type == "item_name" and isOwnChar then
         local cur = C_Item.GetItemCount(task.name, true)
-        return string.format(" |cffffd100(%d/%d)|r", math.min(cur, task.count), task.count)
+        return string.format(" %s(%d/%d)|r", ns.Theme.accent, math.min(cur, task.count), task.count)
     elseif task.type == "prof" then
         local cur = isOwnChar and ns:GetProfessionSkill(task.prof) or (db.skills and db.skills[task.prof] or 0)
         if cur > 0 then
-            return string.format(" |cffffd100(%d/%d)|r", math.min(cur, task.rank), task.rank)
+            return string.format(" %s(%d/%d)|r", ns.Theme.accent, math.min(cur, task.rank), task.rank)
         end
     elseif task.type == "level" then
         local cur = isOwnChar and UnitLevel("player") or (db.level or 0)
         if cur > 0 then
-            return string.format(" |cffffd100(%d/%d)|r", math.min(cur, task.level), task.level)
+            return string.format(" %s(%d/%d)|r", ns.Theme.accent, math.min(cur, task.level), task.level)
         end
     end
     return ""
@@ -554,7 +558,7 @@ function ns:RefreshMainFrame()
         if not entry.task.done then openCount = openCount + 1 end
     end
 
-    local countColor = (openCount == 0) and "|cff00ff00" or "|cffffd100"
+    local countColor = (openCount == 0) and ns.Theme.green or ns.Theme.accent
     local headerPrefix = string.format("SagaLog (%s%d|r/%d)", countColor, openCount, #db.active + #otherProfessionTasks)
 
     local viewedShortName = (ns.ViewedCharKey or ""):match("^([^-]+)") or "Char"
@@ -562,9 +566,13 @@ function ns:RefreshMainFrame()
     tagFilterBtn:SetText((ns.ActiveTagFilter and ("#" .. ns.ActiveTagFilter) or L["TAG_FILTER_ALL"]) .. " v")
 
     if not isOwnChar then
-        statusBanner:SetText(headerPrefix .. " - " .. string.format(L["STATUS_VIEWING_ALT"], ns.ViewedCharKey))
+        local status = string.format(L["STATUS_VIEWING_ALT"], ns.ViewedCharKey)
+        if ns.IsParchmentTheme then status = status:gsub("|cffffaa00", ns.Theme.accent) end
+        statusBanner:SetText(headerPrefix .. " - " .. status)
     else
-        statusBanner:SetText(headerPrefix .. " | " .. L["STATUS_DEFAULT"])
+        local status = L["STATUS_DEFAULT"]
+        if ns.IsParchmentTheme then status = status:gsub("|cff888888", ns.Theme.muted) end
+        statusBanner:SetText(headerPrefix .. " | " .. status)
     end
 
     for _, row in ipairs(rowFrames) do row:Hide() end
@@ -612,6 +620,7 @@ function ns:RefreshMainFrame()
                 row.dragBtn:SetPoint("LEFT", 0, 0)
                 row.dragBtn:RegisterForDrag("LeftButton")
                 row.dragBtn.label = row.dragBtn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+                ns:ApplyParchmentText(row.dragBtn.label, true)
                 row.dragBtn.label:SetPoint("CENTER")
                 row.dragBtn.label:SetText("::")
                 row.dragBtn:SetScript("OnEnter", function(self)
@@ -632,6 +641,7 @@ function ns:RefreshMainFrame()
                 row.btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
                 row.label = row.btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                ns:ApplyParchmentText(row.label)
                 row.label:SetPoint("LEFT")
                 row.label:SetPoint("RIGHT")
                 row.label:SetJustifyH("LEFT")
@@ -692,11 +702,11 @@ function ns:RefreshMainFrame()
                 row.clickTask(button)
             end)
 
-            local prefix = task.done and "|cff00ff00[X]|r " or "|cffff5555[ ]|r "
-            local color = task.done and "|cff888888" or "|cffffffff"
+            local prefix = (task.done and ns.Theme.green .. "[X]" or ns.Theme.red .. "[ ]") .. "|r "
+            local color = task.done and ns.Theme.muted or ns.Theme.text
             local tagBadge = ""
             for _, tag in ipairs(ns:GetTaskTags(task)) do
-                tagBadge = tagBadge .. string.format(" |cff00ccff[#%s]|r", tag)
+                tagBadge = tagBadge .. string.format(" %s[#%s]|r", ns.Theme.tag, tag)
             end
             local progressSuffix = GetTaskProgressSuffix(task, db, isOwnChar)
             row.label:SetText(prefix .. color .. taskText .. "|r" .. tagBadge .. progressSuffix)

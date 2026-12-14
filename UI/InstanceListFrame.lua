@@ -10,6 +10,7 @@ frame:SetBackdrop({
     tile = true, tileSize = 32, edgeSize = 16,
     insets = { left = 4, right = 4, top = 4, bottom = 4 }
 })
+ns:ApplyWindowTheme(frame)
 frame:SetMovable(true)
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
@@ -18,6 +19,7 @@ frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
 frame:Hide()
 
 local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+ns:ApplyParchmentText(title)
 title:SetPoint("TOP", 0, -12)
 title:SetText(L["INST_TITLE"])
 
@@ -25,6 +27,7 @@ local closeBtn = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
 closeBtn:SetPoint("TOPRIGHT", -4, -4)
 
 local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+ns:ApplyParchmentText(subtitle, true)
 subtitle:SetPoint("TOP", 0, -32)
 subtitle:SetText(L["INST_SUBTITLE"])
 
@@ -83,6 +86,7 @@ function ns:RefreshInstanceFrame()
             row:SetSize(350, 20)
             row:SetPoint("TOPLEFT", 0, -(i - 1) * 20)
             row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            ns:ApplyParchmentText(row.label)
             row.label:SetPoint("LEFT")
             row.label:SetJustifyH("LEFT")
             rows[i] = row
@@ -91,7 +95,7 @@ function ns:RefreshInstanceFrame()
         if item.isHeader then
             row:Disable()
             row:SetScript("OnClick", nil)
-            row.label:SetText("|cff00ccff" .. item.label .. "|r")
+            row.label:SetText(ns.Theme.tag .. item.label .. "|r")
         else
             local entry = item.data
             row:Enable()
@@ -106,7 +110,7 @@ function ns:RefreshInstanceFrame()
                 }, ns.ViewedCharKey or ns.PlayerCharKey)
                 if ns.RefreshMainFrame then ns:RefreshMainFrame() end
             end)
-            row.label:SetText(string.format("|cffffd100[%s]|r |cffffffff%s|r |cff888888(%s)|r", entry.code, entry.name, entry.lvl))
+            row.label:SetText(string.format("%s[%s]|r %s%s|r %s(%s)|r", ns.Theme.accent, entry.code, ns.Theme.text, entry.name, ns.Theme.muted, entry.lvl))
         end
         row:Show()
     end

@@ -9,7 +9,7 @@ local scroll = CreateFrame("ScrollFrame", nil, categoryPanel, "UIPanelScrollFram
 scroll:SetPoint("TOPLEFT")
 scroll:SetPoint("BOTTOMRIGHT", -28, 0)
 local panel = CreateFrame("Frame", nil, scroll)
-panel:SetSize(520, 740)
+panel:SetSize(520, 780)
 scroll:SetScrollChild(panel)
 scroll:SetScript("OnSizeChanged", function(_, width) panel:SetWidth(math.max(1, width)) end)
 
@@ -55,8 +55,19 @@ local soundLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 soundLabel:SetPoint("LEFT", soundCheck, "RIGHT", 2, 0)
 soundLabel:SetText(L["COMPLETION_SOUND"])
 
+local themeCheck = CreateFrame("CheckButton", "SagaLogParchmentCheck", panel, "UICheckButtonTemplate")
+themeCheck:SetPoint("TOPLEFT", soundCheck, "BOTTOMLEFT", 0, -8)
+themeCheck:SetScript("OnClick", function(self)
+    SagaLogDB.parchmentTheme = not not self:GetChecked()
+    print(L["THEME_RELOAD"])
+    ns:DebugSnapshot()
+end)
+local themeLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+themeLabel:SetPoint("LEFT", themeCheck, "RIGHT", 2, 0)
+themeLabel:SetText(L["THEME_PARCHMENT"])
+
 local buffTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-buffTitle:SetPoint("TOPLEFT", soundCheck, "BOTTOMLEFT", 0, -20)
+buffTitle:SetPoint("TOPLEFT", themeCheck, "BOTTOMLEFT", 0, -20)
 buffTitle:SetText(L["BUFF_OPTIONS_TITLE"])
 
 local buffCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
@@ -329,6 +340,7 @@ CreateWarlockSelector("raid", "WARLOCK_PET_RAID", 240, -85)
 
 function ns:RefreshOptions()
     debugCheck:SetChecked(SagaLogDB.debugLogging == true)
+    themeCheck:SetChecked(SagaLogDB.parchmentTheme ~= false)
     toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
     soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
     buffCheck:SetChecked(SagaLogDB.autoBuffs == true)
@@ -340,7 +352,7 @@ function ns:RefreshOptions()
     RefreshConsumableSelection()
     local _, class = UnitClass("player")
     warlockPanel:SetShown(class == "WARLOCK")
-    panel:SetHeight(class == "WARLOCK" and 940 or 740)
+    panel:SetHeight(class == "WARLOCK" and 980 or 780)
     if class == "WARLOCK" then RefreshWarlockSelections() end
 end
 

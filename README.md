@@ -56,6 +56,8 @@ SagaLog understands your goals and updates them as the world responds:
 - Completes relevant tasks in real time, or lets you toggle any entry manually with a Left-Click.
 - Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
 - Choose whether the herald raises a banner or sounds a call: **Herald's banner (completion toast)** and **Herald's call (completion sound)** in Options > AddOns > SagaLog work independently. Both settings are shared across characters and saved between sessions.
+- SagaLog's windows use a parchment theme inspired by dialogue interfaces. Disable **Parchment window theme** in addon options to restore the dark theme; changing it requires `/reload`. The theme is shared across characters and uses a built-in game texture. Blizzard's addon settings panel retains its own appearance.
+- Open the <a href="./Assets/frame-preview.html" target="_blank" rel="noopener noreferrer">frame preview</a> in a browser to explore approximate layouts in both themes.
 - Developers can enable **Debug logging** in addon options to print SagaLog events and database changes, including the logged-in character, learned skills and tracked tasks. This setting is shared across characters and is off by default. Repeated checks without changes are not printed; logs may contain character names and task text.
 
 ### Provisions for the Long Road
