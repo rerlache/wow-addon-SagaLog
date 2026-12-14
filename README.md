@@ -9,7 +9,7 @@ Inscribe your own custom goals or offer SagaLog a prepared scroll of tasks—it 
 
 ## Your Saga Awaits
 
-No hunt through menus is needed. Speak a goal in plain words or offer SagaLog a prepared roll of tasks. When the deed is done, the rune is marked.
+No hunt through menus is needed. Speak a goal in plain words, **Shift-click** an item from your bags, or offer SagaLog a prepared roll of tasks. When the deed is done, the rune is marked.
 
 ### Deeds of Progress
 
@@ -17,7 +17,7 @@ No hunt through menus is needed. Speak a goal in plain words or offer SagaLog a 
 - **Levels** — `Reach Level 35` or `lvl 40`
 - **Professions** — `Mining 225` or `Reach 300 First Aid`
 - **Reputation** — `Revered with Argent Dawn` or `Stormwind Exalted`
-- **Items** — `20x Linen Cloth` or an item ID
+- **Items** — `20x Linen Cloth`, an item ID, or **Shift-click** any item while the scroll is open
 - **Dungeons & Raids** — `Finish SM:G`, `Clear HoT`, `Run Dalaran`, `Clear Barrow Deeps`, or `Run MC`
 - **Legacy Challenges** — complete an achievement such as `Novice Spelunker`
 - **Named Imports** — quests, items, bosses, professions, reputation, and achievements by ID
@@ -28,6 +28,9 @@ No hunt through menus is needed. Speak a goal in plain words or offer SagaLog a 
 
 SagaLog understands your goals and updates them as the world responds:
 
+- **Live Progress Counters** — displays real-time `(current/target)` progress directly beside item, profession, and level goals (e.g., `20x Linen Cloth (14/20)`).
+- **Shift-Click Item Linking** — Shift-clicking any item in your bags, character sheet, or chat while SagaLog is open inscribes `item:<ID>:1:<Name>` straight into the input line.
+- **Compact Dungeon Mode (`-` / `+`)** — collapse the input and import scrolls into a slim checklist window during dungeons and raids.
 - Checks bags and bank storage for crafting materials.
 - Reads learned professions and rank progress.
 - Honors localized faction standings.
@@ -40,7 +43,7 @@ SagaLog understands your goals and updates them as the world responds:
 
 Send a task to another character and it follows them across the realm:
 
-- View and edit every known character's active list.
+- View and edit every known character's active list (including saved level and profession progress).
 - Automatically routes profession goals to the alt who knows that craft if your active character does not.
 - Send a task with a single `>` rune.
 - Copy a task to an alt or export it as text.
@@ -173,7 +176,7 @@ SagaLog/
 │   └── Events.lua            # Progress and login event handlers
 └── UI/
     ├── MinimapButton.lua     # Draggable minimap raven
-    ├── MainFrame.lua         # Main ledger and character switcher
+    ├── MainFrame.lua         # Main ledger, compact mode, and character switcher
     ├── HistoryFrame.lua      # Archived deeds and milestone reuse
     ├── LegacyListFrame.lua   # Legacy Challenge catalog
     ├── InstanceListFrame.lua # Dungeon and raid codex

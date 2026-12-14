@@ -21,11 +21,13 @@ function ns:NotifyIncomingTasks()
     end
 end
 
+-- Returns the current character's rank for a learned profession.
 function ns:GetProfessionSkill(profNameLower)
     local skills = ns:GetLearnedSkills()
     return skills[profNameLower] or 0
 end
 
+-- Looks up a faction's standing by localized name or faction ID.
 function ns:GetFactionStanding(factionTarget)
     local numFactions = GetNumFactions()
     for i = 1, numFactions do
@@ -41,40 +43,60 @@ function ns:GetFactionStanding(factionTarget)
     return 0
 end
 
+-- Updates completion state for tasks tied to the logged-in character.
 function ns:CheckAllProgress()
     local playerDB = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
     if not playerDB then return end
+
+    local playerLevel = UnitLevel("player")
+    playerDB.level = playerLevel
     playerDB.skills = ns:GetLearnedSkills()
 
     local changed = false
-    local playerLevel = UnitLevel("player")
+    local hasTrackableTasks = false
 
     for _, task in ipairs(playerDB.active) do
         if not task.done then
-            if task.type == "level" and playerLevel >= task.level then
-                task.done = true
-                changed = true
-                TriggerTaskCompleted(playerDB, task.text)
-            elseif task.type == "quest" and C_QuestLog.IsQuestFlaggedCompleted(task.id) then
-                task.done = true
-                changed = true
-                TriggerTaskCompleted(playerDB, task.text)
-            elseif task.type == "item" and C_Item.GetItemCount(task.id, true) >= task.count then
-                task.done = true
-                changed = true
-                TriggerTaskCompleted(playerDB, task.text)
-            elseif task.type == "item_name" and C_Item.GetItemCount(task.name, true) >= task.count then
-                task.done = true
-                changed = true
-                TriggerTaskCompleted(playerDB, task.text)
-            elseif task.type == "prof" and ns:GetProfessionSkill(task.prof) >= task.rank then
-                task.done = true
-                changed = true
-                TriggerTaskCompleted(playerDB, task.text)
-            elseif task.type == "rep" and ns:GetFactionStanding(task.faction) >= task.standing then
-                task.done = true
-                changed = true
-                TriggerTaskCompleted(playerDB, task.text)
+            if task.type == "level" then
+                hasTrackableTasks = true
+                if playerLevel >= task.level then
+                    task.done = true
+                    changed = true
+                    TriggerTaskCompleted(playerDB, task.text)
+                end
+            elseif task.type == "quest" then
+                if C_QuestLog.IsQuestFlaggedCompleted(task.id) then
+                    task.done = true
+                    changed = true
+                    TriggerTaskCompleted(playerDB, task.text)
+                end
+            elseif task.type == "item" then
+                hasTrackableTasks = true
+                if C_Item.GetItemCount(task.id, true) >= task.count then
+                    task.done = true
+                    changed = true
+                    TriggerTaskCompleted(playerDB, task.text)
+                end
+            elseif task.type == "item_name" then
+                hasTrackableTasks = true
+                if C_Item.GetItemCount(task.name, true) >= task.count then
+                    task.done = true
+                    changed = true
+                    TriggerTaskCompleted(playerDB, task.text)
+                end
+            elseif task.type == "prof" then
+                hasTrackableTasks = true
+                if ns:GetProfessionSkill(task.prof) >= task.rank then
+                    task.done = true
+                    changed = true
+                    TriggerTaskCompleted(playerDB, task.text)
+                end
+            elseif task.type == "rep" then
+                if ns:GetFactionStanding(task.faction) >= task.standing then
+                    task.done = true
+                    changed = true
+                    TriggerTaskCompleted(playerDB, task.text)
+                end
             elseif task.type == "legacy" then
                 local _, _, _, completed = GetAchievementInfo(task.id)
                 if completed then
@@ -86,12 +108,12 @@ function ns:CheckAllProgress()
         end
     end
 
-    if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then
+    if (changed or hasTrackableTasks) and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then
         ns:RefreshMainFrame()
     end
 end
 
--- Prüft, ob noch offene Aufgaben übrig sind, und löst den Toast aus
+-- Queues a completion toast and adds a final toast when no active tasks remain.
 local function TriggerTaskCompleted(playerDB, taskText)
     if not ns.ShowCompletionToast then return end
     local anyOpen = false

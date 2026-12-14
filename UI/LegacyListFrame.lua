@@ -37,6 +37,7 @@ scrollChild:SetSize(320, 1)
 scrollFrame:SetScrollChild(scrollChild)
 
 local rows = {}
+-- Refreshes the Legacy Challenge list, scanning the client if needed.
 function ns:RefreshLegacyFrame()
     if #ns.LegacyChallenges == 0 then
         ns:ScanLegacyAchievements()

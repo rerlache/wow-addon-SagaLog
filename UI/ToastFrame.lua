@@ -30,6 +30,7 @@ body:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -4)
 body:SetPoint("RIGHT", -14, 0)
 body:SetJustifyH("LEFT")
 
+-- Displays queued completion toasts in order, one at a time.
 local function ShowNextToast()
     if #toastQueue == 0 then
         isShowing = false
@@ -41,7 +42,7 @@ local function ShowNextToast()
     header:SetText(item.title)
     body:SetText(item.text)
 
-    -- Dezenter WoW-Quest-/Erfolgs-Sound
+    -- Play the standard WoW quest or achievement completion sound.
     if PlaySound then
         PlaySound(878) -- igQuestListComplete
     end
@@ -57,7 +58,7 @@ local function ShowNextToast()
     end)
 end
 
--- Öffentliche Funktion zum Auslösen des Gratulations-Fensters
+-- Adds a task completion message to the toast queue.
 function ns:ShowCompletionToast(taskText, allCompleted)
     table.insert(toastQueue, {
         title = L["TOAST_TITLE"],

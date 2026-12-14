@@ -8,6 +8,7 @@ function ns:GetCurrentCharKey()
     return name .. "-" .. realm
 end
 
+-- Returns the database for the selected character, or the player by default.
 function ns:GetViewedDB()
     if not SagaLogDB.chars then return nil end
     local key = ns.ViewedCharKey or ns.PlayerCharKey
@@ -33,6 +34,7 @@ function ns:InitDB()
     local pDB = SagaLogDB.chars[charKey]
     pDB.active = pDB.active or {}
     pDB.history = pDB.history or {}
+    pDB.level = UnitLevel("player")
 end
 
 -- Creates an independent copy of a task for another character.

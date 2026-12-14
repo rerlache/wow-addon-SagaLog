@@ -19,6 +19,7 @@ overlay:SetSize(52, 52)
 overlay:SetPoint("TOPLEFT", 0, 0)
 overlay:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
 
+-- Places the button at its saved angle around the minimap.
 function ns:UpdateMinimapPosition()
     local angle = math.rad(SagaLogDB.minimapAngle or 220)
     local radius = 80

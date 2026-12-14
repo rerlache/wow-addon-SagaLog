@@ -44,6 +44,7 @@ local catHeaders = {
 }
 
 local rows = {}
+-- Rebuilds the categorized list of supported dungeons and raids.
 function ns:RefreshInstanceFrame()
     for _, row in ipairs(rows) do row:Hide() end
 

@@ -1,8 +1,10 @@
 local _, ns = ...
 local L = ns.L
 
+local isCompact = false
+
 local frame = CreateFrame("Frame", "SagaLogMainFrame", UIParent, "BackdropTemplate")
-frame:SetSize(380, 460)
+frame:SetSize(410, 460)
 frame:SetPoint("CENTER")
 frame:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -19,13 +21,18 @@ frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
 local closeBtn = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
 closeBtn:SetPoint("TOPRIGHT", -4, -4)
 
+local compactBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+compactBtn:SetSize(22, 20)
+compactBtn:SetPoint("RIGHT", closeBtn, "LEFT", -2, 0)
+compactBtn:SetText("-")
+
 local appIcon = frame:CreateTexture(nil, "ARTWORK")
 appIcon:SetSize(20, 20)
 appIcon:SetPoint("TOPLEFT", 12, -10)
 appIcon:SetTexture("Interface\\AddOns\\SagaLog\\SagaLog")
 
 local legacyBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-legacyBtn:SetSize(56, 20)
+legacyBtn:SetSize(54, 20)
 legacyBtn:SetPoint("LEFT", appIcon, "RIGHT", 6, 0)
 legacyBtn:SetText(L["LEGACY_BTN"])
 legacyBtn:SetScript("OnClick", function()
@@ -33,7 +40,7 @@ legacyBtn:SetScript("OnClick", function()
 end)
 
 local historyBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-historyBtn:SetSize(58, 20)
+historyBtn:SetSize(56, 20)
 historyBtn:SetPoint("LEFT", legacyBtn, "RIGHT", 4, 0)
 historyBtn:SetText(L["HISTORY_BTN"])
 historyBtn:SetScript("OnClick", function()
@@ -49,8 +56,8 @@ instancesBtn:SetScript("OnClick", function()
 end)
 
 local switchCharBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-switchCharBtn:SetSize(95, 20)
-switchCharBtn:SetPoint("RIGHT", closeBtn, "LEFT", -2, 0)
+switchCharBtn:SetSize(100, 20)
+switchCharBtn:SetPoint("RIGHT", compactBtn, "LEFT", -4, 0)
 switchCharBtn:SetText(L["CHARACTER_BTN"])
 
 local viewDropdown = CreateFrame("Frame", "SagaLogViewCharDropDown", UIParent, "UIDropDownMenuTemplate")
@@ -90,7 +97,7 @@ local statusBanner = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSm
 statusBanner:SetPoint("TOP", 0, -34)
 
 local singleInput = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
-singleInput:SetSize(255, 24)
+singleInput:SetSize(285, 24)
 singleInput:SetPoint("TOPLEFT", 18, -52)
 singleInput:SetAutoFocus(false)
 
@@ -104,7 +111,7 @@ scrollFrame:SetPoint("TOPLEFT", 16, -84)
 scrollFrame:SetPoint("BOTTOMRIGHT", -36, 114)
 
 local scrollChild = CreateFrame("Frame")
-scrollChild:SetSize(320, 1)
+scrollChild:SetSize(350, 1)
 scrollFrame:SetScrollChild(scrollChild)
 
 local importLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -134,16 +141,32 @@ end)
 helpBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 local importBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
-importBox:SetSize(340, 48)
+importBox:SetSize(370, 48)
 importBox:SetPoint("BOTTOM", 0, 42)
 importBox:SetMultiLine(true)
 importBox:SetAutoFocus(false)
 
+-- Selects the prepared text so the player can copy it with Ctrl+C.
 local function PutTextForCopy(text)
     importBox:SetText(text)
     importBox:SetFocus()
     importBox:HighlightText()
 end
+
+-- Convert a clicked item link into an ID-based task in the single-task field.
+hooksecurefunc("HandleModifiedItemClick", function(itemLink)
+    if not frame:IsShown() or not itemLink then return end
+    local itemID = tonumber(itemLink:match("item:(%d+)"))
+    local itemName = itemLink:match("%[(.-)%]")
+    if itemID and itemName then
+        if isCompact then
+            compactBtn:Click()
+        end
+        singleInput:SetText(string.format("item:%d:1:%s", itemID, itemName))
+        singleInput:SetFocus()
+        singleInput:HighlightText()
+    end
+end)
 
 local sendDropdown = CreateFrame("Frame", "SagaLogSendCharDropDown", UIParent, "UIDropDownMenuTemplate")
 local taskToTransfer = nil
@@ -193,29 +216,88 @@ UIDropDownMenu_Initialize(sendDropdown, function(self, level)
 end, "MENU")
 
 local importBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-importBtn:SetSize(108, 22)
+importBtn:SetSize(118, 22)
 importBtn:SetPoint("BOTTOMLEFT", 16, 12)
 importBtn:SetText(L["IMPORT_BTN"])
 
 local exportAllBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-exportAllBtn:SetSize(108, 22)
+exportAllBtn:SetSize(118, 22)
 exportAllBtn:SetPoint("LEFT", importBtn, "RIGHT", 8, 0)
 exportAllBtn:SetText(L["EXPORT_ALL_BTN"])
 
 local archiveNowBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-archiveNowBtn:SetSize(108, 22)
+archiveNowBtn:SetSize(118, 22)
 archiveNowBtn:SetPoint("LEFT", exportAllBtn, "RIGHT", 8, 0)
 archiveNowBtn:SetText(L["ARCHIVE_BTN"])
 
+compactBtn:SetScript("OnClick", function()
+    isCompact = not isCompact
+    if isCompact then
+        compactBtn:SetText("+")
+        frame:SetHeight(260)
+        statusBanner:Hide()
+        singleInput:Hide()
+        addBtn:Hide()
+        importLabel:Hide()
+        helpBtn:Hide()
+        importBox:Hide()
+        importBtn:Hide()
+        exportAllBtn:Hide()
+        archiveNowBtn:Hide()
+        scrollFrame:SetPoint("TOPLEFT", 16, -38)
+        scrollFrame:SetPoint("BOTTOMRIGHT", -36, 14)
+    else
+        compactBtn:SetText("-")
+        frame:SetHeight(460)
+        statusBanner:Show()
+        singleInput:Show()
+        addBtn:Show()
+        importLabel:Show()
+        helpBtn:Show()
+        importBox:Show()
+        importBtn:Show()
+        exportAllBtn:Show()
+        archiveNowBtn:Show()
+        scrollFrame:SetPoint("TOPLEFT", 16, -84)
+        scrollFrame:SetPoint("BOTTOMRIGHT", -36, 114)
+    end
+end)
+
+-- Builds a current/target count for task types with measurable progress.
+local function GetTaskProgressSuffix(task, db, isOwnChar)
+    if task.done then return "" end
+
+    if task.type == "item" and isOwnChar then
+        local cur = C_Item.GetItemCount(task.id, true)
+        return string.format(" |cffffd100(%d/%d)|r", math.min(cur, task.count), task.count)
+    elseif task.type == "item_name" and isOwnChar then
+        local cur = C_Item.GetItemCount(task.name, true)
+        return string.format(" |cffffd100(%d/%d)|r", math.min(cur, task.count), task.count)
+    elseif task.type == "prof" then
+        local cur = isOwnChar and ns:GetProfessionSkill(task.prof) or (db.skills and db.skills[task.prof] or 0)
+        if cur > 0 then
+            return string.format(" |cffffd100(%d/%d)|r", math.min(cur, task.rank), task.rank)
+        end
+    elseif task.type == "level" then
+        local cur = isOwnChar and UnitLevel("player") or (db.level or 0)
+        if cur > 0 then
+            return string.format(" |cffffd100(%d/%d)|r", math.min(cur, task.level), task.level)
+        end
+    end
+    return ""
+end
+
 local rowFrames = {}
+-- Refreshes the active list and progress indicators for the viewed character.
 function ns:RefreshMainFrame()
     local db = ns:GetViewedDB()
     if not db or not db.active then return end
+    local isOwnChar = (ns.ViewedCharKey == ns.PlayerCharKey)
 
     local viewedShortName = (ns.ViewedCharKey or ""):match("^([^-]+)") or "Char"
     switchCharBtn:SetText(viewedShortName .. " v")
 
-    if ns.ViewedCharKey ~= ns.PlayerCharKey then
+    if not isOwnChar then
         statusBanner:SetText(string.format(L["STATUS_VIEWING_ALT"], ns.ViewedCharKey))
     else
         statusBanner:SetText(L["STATUS_DEFAULT"])
@@ -227,7 +309,7 @@ function ns:RefreshMainFrame()
         local row = rowFrames[i]
         if not row then
             row = CreateFrame("Frame", nil, scrollChild)
-            row:SetSize(320, 20)
+            row:SetSize(350, 20)
             row:SetPoint("TOPLEFT", 0, -(i - 1) * 20)
 
             row.sendBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
@@ -264,7 +346,8 @@ function ns:RefreshMainFrame()
 
         local prefix = task.done and "|cff00ff00[X]|r " or "|cffff5555[ ]|r "
         local color = task.done and "|cff888888" or "|cffffffff"
-        row.label:SetText(prefix .. color .. task.text .. "|r")
+        local progressSuffix = GetTaskProgressSuffix(task, db, isOwnChar)
+        row.label:SetText(prefix .. color .. task.text .. "|r" .. progressSuffix)
         row:Show()
     end
 
@@ -297,9 +380,9 @@ end)
 exportAllBtn:SetScript("OnClick", function()
     local db = ns:GetViewedDB()
     if not db then return end
-        local lines = {}
-        for _, task in ipairs(db.active) do
-            table.insert(lines, ns:SerializeTask(task))
+    local lines = {}
+    for _, task in ipairs(db.active) do
+        table.insert(lines, ns:SerializeTask(task))
     end
     PutTextForCopy(table.concat(lines, "\n"))
 end)
@@ -307,19 +390,14 @@ end)
 archiveNowBtn:SetScript("OnClick", function()
     ns:ArchiveCompletedTasks(ns.ViewedCharKey)
     ns:RefreshMainFrame()
-    if ns.RefreshHistoryFrame then
-        ns:RefreshHistoryFrame()
-    end
+    if ns.RefreshHistoryFrame then ns:RefreshHistoryFrame() end
 end)
 
 function ns:ToggleMainFrame()
-    if frame:IsShown() then
-        frame:Hide()
-    else
-        frame:Show()
-    end
+    if frame:IsShown() then frame:Hide() else frame:Show() end
 end
 
+-- Prints the localized command and task-import guide to chat.
 function ns:PrintChatHelp()
     print(L["CHAT_HELP_HEADER"])
     print(L["CHAT_HELP_CMD_1"])

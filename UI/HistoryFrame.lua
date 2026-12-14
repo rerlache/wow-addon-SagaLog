@@ -80,6 +80,7 @@ clearHistoryBtn:SetPoint("BOTTOM", 0, 12)
 clearHistoryBtn:SetText(L["CLEAR_HIST_BTN"])
 
 local rowFrames = {}
+-- Refreshes the selected character's completed-task history.
 function ns:RefreshHistoryFrame()
     if not SagaLogDB.chars then return end
 
