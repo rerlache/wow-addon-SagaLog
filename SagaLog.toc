@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: SagaLog
+## Notes: Track your deeds, quests, dungeons, and legacy challenges across characters.
+## Notes-deDE: Verfolge deine Taten, Quests, Dungeons und Legacy-Herausforderungen charakterübergreifend.
+## Author: rerlache
+## Version: 1.7.0
+## IconTexture: Interface\AddOns\SagaLog\SagaLog
+## SavedVariables: SagaLogDB
+
+Locales\enUS.lua
+Locales\deDE.lua
+Core\Database.lua
+Core\Parser.lua
+Core\Events.lua
+UI\MinimapButton.lua
+UI\MainFrame.lua
+UI\HistoryFrame.lua
+UI\LegacyListFrame.lua
+UI\InstanceListFrame.lua

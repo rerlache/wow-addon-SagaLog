@@ -1,0 +1,93 @@
+local _, ns = ...
+SagaLogDB = SagaLogDB or {}
+
+-- Returns the name and realm key for the current character.
+function ns:GetCurrentCharKey()
+    local name = UnitName("player")
+    local realm = GetRealmName() or "Forever"
+    return name .. "-" .. realm
+end
+
+function ns:GetViewedDB()
+    if not SagaLogDB.chars then return nil end
+    local key = ns.ViewedCharKey or ns.PlayerCharKey
+    return SagaLogDB.chars[key]
+end
+
+-- Initializes saved variables and character databases.
+function ns:InitDB()
+    SagaLogDB.chars = SagaLogDB.chars or {}
+    SagaLogDB.minimapAngle = SagaLogDB.minimapAngle or 220
+
+    local charKey = ns:GetCurrentCharKey()
+    ns.PlayerCharKey = charKey
+    ns.ViewedCharKey = ns.ViewedCharKey or charKey
+
+    if not SagaLogDB.chars[charKey] then
+        SagaLogDB.chars[charKey] = {
+            active = {},
+            history = {}
+        }
+    end
+
+    local pDB = SagaLogDB.chars[charKey]
+    pDB.active = pDB.active or {}
+    pDB.history = pDB.history or {}
+end
+
+-- Creates an independent copy of a task for another character.
+function ns:CopyTaskToChar(task, targetCharKey)
+    local targetDB = SagaLogDB.chars and SagaLogDB.chars[targetCharKey]
+    if not targetDB then return end
+
+    local copy = {}
+    for k, v in pairs(task) do
+        copy[k] = v
+    end
+    copy.done = false
+    copy.completedAt = nil
+
+    -- Records the sender when the task is sent to another character
+    if targetCharKey ~= ns.PlayerCharKey then
+        copy.fromChar = (ns.PlayerCharKey or "Alt"):match("^([^-]+)")
+    end
+
+    table.insert(targetDB.active, copy)
+    print(string.format(ns.L["MSG_COPIED"], copy.text, targetCharKey))
+end
+
+-- Moves completed tasks from a character's active list to history.
+function ns:ArchiveCompletedTasks(targetCharKey)
+    local key = targetCharKey or ns.ViewedCharKey or ns.PlayerCharKey
+    local db = SagaLogDB.chars and SagaLogDB.chars[key]
+    if not db or not db.active then return end
+
+    for i = #db.active, 1, -1 do
+        local task = db.active[i]
+        if task.done then
+            task.completedAt = task.completedAt or date("%Y-%m-%d %H:%M")
+            table.insert(db.history, 1, task)
+            table.remove(db.active, i)
+        end
+    end
+end
+
+-- Converts a task back into its supported import text format.
+function ns:SerializeTask(task)
+    if task.type == "quest" then
+        return string.format("quest:%d:%s", task.id, task.text)
+    elseif task.type == "item" then
+        return string.format("item:%d:%d:%s", task.id, task.count, task.text)
+    elseif task.type == "legacy" then
+        return string.format("ach:%d:%s", task.id, task.text)
+    elseif task.type == "prof" then
+        return string.format("prof:%s:%d:%s", task.prof, task.rank, task.text)
+    elseif task.type == "rep" and type(task.faction) == "number" then
+        local standingNames = { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" }
+        return string.format("rep:%d:%s:%s", task.faction, standingNames[task.standing] or "Exalted", task.text)
+    elseif task.type == "boss" and task.npcID then
+        return string.format("boss:%d:%s", task.npcID, task.text)
+    else
+        return task.text
+    end
+end
