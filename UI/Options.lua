@@ -31,9 +31,98 @@ local soundLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 soundLabel:SetPoint("LEFT", soundCheck, "RIGHT", 2, 0)
 soundLabel:SetText(L["COMPLETION_SOUND"])
 
+local buffTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+buffTitle:SetPoint("TOPLEFT", soundCheck, "BOTTOMLEFT", 0, -20)
+buffTitle:SetText(L["BUFF_OPTIONS_TITLE"])
+
+local buffCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+buffCheck:SetPoint("TOPLEFT", buffTitle, "BOTTOMLEFT", 0, -8)
+buffCheck:SetScript("OnClick", function(self)
+    SagaLogDB.autoBuffs = not not self:GetChecked()
+    ns:RestartBuffTicker()
+    if SagaLogDB.autoBuffs then ns:CheckBuffReminders() end
+end)
+
+local buffLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+buffLabel:SetPoint("LEFT", buffCheck, "RIGHT", 2, 0)
+buffLabel:SetText(L["BUFF_ENABLE"])
+
+local function CreateSecondsOption(anchor, labelText, key, defaultValue, minimum, errorText, restart)
+    local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -16)
+    label:SetText(labelText)
+
+    local input = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+    input:SetSize(70, 24)
+    input:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 4, -8)
+    input:SetAutoFocus(false)
+    input:SetNumeric(true)
+    input:SetMaxLetters(5)
+    input:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    input:SetScript("OnEscapePressed", function(self)
+        self:SetText(tostring(SagaLogDB[key] or defaultValue))
+        self:ClearFocus()
+    end)
+    input:SetScript("OnEditFocusLost", function(self)
+        local value = tonumber(self:GetText())
+        if not value or value < minimum or value ~= math.floor(value) then
+            print(errorText)
+            self:SetText(tostring(SagaLogDB[key] or defaultValue))
+            return
+        end
+        if SagaLogDB[key] ~= value then
+            SagaLogDB[key] = value
+            if restart then ns:RestartBuffTicker() end
+            if SagaLogDB.autoBuffs then ns:CheckBuffReminders() end
+        end
+    end)
+    return input
+end
+
+local intervalInput = CreateSecondsOption(buffCheck, L["BUFF_INTERVAL"], "buffCheckInterval", 5, 1, L["BUFF_INVALID_INTERVAL"], true)
+local thresholdInput = CreateSecondsOption(intervalInput, L["BUFF_THRESHOLD"], "buffRemindSeconds", 0, 0, L["BUFF_INVALID_THRESHOLD"], false)
+
+local foodLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+foodLabel:SetPoint("TOPLEFT", thresholdInput, "BOTTOMLEFT", -4, -16)
+foodLabel:SetText(L["BUFF_FOOD"])
+
+local foodDropdown = CreateFrame("Frame", "SagaLogBuffFoodDropDown", panel, "UIDropDownMenuTemplate")
+foodDropdown:SetPoint("TOPLEFT", foodLabel, "BOTTOMLEFT", -16, -4)
+UIDropDownMenu_SetWidth(foodDropdown, 220)
+
+local function RefreshFoodSelection()
+    local id = SagaLogDB.selectedBuffFoodID
+    local name = id and GetItemInfo(id)
+    UIDropDownMenu_SetText(foodDropdown, id and (name or ("item:" .. id)) or L["BUFF_ANY_FOOD"])
+end
+
+UIDropDownMenu_Initialize(foodDropdown, function(_, level)
+    local function AddFoodChoice(id, text)
+        local info = UIDropDownMenu_CreateInfo()
+        info.text = text
+        info.checked = SagaLogDB.selectedBuffFoodID == id
+        info.func = function()
+            SagaLogDB.selectedBuffFoodID = id
+            RefreshFoodSelection()
+            if SagaLogDB.autoBuffs then ns:CheckBuffReminders() end
+        end
+        UIDropDownMenu_AddButton(info, level)
+    end
+
+    AddFoodChoice(nil, L["BUFF_ANY_FOOD"])
+    local foods = ns:GetBagConsumables()
+    for _, food in ipairs(foods) do
+        AddFoodChoice(food.id, string.format("%s (%d)", food.name, food.count))
+    end
+end)
+
 function ns:RefreshOptions()
     toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
     soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
+    buffCheck:SetChecked(SagaLogDB.autoBuffs == true)
+    intervalInput:SetText(tostring(SagaLogDB.buffCheckInterval or 5))
+    thresholdInput:SetText(tostring(SagaLogDB.buffRemindSeconds or 0))
+    RefreshFoodSelection()
 end
 
 panel:SetScript("OnShow", function()

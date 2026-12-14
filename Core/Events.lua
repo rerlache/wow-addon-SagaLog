@@ -1,33 +1,13 @@
 local addonName, ns = ...
+local L = ns.L
 
--- Checks on login for new tasks received from other characters
-function ns:NotifyIncomingTasks()
-    local playerDB = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
-    if not playerDB or not playerDB.active then return end
-
-    local incoming = {}
-    for _, task in ipairs(playerDB.active) do
-        if task.fromChar and not task.done then
-            table.insert(incoming, string.format(ns.L["MSG_FROM_FORMAT"], task.text, task.fromChar))
-            task.fromChar = nil -- Remove the flag so the notification is sent only once
-        end
-    end
-
-    if #incoming > 0 then
-        print(string.format(ns.L["MSG_INCOMING"], #incoming))
-        for _, line in ipairs(incoming) do
-            print("  |cff888888-|r " .. line)
-        end
-    end
-end
-
--- Returns the current character's rank for a learned profession.
+-- Returns the player's current rank for a given lowercase profession name
 function ns:GetProfessionSkill(profNameLower)
     local skills = ns:GetLearnedSkills()
     return skills[profNameLower] or 0
 end
 
--- Looks up a faction's standing by localized name or faction ID.
+-- Returns the player's current reputation standing ID (1-8) by faction ID or lowercase name
 function ns:GetFactionStanding(factionTarget)
     local numFactions = GetNumFactions()
     for i = 1, numFactions do
@@ -43,9 +23,25 @@ function ns:GetFactionStanding(factionTarget)
     return 0
 end
 
-local TriggerTaskCompleted
+-- Fires the completion toast and checks whether the entire active scroll is now finished
+local function TriggerTaskCompleted(playerDB, taskText)
+    if not ns.ShowCompletionToast then return end
 
--- Updates completion state for tasks tied to the logged-in character.
+    local anyOpen = false
+    for _, t in ipairs(playerDB.active) do
+        if not t.done then
+            anyOpen = true
+            break
+        end
+    end
+
+    ns:ShowCompletionToast(taskText, false)
+    if not anyOpen then
+        ns:ShowCompletionToast(nil, true)
+    end
+end
+
+-- Checks all active tasks for the currently logged-in character and marks completed ones
 function ns:CheckAllProgress()
     local playerDB = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
     if not playerDB then return end
@@ -113,24 +109,34 @@ function ns:CheckAllProgress()
     if (changed or hasTrackableTasks) and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then
         ns:RefreshMainFrame()
     end
+
+    if ns.CheckBuffReminders then
+        ns:CheckBuffReminders()
+    end
 end
 
--- Queues a completion toast and adds a final toast when no active tasks remain.
-TriggerTaskCompleted = function(playerDB, taskText)
-    if not ns.ShowCompletionToast then return end
-    local anyOpen = false
-    for _, t in ipairs(playerDB.active) do
-        if not t.done then
-            anyOpen = true
-            break
+-- Prints a one-time login notification if other characters routed or copied tasks to this character
+function ns:NotifyIncomingTasks()
+    local playerDB = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
+    if not playerDB or not playerDB.active then return end
+
+    local incoming = {}
+    for _, task in ipairs(playerDB.active) do
+        if task.fromChar and not task.done then
+            table.insert(incoming, string.format(L["MSG_FROM_FORMAT"], task.text, task.fromChar))
+            task.fromChar = nil
         end
     end
-    ns:ShowCompletionToast(taskText, false)
-    if not anyOpen then
-        ns:ShowCompletionToast(nil, true)
+
+    if #incoming > 0 then
+        print(string.format(L["MSG_INCOMING"], #incoming))
+        for _, line in ipairs(incoming) do
+            print("  |cff888888-|r " .. line)
+        end
     end
 end
 
+-- Central event frame handling initialization, combat log boss kills, and live progress updates
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -142,6 +148,7 @@ eventFrame:RegisterEvent("UPDATE_FACTION")
 eventFrame:RegisterEvent("ACHIEVEMENT_EARNED")
 eventFrame:RegisterEvent("CRITERIA_UPDATE")
 eventFrame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+eventFrame:RegisterUnitEvent("UNIT_AURA", "player")
 
 eventFrame:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == addonName then
@@ -155,6 +162,9 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
         ns:ScanLegacyAchievements()
         ns:CheckAllProgress()
         ns:NotifyIncomingTasks()
+        if ns.RestartBuffTicker then ns:RestartBuffTicker() end
+    elseif event == "UNIT_AURA" then
+        if ns.CheckBuffReminders then ns:CheckBuffReminders() end
     elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
         local _, subEvent, _, _, _, _, _, destGUID = CombatLogGetCurrentEventInfo()
         local playerDB = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]

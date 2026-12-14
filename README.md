@@ -20,7 +20,11 @@ No hunt through menus is needed. Speak a goal in plain words, **Shift-click** an
 
 SagaLog warns in chat when a task with the same text is already on the destination character's active list. Matching ignores ASCII capitalization and surrounding whitespace; duplicates are still added.
 
-Drag the `::` handle beside a task to reorder the active list. The order is saved per character; when a tag filter is active, hidden tasks keep their positions.
+### Ordering Your Deeds
+
+Drag the `::` handle beside an active task onto another task to change its place on the scroll. The gold marker shows where it will land; release outside the task list to cancel. Reordering works in compact mode and for the currently viewed character, and the order is saved between sessions.
+
+When a tag filter is active, only the visible tasks are reordered; hidden tasks keep their positions. The task text still supports left-click to mark a deed and right-click to remove it.
 
 ### Deeds of Progress
 
@@ -50,6 +54,14 @@ SagaLog understands your goals and updates them as the world responds:
 - Completes relevant tasks in real time, or lets you toggle any entry manually with a Left-Click.
 - Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
 - Use **Completion toast** and **Completion sound** in the SagaLog panel under in-game Options > AddOns to control them independently. Both settings are shared across characters and saved between sessions.
+
+### Buff Reminders
+
+Enable **Buff reminders** in Options > AddOns > SagaLog to track the logged-in character's Well Fed and Sleeping Bag buffs. Reminders are off by default. SagaLog adds a task when a watched buff is missing or nearing expiry and the corresponding food or sleeping bag is in your bags; it marks the task complete when the buff has enough time remaining. Checks pause in combat and while dead.
+
+Buff reminder tasks are pinned above regular tasks and marked with `*` instead of a drag handle. They still respect the tag filter and complete silently, without a completion toast or sound.
+
+Choose any eligible food or a specific food from your bags, set the check interval (default: 5 seconds), and choose how many seconds before expiry to reactivate the reminder (default: 0). The food list includes Food & Drink items with a required level greater than zero; this does not guarantee every listed item grants Well Fed. Settings are shared across characters. Disabling reminders stops checks but leaves existing reminder tasks on the scroll.
 
 ### Marks on the Scroll
 
@@ -193,15 +205,16 @@ SagaLog/
 ├── Core/
 │   ├── Database.lua          # Character storage, history, and cross-character tasks
 │   ├── Parser.lua            # Smart detection and instance catalog
+│   ├── BuffWatcher.lua       # Optional food and sleeping bag reminders
 │   └── Events.lua            # Progress and login event handlers
 └── UI/
     ├── MinimapButton.lua     # Draggable minimap raven
-    ├── MainFrame.lua         # Main ledger, tag filter, compact mode, and character switcher
+    ├── MainFrame.lua         # Main ledger, task ordering, tag filter, and character switcher
     ├── HistoryFrame.lua      # Archived deeds and milestone reuse
     ├── LegacyListFrame.lua   # Legacy Challenge catalog
     ├── InstanceListFrame.lua # Dungeon and raid codex
     ├── ToastFrame.lua        # Auto-fading completion banner and sound alert
-    └── Options.lua           # In-game notification settings
+    └── Options.lua           # In-game notification and buff reminder settings
 ```
 
 ## Language of the Skalds

@@ -6,6 +6,14 @@ All notable changes to **SagaLog** are documented in this scroll.
 
 ---
 
+## Unreleased
+
+### Added
+- **Drag-and-Drop Task Ordering:** Rearrange the viewed character's active tasks using the `::` handle. The order is saved per character, and tasks hidden by a tag filter stay in place.
+- **Optional Buff Reminders:** Track Well Fed and Sleeping Bag buffs with configurable check interval, expiry threshold, and food selection in addon options. Buff reminder tasks stay pinned above regular tasks and complete without a toast or sound.
+
+---
+
 ## 1.10.0 - 2026-12-14
 
 ### Added

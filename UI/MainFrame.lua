@@ -370,7 +370,7 @@ local function UpdateDropTarget()
     local _, cursorY = GetCursorPosition()
     local closest, distance
     for _, row in ipairs(rowFrames) do
-        if row:IsShown() and row.task then
+        if row:IsShown() and row.task and row.task.type ~= "auto_buff" then
             local _, rowY = row:GetCenter()
             if rowY then
                 local delta = math.abs(cursorY / row:GetEffectiveScale() - rowY)
@@ -406,7 +406,7 @@ local function FinishTaskDrag(cancel)
         -- Reorder visible tasks in their existing slots, leaving filtered-out tasks in place.
         local slots, tasks, source, target = {}, {}, nil, nil
         for i, task in ipairs(state.db.active) do
-            if not state.filter or task.tag == state.filter then
+            if task.type ~= "auto_buff" and (not state.filter or task.tag == state.filter) then
                 table.insert(slots, i)
                 table.insert(tasks, task)
                 if task == state.task then source = #tasks end
@@ -451,8 +451,22 @@ function ns:RefreshMainFrame()
 
     for _, row in ipairs(rowFrames) do row:Hide() end
 
-    local visibleIndex = 0
+    -- Keep reminder rows above the user's saved order without changing database indices.
+    local displayTasks = {}
     for i, task in ipairs(db.active) do
+        if task.type == "auto_buff" then
+            table.insert(displayTasks, { task = task, index = i })
+        end
+    end
+    for i, task in ipairs(db.active) do
+        if task.type ~= "auto_buff" then
+            table.insert(displayTasks, { task = task, index = i })
+        end
+    end
+
+    local visibleIndex = 0
+    for _, entry in ipairs(displayTasks) do
+        local task, i = entry.task, entry.index
         -- Apply active #Tag filter if selected
         if not ns.ActiveTagFilter or task.tag == ns.ActiveTagFilter then
             visibleIndex = visibleIndex + 1
@@ -470,7 +484,7 @@ function ns:RefreshMainFrame()
                 row.dragBtn.label:SetText("::")
                 row.dragBtn:SetScript("OnEnter", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:SetText(L["TASK_DRAG_TIP"])
+                    GameTooltip:SetText(row.task.type == "auto_buff" and L["TASK_PINNED_TIP"] or L["TASK_DRAG_TIP"])
                     GameTooltip:Show()
                 end)
                 row.dragBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -498,12 +512,14 @@ function ns:RefreshMainFrame()
             row:SetPoint("TOPLEFT", 0, -(visibleIndex - 1) * 20)
             row:SetAlpha(dragState and dragState.task == task and 0.5 or 1)
 
-            row.dragBtn:SetScript("OnDragStart", function()
+            local pinned = task.type == "auto_buff"
+            row.dragBtn.label:SetText(pinned and "*" or "::")
+            row.dragBtn:SetScript("OnDragStart", not pinned and function()
                 dragState = { db = db, task = task, filter = ns.ActiveTagFilter, sourceIndex = row.visibleIndex }
                 GameTooltip:Hide()
                 row:SetAlpha(0.5)
                 scrollFrame:SetScript("OnUpdate", UpdateDropTarget)
-            end)
+            end or nil)
             row.dragBtn:SetScript("OnDragStop", function()
                 FinishTaskDrag(false)
             end)

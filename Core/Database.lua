@@ -25,6 +25,9 @@ function ns:InitDB()
     if SagaLogDB.completionSoundMuted == nil then
         SagaLogDB.completionSoundMuted = SagaLogDB.completionNotificationsMuted == true
     end
+    if SagaLogDB.autoBuffs == nil then
+        SagaLogDB.autoBuffs = false
+    end
 
     local charKey = ns:GetCurrentCharKey()
     ns.PlayerCharKey = charKey

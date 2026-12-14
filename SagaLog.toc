@@ -11,6 +11,7 @@ Locales\enUS.lua
 Locales\deDE.lua
 Core\Database.lua
 Core\Parser.lua
+Core\BuffWatcher.lua
 Core\Events.lua
 UI\MinimapButton.lua
 UI\MainFrame.lua
