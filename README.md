@@ -1,17 +1,16 @@
-# SagaLog
-
-[![GitHub Release](https://img.shields.io/github/v/release/rerlache/wow-addon-SagaLog?style=flat-square&color=d4af37)](https://github.com/rerlache/wow-addon-SagaLog/releases)
-[![GitHub Downloads](https://img.shields.io/github/downloads/rerlache/wow-addon-SagaLog/total?style=flat-square&color=2ea44f)](https://github.com/rerlache/wow-addon-SagaLog/releases)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/rerlache/wow-addon-SagaLog/release.yml?branch=main&style=flat-square)](https://github.com/rerlache/wow-addon-SagaLog/actions)
-![WoW Interface](https://img.shields.io/badge/WoW_Interface-16001-blue?style=flat-square)
-[![License](https://img.shields.io/github/license/rerlache/wow-addon-SagaLog?style=flat-square)](LICENSE)
-
-<img src="./Assets/SagaLog.jpg" alt="SagaLog icon" width="128">
-
-> *Every deed leaves a rune. Every victory earns a place in the sagas.*
-
-A personal task ledger and checklist for **World of Warcraft: Forever**  
-**Interface:** `16001`
+<div align="center">
+  <img src="./Assets/SagaLog.jpg" alt="SagaLog icon" width="160">
+  <h1>SagaLog</h1>
+  <p><em>Every deed leaves a rune. Every victory earns a place in the sagas.</em></p>
+  <p>A personal task ledger and checklist for <strong>World of Warcraft: Forever</strong></p>
+  <p>
+    <a href="https://github.com/rerlache/wow-addon-SagaLog/releases"><img src="https://img.shields.io/github/v/release/rerlache/wow-addon-SagaLog?style=flat-square&amp;color=d4af37&amp;label=release" alt="Latest release"></a>
+    <a href="https://github.com/rerlache/wow-addon-SagaLog/releases"><img src="https://img.shields.io/github/downloads/rerlache/wow-addon-SagaLog/total?style=flat-square&amp;color=2ea44f&amp;label=downloads" alt="Total downloads"></a>
+    <a href="https://github.com/rerlache/wow-addon-SagaLog/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/rerlache/wow-addon-SagaLog/release.yml?branch=main&amp;style=flat-square&amp;label=build" alt="Release workflow status"></a>
+    <img src="https://img.shields.io/badge/interface-16001-blue?style=flat-square" alt="WoW interface 16001">
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-d4af37?style=flat-square" alt="MIT license"></a>
+  </p>
+</div>
 
 Inscribe your own custom goals or offer SagaLog a prepared scroll of tasks—it tracks your trials across levels, professions, reputations, quests, materials, dungeons, raids, and Legacy Challenges, striking completed deeds from the scroll as they occur. Any personal note without an auto-trigger can also be marked off by hand at any time.
 
