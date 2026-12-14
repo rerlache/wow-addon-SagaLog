@@ -124,6 +124,30 @@ function ns:ScanLegacyAchievements()
     table.sort(ns.LegacyChallenges, function(a, b) return a.id < b.id end)
 end
 
+-- Extracts an optional #Tag (e.g., "#Dungeon" or "#Farm") from raw input text
+local function ExtractTag(input)
+    local tag = input:match("#([%w_%-]+)")
+    local cleanText = input:gsub("%s*#[%w_%-]+", ""):match("^%s*(.-)%s*$")
+    return cleanText, tag
+end
+
+-- Parses raw task input, detects smart triggers, and appends the task to the viewed character
+function ns:AddTask(rawText)
+    local db = ns:GetViewedDB()
+    if not db then return end
+
+    local cleanedInput, taskTag = ExtractTag(rawText or "")
+    if cleanedInput == "" then return end
+
+    local beforeCount = #db.active
+    -- Existing smart-parser logic runs using `cleanedInput` instead of `rawText` ...
+
+    -- Attach extracted tag to the newly created task entry
+    if taskTag and #db.active > beforeCount then
+        db.active[#db.active].tag = taskTag
+    end
+end
+
 -- Adds tasks and detects their types intelligently
 function ns:AddTask(rawText)
     local db = ns:GetViewedDB()

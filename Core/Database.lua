@@ -91,22 +91,28 @@ function ns:ArchiveCompletedTasks(targetCharKey)
     end
 end
 
--- Converts a task back into its supported import text format.
+-- Serializes a task object back into a transferable import string (preserving #Tags)
 function ns:SerializeTask(task)
+    local baseStr
     if task.type == "quest" then
-        return string.format("quest:%d:%s", task.id, task.text)
+        baseStr = string.format("quest:%d:%s", task.id, task.text)
     elseif task.type == "item" then
-        return string.format("item:%d:%d:%s", task.id, task.count, task.text)
+        baseStr = string.format("item:%d:%d:%s", task.id, task.count, task.text)
     elseif task.type == "legacy" then
-        return string.format("ach:%d:%s", task.id, task.text)
+        baseStr = string.format("ach:%d:%s", task.id, task.text)
+    elseif task.type == "boss" and type(task.npcID) == "number" then
+        baseStr = string.format("boss:%d:%s", task.npcID, task.text)
     elseif task.type == "prof" then
-        return string.format("prof:%s:%d:%s", task.prof, task.rank, task.text)
+        baseStr = string.format("prof:%s:%d:%s", task.prof, task.rank, task.text)
     elseif task.type == "rep" and type(task.faction) == "number" then
         local standingNames = { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" }
-        return string.format("rep:%d:%s:%s", task.faction, standingNames[task.standing] or "Exalted", task.text)
-    elseif task.type == "boss" and task.npcID then
-        return string.format("boss:%d:%s", task.npcID, task.text)
+        baseStr = string.format("rep:%d:%s:%s", task.faction, standingNames[task.standing] or "Exalted", task.text)
     else
-        return task.text
+        baseStr = task.text
     end
+
+    if task.tag and task.tag ~= "" then
+        return baseStr .. " #" .. task.tag
+    end
+    return baseStr
 end

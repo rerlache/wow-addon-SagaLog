@@ -2,9 +2,11 @@ local _, ns = ...
 local L = ns.L
 
 local isCompact = false
+ns.ActiveTagFilter = nil -- nil = show all tasks regardless of tag
 
+-- Create main movable ledger window
 local frame = CreateFrame("Frame", "SagaLogMainFrame", UIParent, "BackdropTemplate")
-frame:SetSize(410, 460)
+frame:SetSize(440, 460)
 frame:SetPoint("CENTER")
 frame:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -21,18 +23,20 @@ frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
 local closeBtn = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
 closeBtn:SetPoint("TOPRIGHT", -4, -4)
 
+-- Compact dungeon mode toggle button [-] / [+]
 local compactBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 compactBtn:SetSize(22, 20)
 compactBtn:SetPoint("RIGHT", closeBtn, "LEFT", -2, 0)
 compactBtn:SetText("-")
 
+-- Top-left addon icon and browser buttons
 local appIcon = frame:CreateTexture(nil, "ARTWORK")
 appIcon:SetSize(20, 20)
 appIcon:SetPoint("TOPLEFT", 12, -10)
 appIcon:SetTexture("Interface\\AddOns\\SagaLog\\SagaLog")
 
 local legacyBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-legacyBtn:SetSize(54, 20)
+legacyBtn:SetSize(52, 20)
 legacyBtn:SetPoint("LEFT", appIcon, "RIGHT", 6, 0)
 legacyBtn:SetText(L["LEGACY_BTN"])
 legacyBtn:SetScript("OnClick", function()
@@ -40,7 +44,7 @@ legacyBtn:SetScript("OnClick", function()
 end)
 
 local historyBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-historyBtn:SetSize(56, 20)
+historyBtn:SetSize(54, 20)
 historyBtn:SetPoint("LEFT", legacyBtn, "RIGHT", 4, 0)
 historyBtn:SetText(L["HISTORY_BTN"])
 historyBtn:SetScript("OnClick", function()
@@ -48,15 +52,69 @@ historyBtn:SetScript("OnClick", function()
 end)
 
 local instancesBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-instancesBtn:SetSize(64, 20)
+instancesBtn:SetSize(62, 20)
 instancesBtn:SetPoint("LEFT", historyBtn, "RIGHT", 4, 0)
 instancesBtn:SetText(L["INSTANCES_BTN"])
 instancesBtn:SetScript("OnClick", function()
     if ns.ToggleInstanceFrame then ns:ToggleInstanceFrame() end
 end)
 
+-- Tag filter dropdown button
+local tagFilterBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+tagFilterBtn:SetSize(74, 20)
+tagFilterBtn:SetPoint("LEFT", instancesBtn, "RIGHT", 4, 0)
+tagFilterBtn:SetText(L["TAG_FILTER_ALL"] .. " v")
+
+local tagDropdown = CreateFrame("Frame", "SagaLogTagDropDown", UIParent, "UIDropDownMenuTemplate")
+UIDropDownMenu_Initialize(tagDropdown, function(self, level)
+    local db = ns:GetViewedDB()
+    if not db or not db.active then return end
+
+    local info = UIDropDownMenu_CreateInfo()
+    info.isTitle = true
+    info.notCheckable = true
+    info.text = L["TAG_FILTER_TITLE"]
+    UIDropDownMenu_AddButton(info, level)
+
+    -- Option to reset filter and show all tasks
+    local allInfo = UIDropDownMenu_CreateInfo()
+    allInfo.text = L["TAG_FILTER_ALL"]
+    allInfo.checked = (ns.ActiveTagFilter == nil)
+    allInfo.func = function()
+        ns.ActiveTagFilter = nil
+        ns:RefreshMainFrame()
+    end
+    UIDropDownMenu_AddButton(allInfo, level)
+
+    -- Collect all unique #Tags present in the active list
+    local seenTags, tagList = {}, {}
+    for _, task in ipairs(db.active) do
+        if task.tag and not seenTags[task.tag] then
+            seenTags[task.tag] = true
+            table.insert(tagList, task.tag)
+        end
+    end
+    table.sort(tagList)
+
+    for _, tag in ipairs(tagList) do
+        local tInfo = UIDropDownMenu_CreateInfo()
+        tInfo.text = "#" .. tag
+        tInfo.checked = (ns.ActiveTagFilter == tag)
+        tInfo.func = function()
+            ns.ActiveTagFilter = tag
+            ns:RefreshMainFrame()
+        end
+        UIDropDownMenu_AddButton(tInfo, level)
+    end
+end, "MENU")
+
+tagFilterBtn:SetScript("OnClick", function(self)
+    ToggleDropDownMenu(1, nil, tagDropdown, self, 0, 0)
+end)
+
+-- Character switcher dropdown button
 local switchCharBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-switchCharBtn:SetSize(100, 20)
+switchCharBtn:SetSize(84, 20)
 switchCharBtn:SetPoint("RIGHT", compactBtn, "LEFT", -4, 0)
 switchCharBtn:SetText(L["CHARACTER_BTN"])
 
@@ -82,6 +140,7 @@ UIDropDownMenu_Initialize(viewDropdown, function(self, level)
         cInfo.checked = (charKey == ns.ViewedCharKey)
         cInfo.func = function()
             ns.ViewedCharKey = charKey
+            ns.ActiveTagFilter = nil
             ns:RefreshMainFrame()
             if ns.RefreshHistoryFrame then ns:RefreshHistoryFrame() end
         end
@@ -93,11 +152,13 @@ switchCharBtn:SetScript("OnClick", function(self)
     ToggleDropDownMenu(1, nil, viewDropdown, self, 0, 0)
 end)
 
+-- Status bar displaying open task counter and current mode
 local statusBanner = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 statusBanner:SetPoint("TOP", 0, -34)
 
+-- Single-line task input field
 local singleInput = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
-singleInput:SetSize(285, 24)
+singleInput:SetSize(315, 24)
 singleInput:SetPoint("TOPLEFT", 18, -52)
 singleInput:SetAutoFocus(false)
 
@@ -106,49 +167,16 @@ addBtn:SetSize(80, 24)
 addBtn:SetPoint("LEFT", singleInput, "RIGHT", 6, 0)
 addBtn:SetText(L["ADD_BTN"])
 
-local toastCheck = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
-toastCheck:SetSize(24, 24)
-toastCheck:SetPoint("TOPLEFT", 16, -80)
-toastCheck:SetScript("OnShow", function(self)
-    self:SetChecked(not SagaLogDB.completionToastsMuted)
-end)
-toastCheck:SetScript("OnClick", function(self)
-    ns:SetCompletionToastsMuted(not self:GetChecked())
-    if ns.RefreshOptions then ns:RefreshOptions() end
-end)
-
-local toastLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-toastLabel:SetPoint("LEFT", toastCheck, "RIGHT", 2, 0)
-toastLabel:SetText(L["COMPLETION_TOAST"])
-
-local soundCheck = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
-soundCheck:SetSize(24, 24)
-soundCheck:SetPoint("TOPLEFT", 205, -80)
-soundCheck:SetScript("OnShow", function(self)
-    self:SetChecked(not SagaLogDB.completionSoundMuted)
-end)
-soundCheck:SetScript("OnClick", function(self)
-    SagaLogDB.completionSoundMuted = not self:GetChecked()
-    if ns.RefreshOptions then ns:RefreshOptions() end
-end)
-
-local soundLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-soundLabel:SetPoint("LEFT", soundCheck, "RIGHT", 2, 0)
-soundLabel:SetText(L["COMPLETION_SOUND"])
-
-function ns:RefreshNotificationControls()
-    toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
-    soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
-end
-
+-- Scrollable task list area
 local scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-scrollFrame:SetPoint("TOPLEFT", 16, -108)
+scrollFrame:SetPoint("TOPLEFT", 16, -84)
 scrollFrame:SetPoint("BOTTOMRIGHT", -36, 114)
 
 local scrollChild = CreateFrame("Frame")
-scrollChild:SetSize(350, 1)
+scrollChild:SetSize(380, 1)
 scrollFrame:SetScrollChild(scrollChild)
 
+-- Batch import / export section
 local importLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 importLabel:SetPoint("BOTTOMLEFT", 18, 93)
 importLabel:SetText(L["IMPORT_LABEL"])
@@ -176,19 +204,19 @@ end)
 helpBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 local importBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
-importBox:SetSize(370, 48)
+importBox:SetSize(400, 48)
 importBox:SetPoint("BOTTOM", 0, 42)
 importBox:SetMultiLine(true)
 importBox:SetAutoFocus(false)
 
--- Selects the prepared text so the player can copy it with Ctrl+C.
+-- Populates the export box and highlights text for quick Ctrl+C
 local function PutTextForCopy(text)
     importBox:SetText(text)
     importBox:SetFocus()
     importBox:HighlightText()
 end
 
--- Convert a clicked item link into an ID-based task in the single-task field.
+-- Intercepts Shift-Click on items while SagaLog is open
 hooksecurefunc("HandleModifiedItemClick", function(itemLink)
     if not frame:IsShown() or not itemLink then return end
     local itemID = tonumber(itemLink:match("item:(%d+)"))
@@ -203,6 +231,7 @@ hooksecurefunc("HandleModifiedItemClick", function(itemLink)
     end
 end)
 
+-- Cross-character task transfer dropdown menu
 local sendDropdown = CreateFrame("Frame", "SagaLogSendCharDropDown", UIParent, "UIDropDownMenuTemplate")
 local taskToTransfer = nil
 
@@ -250,21 +279,23 @@ UIDropDownMenu_Initialize(sendDropdown, function(self, level)
     UIDropDownMenu_AddButton(copyInfo, level)
 end, "MENU")
 
+-- Bottom action buttons
 local importBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-importBtn:SetSize(118, 22)
+importBtn:SetSize(128, 22)
 importBtn:SetPoint("BOTTOMLEFT", 16, 12)
 importBtn:SetText(L["IMPORT_BTN"])
 
 local exportAllBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-exportAllBtn:SetSize(118, 22)
+exportAllBtn:SetSize(128, 22)
 exportAllBtn:SetPoint("LEFT", importBtn, "RIGHT", 8, 0)
 exportAllBtn:SetText(L["EXPORT_ALL_BTN"])
 
 local archiveNowBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-archiveNowBtn:SetSize(118, 22)
+archiveNowBtn:SetSize(128, 22)
 archiveNowBtn:SetPoint("LEFT", exportAllBtn, "RIGHT", 8, 0)
 archiveNowBtn:SetText(L["ARCHIVE_BTN"])
 
+-- Toggles compact dungeon checklist mode
 compactBtn:SetScript("OnClick", function()
     isCompact = not isCompact
     if isCompact then
@@ -273,10 +304,6 @@ compactBtn:SetScript("OnClick", function()
         statusBanner:Hide()
         singleInput:Hide()
         addBtn:Hide()
-        toastCheck:Hide()
-        toastLabel:Hide()
-        soundCheck:Hide()
-        soundLabel:Hide()
         importLabel:Hide()
         helpBtn:Hide()
         importBox:Hide()
@@ -291,22 +318,18 @@ compactBtn:SetScript("OnClick", function()
         statusBanner:Show()
         singleInput:Show()
         addBtn:Show()
-        toastCheck:Show()
-        toastLabel:Show()
-        soundCheck:Show()
-        soundLabel:Show()
         importLabel:Show()
         helpBtn:Show()
         importBox:Show()
         importBtn:Show()
         exportAllBtn:Show()
         archiveNowBtn:Show()
-        scrollFrame:SetPoint("TOPLEFT", 16, -108)
+        scrollFrame:SetPoint("TOPLEFT", 16, -84)
         scrollFrame:SetPoint("BOTTOMRIGHT", -36, 114)
     end
 end)
 
--- Builds a current/target count for task types with measurable progress.
+-- Computes live "(current/target)" progress suffix for trackable tasks
 local function GetTaskProgressSuffix(task, db, isOwnChar)
     if task.done then return "" end
 
@@ -330,74 +353,91 @@ local function GetTaskProgressSuffix(task, db, isOwnChar)
     return ""
 end
 
+-- Rebuilds the visible task list, applies #Tag filters, and updates counters
 local rowFrames = {}
--- Refreshes the active list and progress indicators for the viewed character.
 function ns:RefreshMainFrame()
     local db = ns:GetViewedDB()
     if not db or not db.active then return end
-    ns:RefreshNotificationControls()
     local isOwnChar = (ns.ViewedCharKey == ns.PlayerCharKey)
+
+    -- Count open tasks across the active scroll
+    local openCount = 0
+    for _, t in ipairs(db.active) do
+        if not t.done then openCount = openCount + 1 end
+    end
+
+    local countColor = (openCount == 0) and "|cff00ff00" or "|cffffd100"
+    local headerPrefix = string.format("SagaLog (%s%d|r/%d)", countColor, openCount, #db.active)
 
     local viewedShortName = (ns.ViewedCharKey or ""):match("^([^-]+)") or "Char"
     switchCharBtn:SetText(viewedShortName .. " v")
+    tagFilterBtn:SetText((ns.ActiveTagFilter and ("#" .. ns.ActiveTagFilter) or L["TAG_FILTER_ALL"]) .. " v")
 
     if not isOwnChar then
-        statusBanner:SetText(string.format(L["STATUS_VIEWING_ALT"], ns.ViewedCharKey))
+        statusBanner:SetText(headerPrefix .. " - " .. string.format(L["STATUS_VIEWING_ALT"], ns.ViewedCharKey))
     else
-        statusBanner:SetText(L["STATUS_DEFAULT"])
+        statusBanner:SetText(headerPrefix .. " | " .. L["STATUS_DEFAULT"])
     end
 
     for _, row in ipairs(rowFrames) do row:Hide() end
 
+    local visibleIndex = 0
     for i, task in ipairs(db.active) do
-        local row = rowFrames[i]
-        if not row then
-            row = CreateFrame("Frame", nil, scrollChild)
-            row:SetSize(350, 20)
-            row:SetPoint("TOPLEFT", 0, -(i - 1) * 20)
+        -- Apply active #Tag filter if selected
+        if not ns.ActiveTagFilter or task.tag == ns.ActiveTagFilter then
+            visibleIndex = visibleIndex + 1
+            local row = rowFrames[visibleIndex]
+            if not row then
+                row = CreateFrame("Frame", nil, scrollChild)
+                row:SetSize(380, 20)
 
-            row.sendBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-            row.sendBtn:SetSize(22, 18)
-            row.sendBtn:SetPoint("RIGHT", 0, 0)
-            row.sendBtn:SetText(">")
+                row.sendBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+                row.sendBtn:SetSize(22, 18)
+                row.sendBtn:SetPoint("RIGHT", 0, 0)
+                row.sendBtn:SetText(">")
 
-            row.btn = CreateFrame("Button", nil, row)
-            row.btn:SetPoint("TOPLEFT", 0, 0)
-            row.btn:SetPoint("BOTTOMRIGHT", row.sendBtn, "LEFT", -4, 0)
-            row.btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+                row.btn = CreateFrame("Button", nil, row)
+                row.btn:SetPoint("TOPLEFT", 0, 0)
+                row.btn:SetPoint("BOTTOMRIGHT", row.sendBtn, "LEFT", -4, 0)
+                row.btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
-            row.label = row.btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            row.label:SetPoint("LEFT")
-            row.label:SetPoint("RIGHT")
-            row.label:SetJustifyH("LEFT")
+                row.label = row.btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                row.label:SetPoint("LEFT")
+                row.label:SetPoint("RIGHT")
+                row.label:SetJustifyH("LEFT")
 
-            rowFrames[i] = row
-        end
-
-        row.sendBtn:SetScript("OnClick", function(self)
-            taskToTransfer = task
-            ToggleDropDownMenu(1, nil, sendDropdown, self, 0, 0)
-        end)
-
-        row.btn:SetScript("OnClick", function(_, button)
-            if button == "LeftButton" then
-                task.done = not task.done
-            elseif button == "RightButton" then
-                table.remove(db.active, i)
+                rowFrames[visibleIndex] = row
             end
-            ns:RefreshMainFrame()
-        end)
 
-        local prefix = task.done and "|cff00ff00[X]|r " or "|cffff5555[ ]|r "
-        local color = task.done and "|cff888888" or "|cffffffff"
-        local progressSuffix = GetTaskProgressSuffix(task, db, isOwnChar)
-        row.label:SetText(prefix .. color .. task.text .. "|r" .. progressSuffix)
-        row:Show()
+            row:SetPoint("TOPLEFT", 0, -(visibleIndex - 1) * 20)
+
+            row.sendBtn:SetScript("OnClick", function(self)
+                taskToTransfer = task
+                ToggleDropDownMenu(1, nil, sendDropdown, self, 0, 0)
+            end)
+
+            row.btn:SetScript("OnClick", function(_, button)
+                if button == "LeftButton" then
+                    task.done = not task.done
+                elseif button == "RightButton" then
+                    table.remove(db.active, i)
+                end
+                ns:RefreshMainFrame()
+            end)
+
+            local prefix = task.done and "|cff00ff00[X]|r " or "|cffff5555[ ]|r "
+            local color = task.done and "|cff888888" or "|cffffffff"
+            local tagBadge = task.tag and string.format(" |cff00ccff[#%s]|r", task.tag) or ""
+            local progressSuffix = GetTaskProgressSuffix(task, db, isOwnChar)
+            row.label:SetText(prefix .. color .. task.text .. "|r" .. tagBadge .. progressSuffix)
+            row:Show()
+        end
     end
 
-    scrollChild:SetHeight(math.max(1, #db.active * 20))
+    scrollChild:SetHeight(math.max(1, visibleIndex * 20))
 end
 
+-- Submits single-line input task
 local function SubmitSingle()
     ns:AddTask(singleInput:GetText())
     singleInput:SetText("")
@@ -410,6 +450,7 @@ end
 addBtn:SetScript("OnClick", SubmitSingle)
 singleInput:SetScript("OnEnterPressed", SubmitSingle)
 
+-- Imports multiple tasks separated by newlines or semicolons
 importBtn:SetScript("OnClick", function()
     for line in importBox:GetText():gmatch("[^\r\n;]+") do
         ns:AddTask(line)
@@ -421,6 +462,7 @@ importBtn:SetScript("OnClick", function()
     ns:RefreshMainFrame()
 end)
 
+-- Exports all active tasks into the bottom box for copying
 exportAllBtn:SetScript("OnClick", function()
     local db = ns:GetViewedDB()
     if not db then return end
@@ -431,6 +473,7 @@ exportAllBtn:SetScript("OnClick", function()
     PutTextForCopy(table.concat(lines, "\n"))
 end)
 
+-- Archives completed tasks into history immediately
 archiveNowBtn:SetScript("OnClick", function()
     ns:ArchiveCompletedTasks(ns.ViewedCharKey)
     ns:RefreshMainFrame()
@@ -441,7 +484,7 @@ function ns:ToggleMainFrame()
     if frame:IsShown() then frame:Hide() else frame:Show() end
 end
 
--- Prints the localized command and task-import guide to chat.
+-- Prints formatted command and syntax help in chat
 function ns:PrintChatHelp()
     print(L["CHAT_HELP_HEADER"])
     print(L["CHAT_HELP_CMD_1"])

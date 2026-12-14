@@ -16,6 +16,8 @@ L["COMPLETION_SOUND"]   = "Abschlusston"
 L["OPTIONS_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Addon-Optionen nicht verfügbar; ändere Benachrichtigungen im Hauptfenster."
 
 -- Main Window
+L["TAG_FILTER_ALL"]     = "Alle Tags"
+L["TAG_FILTER_TITLE"]   = "Nach Tag filtern"
 L["STATUS_DEFAULT"]     = "|cff888888SagaLog | L-Klick: Markieren | R-Klick: Verbannen | [>]: Senden|r"
 L["STATUS_VIEWING_ALT"] = "|cffffaa00SagaLog - Sippen-Chronik: %s|r"
 L["IMPORT_LABEL"]       = "Runen-Import / Export (Strg+C Kopieren, Strg+V Einfügen):"

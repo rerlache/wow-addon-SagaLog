@@ -47,7 +47,13 @@ SagaLog understands your goals and updates them as the world responds:
 - Scans Legacy Achievements in the current client.
 - Completes relevant tasks in real time, or lets you toggle any entry manually with a Left-Click.
 - Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
-- Use **Completion toast** and **Completion sound** in the main window or the SagaLog panel under in-game Options > AddOns to control them independently. Both settings are shared across characters and saved between sessions.
+- Use **Completion toast** and **Completion sound** in the SagaLog panel under in-game Options > AddOns to control them independently. Both settings are shared across characters and saved between sessions.
+
+### Marks on the Scroll
+
+The **All tags** dropdown filters the viewed character's active list by an existing task tag. Choose **All tags** to show the full list again; switching characters resets the filter.
+
+**Current limitation:** Entering a `#tag` in a new task does not yet assign it to the filter.
 
 ### The Clan of Alts
 
@@ -188,11 +194,12 @@ SagaLog/
 │   └── Events.lua            # Progress and login event handlers
 └── UI/
     ├── MinimapButton.lua     # Draggable minimap raven
-    ├── MainFrame.lua         # Main ledger, compact mode, and character switcher
+    ├── MainFrame.lua         # Main ledger, tag filter, compact mode, and character switcher
     ├── HistoryFrame.lua      # Archived deeds and milestone reuse
     ├── LegacyListFrame.lua   # Legacy Challenge catalog
     ├── InstanceListFrame.lua # Dungeon and raid codex
-    └── ToastFrame.lua        # Auto-fading completion banner and sound alert
+    ├── ToastFrame.lua        # Auto-fading completion banner and sound alert
+    └── Options.lua           # In-game notification settings
 ```
 
 ## Language of the Skalds

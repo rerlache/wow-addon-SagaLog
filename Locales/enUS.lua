@@ -16,6 +16,8 @@ L["COMPLETION_SOUND"]   = "Completion sound"
 L["OPTIONS_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Addon options are unavailable; use the main window to change notifications."
 
 -- Main Frame
+L["TAG_FILTER_ALL"]     = "All tags"
+L["TAG_FILTER_TITLE"]   = "Filter by tag"
 L["STATUS_DEFAULT"]     = "|cff888888SagaLog | L-Click: Mark | R-Click: Banish | [>]: Send|r"
 L["STATUS_VIEWING_ALT"] = "|cffffaa00SagaLog - Clan Chronicle: %s|r"
 L["IMPORT_LABEL"]       = "Rune Import / Export (Ctrl+C to copy, Ctrl+V to paste):"
