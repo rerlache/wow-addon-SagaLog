@@ -12,6 +12,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 - Resize, pin, and persist the HUD's position and dimensions; restore the last visible main-window/HUD mode on login. Minimap left-, right-, and middle-click now open the HUD, main frame, and settings respectively.
 
 ### Fixed
+- Preserve the main window's own position when minimizing to the HUD and restore it independently of the HUD's position, including after reload.
 - **The Skald's Signposts:** Draw the HUD pin without unsupported font symbols and give all main-window tabs Nordic-flavoured English and German names.
 - Store characters by GUID instead of first name and realm, so same-name Forever characters keep separate task lists. Show character names and classes in character selectors and preserve ambiguous older lists as selectable previous data.
 - Reduce the main window's bottom padding and increase the space available for tasks above the import controls.

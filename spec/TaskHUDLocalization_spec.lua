@@ -4,7 +4,7 @@ local locale = "enUS"
 function GetLocale() return locale end
 
 assert(loadfile("Locales/enUS.lua"))("SagaLog", ns)
-local tabKeys = { "TAB_SAGA", "TAB_ANNALS", "TAB_TRIALS", "TAB_LEGACY", "TAB_SETTINGS" }
+local tabKeys = { "TAB_SAGA", "TAB_ANNALS", "TAB_TRIALS", "TAB_LEGACY", "TAB_SETTINGS", "MINIMIZE_TIP", "EXPAND_TIP" }
 local english = {}
 for _, key in ipairs(tabKeys) do
     assert(ns.L[key] ~= key, "Missing English translation: " .. key)
@@ -20,24 +20,34 @@ assert(ns.L.TAB_ANNALS == "Annalen der Taten")
 
 local objects = {}
 local methods = {}
-local objectMT = { __index = function(_, key)
-    return methods[key] or function() end
-end }
+local objectMT = {
+    __index = function(_, key)
+        return methods[key] or function() end
+    end
+}
 function methods:SetScript(event, callback) self.scripts[event] = callback end
+
 function methods:CreateTexture()
     local texture = setmetatable({ scripts = {}, textures = {} }, objectMT)
     table.insert(self.textures, texture)
     return texture
 end
+
 function methods:CreateFontString() return setmetatable({ scripts = {}, textures = {} }, objectMT) end
+
 function methods:SetColorTexture(...) self.color = { ... } end
+
 function methods:GetCenter() return 100, 200 end
+
 function methods:StartMoving() self.moved = true end
+
 function CreateFrame(kind, name, parent, template)
-    local object = setmetatable({ kind = kind, name = name, parent = parent, template = template, scripts = {}, textures = {} }, objectMT)
+    local object = setmetatable(
+    { kind = kind, name = name, parent = parent, template = template, scripts = {}, textures = {} }, objectMT)
     table.insert(objects, object)
     return object
 end
+
 UIParent = {}
 SagaLogDB = { hud = {} }
 

@@ -40,7 +40,26 @@ frame:SetMovable(true)
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
 frame:SetScript("OnDragStart", frame.StartMoving)
-frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+
+local function SaveMainFramePosition()
+    local x, y = frame:GetCenter()
+    if x and y and SagaLogDB then
+        SagaLogDB.mainFramePosition = { x = x, y = y }
+    end
+end
+
+local function RestoreMainFramePosition()
+    local position = SagaLogDB.mainFramePosition
+    if type(position) == "table" and type(position.x) == "number" and type(position.y) == "number" then
+        frame:ClearAllPoints()
+        frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", position.x, position.y)
+    end
+end
+
+frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    SaveMainFramePosition()
+end)
 
 local taskHud = ns.TaskHUD
 
@@ -506,10 +525,6 @@ ApplyModeLayout = function()
     SetCompactFrameStyle(false)
     if isCompact then
         activeTab = "saga"
-    else
-        local centerX, centerY = taskHud:GetCenter()
-        frame:ClearAllPoints()
-        frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", centerX, centerY)
     end
     RefreshTabSelection()
 end
@@ -525,6 +540,7 @@ function ns:ShowMainFrame()
 end
 
 function ns:ShowTaskHUD()
+    if frame:IsShown() then SaveMainFramePosition() end
     switchingWindows = true
     SagaLogDB.windowMode = "hud"
     SagaLogDB.windowVisible = true
@@ -552,6 +568,7 @@ function ns:HideMainWindows()
 end
 
 function ns:RestoreMainWindowState()
+    RestoreMainFramePosition()
     if SagaLogDB.windowVisible == false then
         ns:HideMainWindows()
     else
