@@ -562,10 +562,6 @@ ApplyModeLayout = function()
     SetCompactFrameStyle(false)
     if isCompact then
         activeTab = "saga"
-        local centerX, centerY = frame:GetCenter()
-        taskHud:ClearAllPoints()
-        taskHud:SetPoint("CENTER", UIParent, "BOTTOMLEFT", centerX, centerY)
-
         deedLabel:SetParent(taskHud)
         deedLabel:ClearAllPoints()
         deedLabel:SetPoint("BOTTOMLEFT", taskHud, "BOTTOMLEFT", 12, 16)
@@ -612,7 +608,17 @@ ApplyModeLayout = function()
 end
 
 compactBtn:SetScript("OnClick", function()
+    local centerX, centerY = frame:GetCenter()
     isCompact = true
+    taskHud:ClearAllPoints()
+    if centerX and centerY then
+        taskHud:SetPoint("CENTER", UIParent, "BOTTOMLEFT", centerX, centerY)
+    else
+        taskHud:SetPoint("CENTER")
+    end
+    -- Switch windows directly on click, before the content layout is changed.
+    taskHud:Show()
+    frame:Hide()
     ApplyModeLayout()
 end)
 
