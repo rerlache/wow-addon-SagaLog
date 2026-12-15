@@ -17,7 +17,7 @@ local scroll = CreateFrame("ScrollFrame", nil, categoryPanel, "UIPanelScrollFram
 scroll:SetPoint("TOPLEFT")
 scroll:SetPoint("BOTTOMRIGHT", -28, 0)
 local panel = CreateFrame("Frame", nil, scroll)
-panel:SetSize(300, 980)
+panel:SetSize(300, 600)
 scroll:SetScrollChild(panel)
 scroll:SetScript("OnSizeChanged", function(_, width) panel:SetWidth(math.max(1, width)) end)
 
@@ -113,8 +113,10 @@ local function CreateSecondsOption(anchor, labelText, key, defaultValue, minimum
     return input
 end
 
-local intervalInput = CreateSecondsOption(buffCheck, L["BUFF_INTERVAL"], "buffCheckInterval", 5, 1, L["BUFF_INVALID_INTERVAL"], true)
-local thresholdInput = CreateSecondsOption(intervalInput, L["BUFF_THRESHOLD"], "buffRemindSeconds", 0, 0, L["BUFF_INVALID_THRESHOLD"], false)
+local intervalInput = CreateSecondsOption(buffCheck, L["BUFF_INTERVAL"], "buffCheckInterval", 5, 1,
+    L["BUFF_INVALID_INTERVAL"], true)
+local thresholdInput = CreateSecondsOption(intervalInput, L["BUFF_THRESHOLD"], "buffRemindSeconds", 0, 0,
+    L["BUFF_INVALID_THRESHOLD"], false)
 
 local foodLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 foodLabel:SetPoint("TOPLEFT", thresholdInput, "BOTTOMLEFT", -4, -16)
@@ -344,6 +346,14 @@ CreateWarlockSelector("group", "WARLOCK_PET_GROUP", -70)
 CreateWarlockSelector("dungeon", "WARLOCK_PET_DUNGEON", -128)
 CreateWarlockSelector("raid", "WARLOCK_PET_RAID", -186)
 
+local function UpdatePanelHeight(isWarlock)
+    local lastControl = isWarlock and warlockSelectors[#warlockSelectors].dropdown or consumableDropdown
+    local panelTop, contentBottom = panel:GetTop(), lastControl:GetBottom()
+    if panelTop and contentBottom then
+        panel:SetHeight(math.max(1, panelTop - contentBottom + 24))
+    end
+end
+
 function ns:RefreshOptions()
     debugCheck:SetChecked(SagaLogDB.debugLogging == true)
     toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
@@ -357,8 +367,8 @@ function ns:RefreshOptions()
     RefreshConsumableSelection()
     local _, class = UnitClass("player")
     warlockPanel:SetShown(class == "WARLOCK")
-    panel:SetHeight(class == "WARLOCK" and 1280 or 980)
     if class == "WARLOCK" then RefreshWarlockSelections() end
+    C_Timer.After(0, function() UpdatePanelHeight(class == "WARLOCK") end)
 end
 
 categoryPanel:SetScript("OnShow", function()
