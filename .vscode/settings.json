@@ -27,7 +27,8 @@
         "UIDropDownMenu_SetWidth",
         "UIDropDownMenu_SetText",
         "UISpecialFrames",
-        "UIFrameFadeRemoveFrame"
+        "UIFrameFadeRemoveFrame",
+        "Settings"
     ],
     "Lua.type.weakUnionCheck": true
 }

@@ -9,6 +9,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 ## Unreleased
 
 ### Added
+- Register SagaLog's settings under Blizzard's Options → AddOns menu while retaining the settings tab in the main window.
 - Resize, pin, and persist the HUD's position and dimensions; restore the last visible main-window/HUD mode on login. Minimap left-, right-, and middle-click now open the HUD, main frame, and settings respectively.
 
 ### Fixed
