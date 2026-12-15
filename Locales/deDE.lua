@@ -72,6 +72,11 @@ L["BUFF_WEAPON_COMBAT"] = "|cffffaa00[SagaLog]|r Verlasse den Kampf, bevor du ei
 L["BUFF_WEAPON_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r Keine verfügbare Quelle für diese Waffen-Erinnerung. Prüfe Taschen und Waffen-Buff-Einstellungen."
 
 -- Main Window
+L["TAB_SAGA"]           = "Die Saga"
+L["TAB_ANNALS"]         = "Annalen der Taten"
+L["TAB_TRIALS"]         = "Prüfungen des Nordens"
+L["TAB_LEGACY"]         = "Vermächtnis der Helden"
+L["TAB_SETTINGS"]       = "Einstellungen des Skalden"
 L["TAG_FILTER_ALL"]     = "Alle Tags"
 L["TAG_FILTER_TITLE"]   = "Nach Tag filtern"
 L["TASK_DRAG_TIP"]      = "Ziehen, um diese Tat auf deiner Schriftrolle zu verschieben"

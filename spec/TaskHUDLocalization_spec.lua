@@ -1,0 +1,58 @@
+-- Run with: npx --yes --package fengari-node-cli fengari spec/TaskHUDLocalization_spec.lua
+local ns = {}
+local locale = "enUS"
+function GetLocale() return locale end
+
+assert(loadfile("Locales/enUS.lua"))("SagaLog", ns)
+local tabKeys = { "TAB_SAGA", "TAB_ANNALS", "TAB_TRIALS", "TAB_LEGACY", "TAB_SETTINGS" }
+local english = {}
+for _, key in ipairs(tabKeys) do
+    assert(ns.L[key] ~= key, "Missing English translation: " .. key)
+    english[key] = ns.L[key]
+end
+locale = "deDE"
+assert(loadfile("Locales/deDE.lua"))("SagaLog", ns)
+for _, key in ipairs(tabKeys) do
+    assert(rawget(ns.L, key) and ns.L[key] ~= english[key], "Missing German translation: " .. key)
+end
+assert(ns.L.TAB_SAGA == "Die Saga")
+assert(ns.L.TAB_ANNALS == "Annalen der Taten")
+
+local objects = {}
+local methods = {}
+local objectMT = { __index = function(_, key)
+    return methods[key] or function() end
+end }
+function methods:SetScript(event, callback) self.scripts[event] = callback end
+function methods:CreateTexture()
+    local texture = setmetatable({ scripts = {}, textures = {} }, objectMT)
+    table.insert(self.textures, texture)
+    return texture
+end
+function methods:CreateFontString() return setmetatable({ scripts = {}, textures = {} }, objectMT) end
+function methods:SetColorTexture(...) self.color = { ... } end
+function methods:GetCenter() return 100, 200 end
+function methods:StartMoving() self.moved = true end
+function CreateFrame(kind, name, parent, template)
+    local object = setmetatable({ kind = kind, name = name, parent = parent, template = template, scripts = {}, textures = {} }, objectMT)
+    table.insert(objects, object)
+    return object
+end
+UIParent = {}
+SagaLogDB = { hud = {} }
+
+assert(loadfile("UI/TaskHUD.lua"))("SagaLog", ns)
+local pin = objects[4]
+assert(pin and #pin.textures == 3, "Pin must have three visible texture parts")
+assert(pin.textures[1].color[1] == 0.65, "Unpinned pin should be gray")
+pin.scripts.OnClick()
+assert(SagaLogDB.hud.pinned, "Click should pin the HUD")
+assert(pin.textures[1].color[1] == 1 and pin.textures[1].color[2] == 0.82, "Pinned pin should be gold")
+local hudFrame = objects[1]
+hudFrame.scripts.OnDragStart(hudFrame)
+assert(not rawget(hudFrame, "moved"), "Pinned HUD must not move")
+pin.scripts.OnClick()
+assert(not SagaLogDB.hud.pinned, "Second click should unpin the HUD")
+hudFrame.scripts.OnDragStart(hudFrame)
+assert(hudFrame.moved, "Unpinned HUD should be movable")
+print("Task HUD pin and localization checks passed")

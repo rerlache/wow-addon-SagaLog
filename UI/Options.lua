@@ -375,4 +375,4 @@ categoryPanel:SetScript("OnShow", function()
     ns:RefreshOptions()
 end)
 
-ns:RegisterMainTab("settings", "Settings", categoryPanel)
+ns:RegisterMainTab("settings", L["TAB_SETTINGS"], categoryPanel)

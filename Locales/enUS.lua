@@ -72,6 +72,11 @@ L["BUFF_WEAPON_COMBAT"] = "|cffffaa00[SagaLog]|r Leave combat before applying a 
 L["BUFF_WEAPON_UNAVAILABLE"] = "|cffffaa00[SagaLog]|r No available source for this weapon reminder. Check your bags and weapon-buff settings."
 
 -- Main Window
+L["TAB_SAGA"]           = "The Saga"
+L["TAB_ANNALS"]         = "Annals of Deeds"
+L["TAB_TRIALS"]         = "Trials of the North"
+L["TAB_LEGACY"]         = "Legacy of Heroes"
+L["TAB_SETTINGS"]       = "The Skald's Settings"
 L["TAG_FILTER_ALL"]     = "All tags"
 L["TAG_FILTER_TITLE"]   = "Filter by tag"
 L["TASK_DRAG_TIP"]      = "Drag to move this deed on your scroll"
