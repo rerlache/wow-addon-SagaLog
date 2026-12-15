@@ -3,6 +3,10 @@ local L = ns.L
 
 local isCompact = false
 local switchingWindows = false
+local historyAutoSizing = false
+local historyAutoSized = false
+local historyManualSize = false
+local restoringMainFrameSize = false
 local activeTab = "saga"
 ns.ActiveTagFilter = nil -- nil = show all tasks regardless of tag
 
@@ -35,6 +39,8 @@ end
 local frame = CreateFrame("Frame", "SagaLogMainFrame", UIParent, "PortraitFrameTemplate")
 frame:SetSize(360, 390)
 frame:SetPoint("CENTER")
+frame:SetResizable(true)
+frame:SetResizeBounds(360, 300, 800, 800)
 ns:StyleWindow(frame, "SagaLog")
 frame:SetMovable(true)
 frame:EnableMouse(true)
@@ -48,11 +54,27 @@ local function SaveMainFramePosition()
     end
 end
 
+local function SaveMainFrameSize()
+    if SagaLogDB then
+        SagaLogDB.mainFrameSize = { width = frame:GetWidth(), height = frame:GetHeight() }
+    end
+end
+
+local function SetMainFrameSize(width, height)
+    restoringMainFrameSize = true
+    frame:SetSize(width, height)
+    restoringMainFrameSize = false
+end
+
 local function RestoreMainFramePosition()
     local position = SagaLogDB.mainFramePosition
     if type(position) == "table" and type(position.x) == "number" and type(position.y) == "number" then
         frame:ClearAllPoints()
         frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", position.x, position.y)
+    end
+    local size = SagaLogDB.mainFrameSize
+    if type(size) == "table" and type(size.width) == "number" and type(size.height) == "number" then
+        SetMainFrameSize(size.width, size.height)
     end
 end
 
@@ -130,6 +152,17 @@ local function RefreshTabSelection()
         frame:Hide()
         if ns.RefreshMainFrame then ns:RefreshMainFrame() end
         return
+    end
+
+    if activeTab ~= "annals" then
+        if historyAutoSized then
+            local size = SagaLogDB.mainFrameSize
+            if type(size) == "table" and type(size.width) == "number" and type(size.height) == "number" then
+                SetMainFrameSize(size.width, size.height)
+            end
+            historyAutoSized = false
+        end
+        historyManualSize = false
     end
 
     taskHud:Hide()
@@ -229,6 +262,16 @@ function ns:OpenMainTab(id)
     SagaLogDB.windowMode = "main"
     SagaLogDB.windowVisible = true
     if ApplyModeLayout then ApplyModeLayout() else RefreshTabSelection() end
+end
+
+function ns:FitMainFrameForHistory(visibleTaskCount)
+    if activeTab ~= "annals" or historyManualSize then return end
+    local height = math.min(800, math.max(300, 128 + visibleTaskCount * 20))
+    if math.abs(frame:GetHeight() - height) < 1 then return end
+    historyAutoSizing = true
+    historyAutoSized = true
+    frame:SetHeight(height)
+    historyAutoSizing = false
 end
 
 sagaPanel = CreateFrame("Frame", nil, frame)
@@ -520,6 +563,27 @@ archiveNowBtn:SetSize(96, 22)
 archiveNowBtn:SetPoint("LEFT", exportAllBtn, "RIGHT", 4, 0)
 archiveNowBtn:SetText(L["ARCHIVE_BTN"])
 
+local resizeGrip = CreateFrame("Button", nil, frame)
+resizeGrip:SetSize(16, 16)
+resizeGrip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 4)
+resizeGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+resizeGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+resizeGrip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+    GameTooltip:SetText(L["MAINFRAME_RESIZE"] or L["HUD_RESIZE"] or "Resize window")
+    GameTooltip:Show()
+end)
+resizeGrip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+resizeGrip:SetScript("OnMouseDown", function()
+    historyManualSize = activeTab == "annals"
+    frame:StartSizing("BOTTOMRIGHT")
+end)
+resizeGrip:SetScript("OnMouseUp", function()
+    frame:StopMovingOrSizing()
+    SaveMainFramePosition()
+    SaveMainFrameSize()
+end)
+
 -- Switches the existing task controls between the main window and transparent HUD.
 ApplyModeLayout = function()
     SetCompactFrameStyle(false)
@@ -617,6 +681,18 @@ end
 
 -- Rebuilds the visible task list, applies #Tag filters, and updates counters
 local rowFrames = {}
+frame:SetScript("OnSizeChanged", function(_, width)
+    statusBanner:SetWidth(math.max(200, width - 44))
+    importBox:SetWidth(math.max(200, width - 40))
+    local rowWidth = math.max(286, width - 74)
+    scrollChild:SetWidth(rowWidth)
+    for _, row in ipairs(rowFrames) do row:SetWidth(rowWidth) end
+    if not historyAutoSizing and not restoringMainFrameSize and not InCombatLockdown() then
+        historyAutoSized = false
+        SaveMainFrameSize()
+    end
+end)
+
 local dragState
 local pendingMainRefresh = false
 local pendingSecureRefresh = false

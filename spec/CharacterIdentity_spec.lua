@@ -85,6 +85,8 @@ function methods:Hide() self.shown = false end
 function methods:IsShown() return self.shown end
 function methods:GetName() return self.name end
 function methods:GetCenter() return 400, 300 end
+function methods:GetWidth() return rawget(self, "width") or 360 end
+function methods:GetHeight() return rawget(self, "height") or 390 end
 function methods:CreateTexture() return widget("Texture", nil, self) end
 function methods:CreateFontString() return widget("FontString", nil, self) end
 function methods:SetScrollChild(child) self.scrollChild = child end
@@ -93,6 +95,7 @@ for _, method in ipairs({ "SetMovable", "EnableMouse", "RegisterForDrag", "SetTe
     "SetBackdrop", "SetBackdropColor", "SetBackdropBorderColor", "SetTexture", "SetHighlightTexture",
     "SetVertexColor", "SetJustifyH", "SetWordWrap", "SetAutoFocus", "SetMultiLine", "SetVerticalScroll",
     "SetAlpha", "RegisterForClicks", "RegisterEvent", "RegisterUnitEvent", "SetNormalFontObject",
+    "SetNormalTexture", "SetResizable", "SetResizeBounds",
     "StopMovingOrSizing", "StartMoving" }) do
     methods[method] = function() end
 end
@@ -162,6 +165,20 @@ equal(#menuEntries, 4, "History dropdown retains both GUIDs and legacy data")
 local characterCount = 0
 for _ in pairs(SagaLogDB.chars) do characterCount = characterCount + 1 end
 equal(characterCount, 3, "Relogging never duplicates or deletes a saved character record")
+
+SagaLogDB.mainFrameSize = { width = 360, height = 390 }
+local savedWarlockHistory = warlockDB.history
+warlockDB.history = {}
+for i = 1, 20 do
+    table.insert(warlockDB.history, { type = "text", text = "History " .. i })
+end
+ns.HistoryCharKey = warlockKey
+ns:OpenMainTab("annals")
+equal(SagaLogMainFrame.height, 528, "Annals resizes MainFrame to its visible history rows")
+equal(SagaLogDB.mainFrameSize.height, 390, "Annals auto-fit does not replace the saved user height")
+ns:OpenMainTab("saga")
+equal(SagaLogMainFrame.height, 390, "Leaving Annals restores the saved user height")
+warlockDB.history = savedWarlockHistory
 
 -- A GUID that only becomes available on entering world must still archive once at login.
 function ns:BuildReputationStandings() end

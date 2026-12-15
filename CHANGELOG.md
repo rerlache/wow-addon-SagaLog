@@ -10,6 +10,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ### Added
 - Register SagaLog's settings under Blizzard's Options → AddOns menu while retaining the settings tab in the main window.
+- Add persisted resizing to the MainFrame, reorderable HUD task rows, and Annals height that fits its visible entries.
 - Resize, pin, and persist the HUD's position and dimensions; restore the last visible main-window/HUD mode on login. Minimap left-, right-, and middle-click now open the HUD, main frame, and settings respectively.
 
 ### Fixed

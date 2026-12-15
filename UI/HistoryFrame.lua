@@ -64,12 +64,22 @@ local scrollChild = CreateFrame("Frame", nil, scrollFrame)
 scrollChild:SetSize(286, 1)
 scrollFrame:SetScrollChild(scrollChild)
 
+local rowFrames = {}
+local function GetHistoryRowWidth()
+    return math.max(286, frame:GetWidth() - 36)
+end
+
+frame:SetScript("OnSizeChanged", function(_, width)
+    local rowWidth = math.max(286, width - 36)
+    scrollChild:SetWidth(rowWidth)
+    for _, row in ipairs(rowFrames) do row:SetWidth(rowWidth) end
+end)
+
 local clearHistoryBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 clearHistoryBtn:SetSize(150, 22)
 clearHistoryBtn:SetPoint("BOTTOM", frame, "BOTTOM", 0, 28)
 clearHistoryBtn:SetText(L["CLEAR_HIST_BTN"])
 
-local rowFrames = {}
 -- Refreshes the selected character's completed-task history.
 function ns:RefreshHistoryFrame()
     if not SagaLogDB.chars then return end
@@ -80,6 +90,10 @@ function ns:RefreshHistoryFrame()
     if not histDB or not histDB.history then return end
 
     histCharBtn:SetText(ns:GetCharacterLabel(histKey) .. " v")
+
+    local rowWidth = GetHistoryRowWidth()
+    scrollChild:SetWidth(rowWidth)
+    for _, row in ipairs(rowFrames) do row:SetWidth(rowWidth) end
 
     for _, row in ipairs(rowFrames) do row:Hide() end
 
@@ -94,7 +108,7 @@ function ns:RefreshHistoryFrame()
         local row = rowFrames[visibleIndex]
         if not row then
             row = CreateFrame("Frame", nil, scrollChild)
-            row:SetSize(286, 20)
+            row:SetSize(rowWidth, 20)
             row:SetPoint("TOPLEFT", 0, -(visibleIndex - 1) * 20)
 
             row.copyBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
@@ -152,6 +166,7 @@ function ns:RefreshHistoryFrame()
     end
 
     scrollChild:SetHeight(math.max(1, #visibleTasks * 20))
+    if ns.FitMainFrameForHistory then ns:FitMainFrameForHistory(#visibleTasks) end
 end
 
 clearHistoryBtn:SetScript("OnClick", function()

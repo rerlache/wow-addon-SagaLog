@@ -132,6 +132,52 @@ addButton:SetText(L["ADD_BTN"])
 input:SetPoint("RIGHT", addButton, "LEFT", -6, 0)
 
 local rows = {}
+local dragState
+
+local function UpdateDropTarget()
+    if not dragState then return end
+    local _, cursorY = GetCursorPosition()
+    local closest, distance
+    for _, row in ipairs(rows) do
+        if row:IsShown() and row.task and row.task.type ~= "auto_buff" and not row.owner then
+            local _, rowY = row:GetCenter()
+            if rowY then
+                local delta = math.abs(cursorY / row:GetEffectiveScale() - rowY)
+                if not distance or delta < distance then
+                    closest, distance = row, delta
+                end
+            end
+        end
+    end
+    dragState.target = closest and closest.task or nil
+end
+
+local function FinishTaskDrag(cancel)
+    if not dragState then return end
+    if not cancel then UpdateDropTarget() end
+    local state = dragState
+    dragState = nil
+    scrollFrame:SetScript("OnUpdate", nil)
+    for _, row in ipairs(rows) do row:SetAlpha(1) end
+
+    if not cancel and state.target and state.target ~= state.task then
+        local slots, tasks, source, target = {}, {}, nil, nil
+        for i, task in ipairs(state.db.active) do
+            if task.type ~= "auto_buff" and (not state.filter or ns:TaskHasTag(task, state.filter))
+                and ns:MatchesSearch(task.text, state.search) then
+                table.insert(slots, i)
+                table.insert(tasks, task)
+                if task == state.task then source = #tasks end
+                if task == state.target then target = #tasks end
+            end
+        end
+        if source and target then
+            table.insert(tasks, target, table.remove(tasks, source))
+            for i, slot in ipairs(slots) do state.db.active[slot] = tasks[i] end
+        end
+    end
+    ns:RefreshMainFrame()
+end
 
 frame:SetScript("OnSizeChanged", function(_, width, height)
     settings.width, settings.height = width, height
@@ -224,19 +270,55 @@ function TaskHUD:Refresh(db, displayTasks, isOwnChar, activeSearch, activeTagFil
             visibleIndex = visibleIndex + 1
             local row = rows[visibleIndex]
             if not row then
-                row = CreateFrame("Button", nil, scrollChild)
+                row = CreateFrame("Frame", nil, scrollChild)
                 row:SetSize(310, 20)
-                row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-                row:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-                row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-                row.label:SetPoint("LEFT", 2, 0)
+                row.dragHandle = CreateFrame("Button", nil, row)
+                row.dragHandle:SetSize(18, 20)
+                row.dragHandle:SetPoint("LEFT")
+                row.dragHandle:RegisterForDrag("LeftButton")
+                row.dragHandle.label = row.dragHandle:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+                row.dragHandle.label:SetPoint("CENTER")
+                row.dragHandle.label:SetText("::")
+                row.dragHandle:SetScript("OnEnter", function(self)
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:SetText(L["TASK_DRAG_TIP"])
+                    GameTooltip:Show()
+                end)
+                row.dragHandle:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                row.dragHandle:SetScript("OnDragStart", function()
+                    if InCombatLockdown() or not row.task or row.task.type == "auto_buff" or row.owner then return end
+                    dragState = {
+                        db = row.db,
+                        task = row.task,
+                        filter = ns.ActiveTagFilter,
+                        search = row.search,
+                    }
+                    row:SetAlpha(0.5)
+                    scrollFrame:SetScript("OnUpdate", UpdateDropTarget)
+                end)
+                row.dragHandle:SetScript("OnDragStop", function()
+                    FinishTaskDrag(false)
+                end)
+                row.button = CreateFrame("Button", nil, row)
+                row.button:SetPoint("TOPLEFT", row.dragHandle, "TOPRIGHT", 0, 0)
+                row.button:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0)
+                row.button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+                row.button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+                row.label = row.button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                row.label:SetPoint("LEFT", row.dragHandle, "RIGHT", 2, 0)
                 row.label:SetPoint("RIGHT", -2, 0)
                 row.label:SetJustifyH("LEFT")
                 rows[visibleIndex] = row
             end
 
             row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, -(visibleIndex - 1) * 20)
-            row:SetScript("OnClick", function(_, button)
+            row.task = task
+            row.db = taskDB
+            row.index = entry.index
+            row.owner = entry.owner or false
+            row.search = activeSearch
+            row.dragHandle:SetShown(task.type ~= "auto_buff" and not entry.owner)
+            row.button:SetScript("OnClick", function(_, button)
                 if task.type == "auto_buff" and task.buffType == "profession_cooldown" then
                     ns:DismissProfessionCooldown(taskDB, task)
                     table.remove(taskDB.active, entry.index)
