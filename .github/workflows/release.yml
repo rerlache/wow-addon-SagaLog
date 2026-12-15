@@ -10,6 +10,7 @@ on:
       - 'Locales/**'
       - 'Core/**'
       - 'UI/**'
+      - 'Assets/HUDIcons.tga'
 
 permissions:
   contents: write
@@ -43,8 +44,9 @@ jobs:
       - name: Package Addon ZIP
         if: steps.version.outputs.exists == 'false'
         run: |
-          mkdir -p build/SagaLog
-          cp SagaLog.toc SagaLog.tga build/SagaLog/
+          mkdir -p build/SagaLog/Assets
+          cp SagaLog.toc SagaLog.tga LICENSE CHANGELOG.md build/SagaLog/
+          cp Assets/HUDIcons.tga build/SagaLog/Assets/
           cp -r Locales Core UI build/SagaLog/
           cd build
           zip -r "../SagaLog-${{ steps.version.outputs.ver }}.zip" SagaLog/

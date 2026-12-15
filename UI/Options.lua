@@ -78,8 +78,15 @@ ns:RegisterUIInitializer(function()
             end
         end)
 
+        local languageHint = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+        languageHint:SetPoint("TOPLEFT", languageDropdown, "BOTTOMLEFT", 16, -2)
+        languageHint:SetPoint("RIGHT", panel, "RIGHT", -20, 0)
+        languageHint:SetJustifyH("LEFT")
+        languageHint:SetWordWrap(true)
+        languageHint:SetText(L["LANGUAGE_CLIENT_HINT"])
+
         local toastCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        toastCheck:SetPoint("TOPLEFT", languageDropdown, "BOTTOMLEFT", 16, -12)
+        toastCheck:SetPoint("TOPLEFT", languageHint, "BOTTOMLEFT", 0, -12)
         toastCheck:SetScript("OnClick", function(self)
             ns:SetCompletionToastsMuted(not self:GetChecked())
             ns:RefreshNotificationControls()

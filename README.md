@@ -26,7 +26,7 @@ Use the four icon tabs on the right edge of SagaLog to move between **Saga**, **
 
 Use **Search** in Saga, Annals, Trials, or Legacy to narrow the visible list as you type. Search matches literal text without distinguishing ASCII uppercase and lowercase; Trials also searches abbreviations and Legacy searches achievement IDs. Press Escape in the search field to clear it.
 
-Drag the `::` handle beside an active task in the main ledger or HUD onto another task to change its place. The order is saved for the currently viewed character between sessions. Pinned reminders and tasks owned by other characters cannot be reordered from the HUD.
+Drag the `::` handle in the main ledger or the reorder icon in the HUD beside an active task onto another task to change its place. The order is saved for the currently viewed character between sessions. Pinned reminders and tasks owned by other characters cannot be reordered from the HUD.
 
 When a tag filter or search is active, only the visible tasks are reordered; hidden tasks keep their positions. The task text still supports left-click to mark a deed and right-click to remove it. In history, **Clear Annals** still clears the entire selected character's history, even while searching.
 
@@ -49,7 +49,7 @@ SagaLog understands your goals and updates them as the world responds:
 
 - **Live Progress Counters** — displays real-time `(current/target)` progress directly beside item, profession, and level goals (e.g., `20x Linen Cloth (14/20)`).
 - **Shift-Click Item Linking** — Shift-clicking any item in your bags, character sheet, or chat while SagaLog is open inscribes `item:<ID>:1:<Name>` straight into the input line.
-- **Task HUD (`−`)** — minimize the ledger into a separate translucent task window with its own task list and quick-add field. Drag its `::` handles to reorder tasks, use the lower-right grip to resize it, and drag the window to move it. The pin control locks its position; its position and dimensions are saved. Press `[ ]` to restore the full ledger.
+- **Task HUD (`−`)** — minimize the ledger into a separate translucent task window with its own task list and quick-add field. Drag its reorder icons to rearrange tasks, use the lower-right grip to resize it, and drag the window to move it. The lock icon pins its position; its position and dimensions are saved. Press the expand icon to restore the full ledger.
 - **Resizable MainFrame** — drag the lower-right grip to resize the main ledger. Its size and position are saved independently of the HUD. Annals adjusts the window height to the number of visible history entries; long lists remain scrollable. Your chosen MainFrame height is restored when you leave that tab.
 - Checks bags and bank storage for crafting materials.
 - Reads learned professions and rank progress.
@@ -60,7 +60,7 @@ SagaLog understands your goals and updates them as the world responds:
 - Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
 - Choose whether the herald raises a banner or sounds a call: **Herald's banner (completion toast)** and **Herald's call (completion sound)** in the **Settings** tab work independently. Both settings are shared across characters and saved between sessions.
 - The **Settings** tab holds notification, camp reminder, weapon buff, consumable, and Warlock companion controls. Its contents scroll within the main window, and the same panel is available under **Escape → Options → AddOns**.
-- **Debug logging** is currently enabled by default for troubleshooting and prints SagaLog events and database changes to chat. Repeated checks without changes are not printed; logs may contain character names and task text.
+- **Debug logging** is disabled by default and can be enabled in settings for troubleshooting. It prints SagaLog events and database changes to chat; logs may contain character names and task text.
 
 ### Provisions for the Long Road
 
@@ -127,6 +127,7 @@ Completed tasks—whether auto-scribed or checked off by hand—are carried into
 - Restore an old task or remove it from the annals.
 - Copy a past milestone onto the active character.
 - Clear the selected history when a new chapter begins.
+- Keep the latest 2,000 entries per character; older entries beyond this limit are removed.
 
 ### Codices of Trials & Legends
 
@@ -137,10 +138,10 @@ Completed tasks—whether auto-scribed or checked off by hand—are carried into
 
 The draggable minimap button keeps SagaLog close at hand:
 
-- **Left-click** — open the Task HUD.
-- **Right-click** — open the main SagaLog window.
-- **Middle-click** — open SagaLog settings.
+- **Left-click** — toggle the last-used SagaLog window.
+- **Right-click** — open SagaLog settings.
 - **Drag** — choose a place around the minimap.
+- The button can be hidden in SagaLog's settings or Blizzard's **Options → AddOns** panel.
 
 ## The Mead Hall
 
@@ -155,6 +156,7 @@ The draggable minimap button keeps SagaLog close at hand:
    ```text
    SagaLog.toc
    SagaLog.tga
+  Assets/HUDIcons.tga
    Locales/
    Core/
    UI/
@@ -265,7 +267,7 @@ SagaLog provides full UI localization for:
 - `deDE` — German
 
 Choose **Language** in SagaLog's settings or Blizzard's **Options → AddOns → SagaLog**.
-The default follows the game client, falling back to English for other locales; English and German can also be selected independently. The choice is account-wide and takes effect after `/reload`. Existing task text and game-provided item and spell names are not translated.
+The default follows the game client, falling back to English for other locales; English and German can also be selected independently. The choice is account-wide and takes effect after `/reload`. Existing task text and game-provided names are not translated. When entering item, profession, or faction names, use the game client's language even if the addon's language differs; some built-in examples reflect the addon language instead.
 
 Boss tracking remains language-independent through NPC IDs.
 

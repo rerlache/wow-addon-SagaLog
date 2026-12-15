@@ -6,7 +6,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
-## Unreleased
+## 1.15.0 - 2026-12-15
 
 ### Fixed
 - Avoid nil SavedVariables errors when dropdowns are initialized before SagaLog's database is loaded.
