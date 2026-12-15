@@ -119,6 +119,8 @@ for _, object in ipairs(objects) do
     end
 end
 assert(#rows == 2 and rows[1].dragHandle and rows[2].dragHandle, "Each task row should expose a drag handle")
+assert(rows[1].dragHandle.hudIconKey == "reorder" and rows[2].dragHandle.hudIconKey == "reorder",
+    "Task drag handles should use the reorder atlas icon")
 rows[1].dragHandle.scripts.OnDragStart()
 assert(scrollFrame.scripts.OnUpdate, "Dragging should activate HUD drop-target tracking")
 scrollFrame.scripts.OnUpdate()

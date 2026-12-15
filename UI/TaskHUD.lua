@@ -1,5 +1,33 @@
-local _, ns = ...
+local addonName, ns = ...
 local L = ns.L
+
+local HUD_ICON_TEXTURE = ("Interface\\AddOns\\%s\\Assets\\HUDIcons"):format(addonName)
+local HUD_ICONS = {
+    expand = { 1 / 1024, 130 / 1024 },
+    pin = { 146 / 1024, 276 / 1024 },
+    close = { 291 / 1024, 422 / 1024 },
+    settings = { 437 / 1024, 568 / 1024 },
+    reorder = { 582 / 1024, 713 / 1024 },
+    add = { 730 / 1024, 858 / 1024 },
+}
+
+local function CreateHUDIconButton(parent, iconKey, width, height, template)
+    local buttonTemplate = template
+    if template == nil then buttonTemplate = "UIPanelButtonTemplate" end
+    local iconUV = HUD_ICONS[iconKey]
+    local button = CreateFrame("Button", nil, parent, buttonTemplate)
+    button:SetSize(width, height)
+    if buttonTemplate then button:SetText("") end
+    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -3)
+    icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 3)
+    icon:SetTexture(HUD_ICON_TEXTURE)
+    icon:SetTexCoord(iconUV[1], iconUV[2], 0, 1)
+    button.hudIcon, button.hudIconKey = icon, iconKey
+    return button, icon
+end
 
 local TaskHUD = {}
 ns.TaskHUD = TaskHUD
@@ -81,10 +109,8 @@ divider:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -31)
 divider:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -31)
 divider:SetHeight(1)
 
-local expandButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-expandButton:SetSize(30, 20)
-expandButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -5)
-expandButton:SetText("[ ]")
+local expandButton = CreateHUDIconButton(frame, "expand", 24, 24)
+expandButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -6, -3)
 expandButton:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText(L["EXPAND_TIP"] or "Expand SagaLog")
@@ -92,36 +118,30 @@ expandButton:SetScript("OnEnter", function(self)
 end)
 expandButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-local closeButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-closeButton:SetSize(22, 20)
+local closeButton = CreateHUDIconButton(frame, "close", 24, 24)
 closeButton:SetPoint("RIGHT", expandButton, "LEFT", -2, 0)
-closeButton:SetText("x")
 closeButton:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText("Close task HUD")
+    GameTooltip:SetText(L["HUD_CLOSE"])
     GameTooltip:Show()
 end)
 closeButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-local pinButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-pinButton:SetSize(34, 20)
+local pinButton, pinIcon = CreateHUDIconButton(frame, "pin", 24, 24)
 pinButton:SetPoint("RIGHT", closeButton, "LEFT", -2, 0)
--- Draw the pin instead of relying on glyphs that may be missing from WoW fonts.
-local pinHead = pinButton:CreateTexture(nil, "OVERLAY")
-pinHead:SetSize(12, 4)
-pinHead:SetPoint("CENTER", pinButton, "CENTER", 0, 3)
-local pinBody = pinButton:CreateTexture(nil, "OVERLAY")
-pinBody:SetSize(6, 4)
-pinBody:SetPoint("TOP", pinHead, "BOTTOM", 0, 0)
-local pinNeedle = pinButton:CreateTexture(nil, "OVERLAY")
-pinNeedle:SetSize(2, 5)
-pinNeedle:SetPoint("TOP", pinBody, "BOTTOM", 0, 0)
+local settingsButton = CreateHUDIconButton(frame, "settings", 24, 24)
+settingsButton:SetPoint("RIGHT", pinButton, "LEFT", -2, 0)
+settingsButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(L["HUD_OPEN_OPTIONS"])
+    GameTooltip:Show()
+end)
+settingsButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
 RefreshPinButton = function()
-    local r, g, b = 0.65, 0.65, 0.65
+    local r, g, b = 0.68, 0.68, 0.68
     if settings.pinned then r, g, b = 1, 0.82, 0.2 end
-    pinHead:SetColorTexture(r, g, b, 1)
-    pinBody:SetColorTexture(r, g, b, 1)
-    pinNeedle:SetColorTexture(r, g, b, 1)
+    pinIcon:SetVertexColor(r, g, b)
     pinButton:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(settings.pinned and (L["HUD_UNPIN"] or "Unpin HUD")
@@ -150,10 +170,14 @@ input:SetHeight(24)
 input:SetAutoFocus(false)
 input:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 12, 12)
 
-local addButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-addButton:SetSize(72, 22)
+local addButton = CreateHUDIconButton(frame, "add", 26, 26)
 addButton:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -10, 12)
-addButton:SetText(L["ADD_BTN"])
+addButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(L["HUD_ADD_TASK"])
+    GameTooltip:Show()
+end)
+addButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
 input:SetPoint("RIGHT", addButton, "LEFT", -6, 0)
 
 local rows = {}
@@ -267,9 +291,10 @@ function TaskHUD:ShowAt(parent, x, y)
     frame:Show()
 end
 
-function TaskHUD:SetButtonHandlers(onExpand, onClose)
+function TaskHUD:SetButtonHandlers(onExpand, onClose, onSettings)
     expandButton:SetScript("OnClick", onExpand)
     closeButton:SetScript("OnClick", onClose)
+    settingsButton:SetScript("OnClick", onSettings)
 end
 
 function TaskHUD:SetCount(openCount, totalCount)
@@ -297,13 +322,9 @@ function TaskHUD:Refresh(db, displayTasks, isOwnChar, activeSearch, activeTagFil
             if not row then
                 row = CreateFrame("Frame", nil, scrollChild)
                 row:SetSize(310, 20)
-                row.dragHandle = CreateFrame("Button", nil, row)
-                row.dragHandle:SetSize(18, 20)
+                row.dragHandle = CreateHUDIconButton(row, "reorder", 20, 20, false)
                 row.dragHandle:SetPoint("LEFT")
                 row.dragHandle:RegisterForDrag("LeftButton")
-                row.dragHandle.label = row.dragHandle:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-                row.dragHandle.label:SetPoint("CENTER")
-                row.dragHandle.label:SetText("::")
                 row.dragHandle:SetScript("OnEnter", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                     GameTooltip:SetText(L["TASK_DRAG_TIP"])

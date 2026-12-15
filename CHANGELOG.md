@@ -13,6 +13,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 - Add an option to hide the draggable minimap button; left-click now toggles the SagaLog window and right-click opens Blizzard's SagaLog options.
 - Build each options control tree only when its panel is first opened.
 - Keep completed-task history to the newest 2,000 entries per character.
+- Use the six-cell HUD icon atlas for expand, pin, close, settings, task reordering, and quick-add controls.
 
 ### Changed
 - Move settings, window-position, HUD, task-order, and history persistence operations behind Core database methods and internal UI callbacks.

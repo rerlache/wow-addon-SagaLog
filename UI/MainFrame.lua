@@ -646,7 +646,10 @@ function ns:RestoreMainWindowState()
 end
 
 compactBtn:SetScript("OnClick", function() ns:ShowTaskHUD() end)
-taskHud:SetButtonHandlers(function() ns:ShowMainFrame() end, function() ns:HideMainWindows() end)
+taskHud:SetButtonHandlers(function() ns:ShowMainFrame() end, function() ns:HideMainWindows() end, function()
+    if ns.UI and ns.UI.OpenOptions and ns.UI:OpenOptions() then return end
+    ns:OpenMainTab("settings")
+end)
 
 local function SubmitSingle(input)
     input = input or singleInput

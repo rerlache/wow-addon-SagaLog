@@ -137,7 +137,9 @@ function hud:IsShown() return self.shown end
 
 function hud:GetCenter() return self.x, self.y end
 
-function hud:SetButtonHandlers(onExpand, onClose) self.expand, self.close = onExpand, onClose end
+function hud:SetButtonHandlers(onExpand, onClose, onSettings)
+    self.expand, self.close, self.settings = onExpand, onClose, onSettings
+end
 
 function hud:SetCount() end
 
@@ -173,6 +175,7 @@ ns.Theme = { accent = "", green = "", red = "", text = "", muted = "", tag = "" 
 assert(loadfile("UI/MainFrame.lua"))("SagaLog", ns)
 callbacks.DATABASE_READY()
 local main = testMainFrame
+assert(type(hud.settings) == "function", "HUD settings icon should be wired to the options entry point")
 main.x, main.y = 250, 480
 main.scripts.OnDragStop(main)
 assert(SagaLogDB.mainFramePosition.x == 250 and SagaLogDB.mainFramePosition.y == 480)

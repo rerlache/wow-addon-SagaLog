@@ -157,6 +157,9 @@ L["MM_MIDDLE"]                       = "Mittelklick: SagaLog-Einstellungen öffn
 L["MM_DRAG"]                         = "Ziehen: Minimap-Raben bewegen"
 L["HUD_PIN"]                         = "HUD an dieser Position anheften"
 L["HUD_UNPIN"]                       = "HUD lösen, um es zu verschieben"
+L["HUD_CLOSE"]                       = "Aufgaben-HUD schließen"
+L["HUD_OPEN_OPTIONS"]                = "SagaLog-Einstellungen öffnen"
+L["HUD_ADD_TASK"]                    = "Aufgabe ins Hauptbuch eintragen"
 L["HUD_RESIZE"]                      = "Ziehen, um die HUD-Größe anzupassen"
 L["MAINFRAME_RESIZE"]                = "Ziehen, um die Größe des Hauptbuchs anzupassen"
 
