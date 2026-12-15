@@ -6,7 +6,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
-## Unreleased
+## 1.14.0 - 2026-12-15
 
 ### Added
 - Register SagaLog's settings under Blizzard's Options → AddOns menu while retaining the settings tab in the main window.

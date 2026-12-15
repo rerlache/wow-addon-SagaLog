@@ -22,11 +22,11 @@ Before a deed is carved twice, SagaLog's scribe warns in chat when the same text
 
 ### Ordering Your Deeds
 
-Use the four icon tabs on the right edge of SagaLog to move between **Saga**, **Annals**, **Trials**, and **Legacy**. The Settings gear opens SagaLog's options inside the same window. `/sagahistory`, `/sagainstances`, and `/sagalegacy` open the main frame on the matching tab.
+Use the four icon tabs on the right edge of SagaLog to move between **Saga**, **Annals**, **Trials**, and **Legacy**. The Settings gear opens SagaLog's options inside the same window; the same options are also registered under **Escape → Options → AddOns**. `/sagahistory`, `/sagainstances`, and `/sagalegacy` open the main frame on the matching tab.
 
 Use **Search** in Saga, Annals, Trials, or Legacy to narrow the visible list as you type. Search matches literal text without distinguishing ASCII uppercase and lowercase; Trials also searches abbreviations and Legacy searches achievement IDs. Press Escape in the search field to clear it.
 
-Drag the `::` handle beside an active task onto another task to change its place on the scroll. The gold marker shows where it will land; release outside the task list to cancel. Reordering works in compact mode and for the currently viewed character, and the order is saved between sessions.
+Drag the `::` handle beside an active task in the main ledger or HUD onto another task to change its place. The order is saved for the currently viewed character between sessions. Pinned reminders and tasks owned by other characters cannot be reordered from the HUD.
 
 When a tag filter or search is active, only the visible tasks are reordered; hidden tasks keep their positions. The task text still supports left-click to mark a deed and right-click to remove it. In history, **Clear Annals** still clears the entire selected character's history, even while searching.
 
@@ -49,7 +49,8 @@ SagaLog understands your goals and updates them as the world responds:
 
 - **Live Progress Counters** — displays real-time `(current/target)` progress directly beside item, profession, and level goals (e.g., `20x Linen Cloth (14/20)`).
 - **Shift-Click Item Linking** — Shift-clicking any item in your bags, character sheet, or chat while SagaLog is open inscribes `item:<ID>:1:<Name>` straight into the input line.
-- **Borderless HUD (`-`)** — collapse SagaLog to a slim task tracker with an open/total count. Use its `+` button to reveal a quick-add row; submitting a deed hides the row again. Press `[ ]` to restore the full framed ledger and side tabs.
+- **Task HUD (`−`)** — minimize the ledger into a separate translucent task window with its own task list and quick-add field. Drag its `::` handles to reorder tasks, use the lower-right grip to resize it, and drag the window to move it. The pin control locks its position; its position and dimensions are saved. Press `[ ]` to restore the full ledger.
+- **Resizable MainFrame** — drag the lower-right grip to resize the main ledger. Its size and position are saved independently of the HUD. Annals adjusts the window height to the number of visible history entries; long lists remain scrollable. Your chosen MainFrame height is restored when you leave that tab.
 - Checks bags and bank storage for crafting materials.
 - Reads learned professions and rank progress.
 - Honors localized faction standings.
@@ -58,7 +59,7 @@ SagaLog understands your goals and updates them as the world responds:
 - Completes relevant tasks in real time, or lets you toggle any entry manually with a Left-Click.
 - Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
 - Choose whether the herald raises a banner or sounds a call: **Herald's banner (completion toast)** and **Herald's call (completion sound)** in the **Settings** tab work independently. Both settings are shared across characters and saved between sessions.
-- The **Settings** tab holds notification, camp reminder, weapon buff, consumable, and Warlock companion controls. Its contents scroll within the main window.
+- The **Settings** tab holds notification, camp reminder, weapon buff, consumable, and Warlock companion controls. Its contents scroll within the main window, and the same panel is available under **Escape → Options → AddOns**.
 - **Debug logging** is currently enabled by default for troubleshooting and prints SagaLog events and database changes to chat. Repeated checks without changes are not printed; logs may contain character names and task text.
 
 ### Provisions for the Long Road
@@ -136,8 +137,9 @@ Completed tasks—whether auto-scribed or checked off by hand—are carried into
 
 The draggable minimap button keeps SagaLog close at hand:
 
-- **Left-click** — open or close SagaLog.
-- **Right-click** — open SagaLog on Annals.
+- **Left-click** — open the Task HUD.
+- **Right-click** — open the main SagaLog window.
+- **Middle-click** — open SagaLog settings.
 - **Drag** — choose a place around the minimap.
 
 ## The Mead Hall
