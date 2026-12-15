@@ -1,0 +1,182 @@
+local _, ns = ...
+local L = ns.L
+
+local TaskHUD = {}
+ns.TaskHUD = TaskHUD
+
+local frame = CreateFrame("Frame", "SagaLogTaskHUD", UIParent, "BackdropTemplate")
+frame:SetSize(360, 248)
+frame:SetPoint("CENTER")
+frame:SetFrameStrata("DIALOG")
+frame:SetClampedToScreen(true)
+frame:SetBackdrop({
+    bgFile = "Interface\\Buttons\\WHITE8X8",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = false,
+    edgeSize = 12,
+    insets = { left = 3, right = 3, top = 3, bottom = 3 },
+})
+frame:SetBackdropColor(0.025, 0.02, 0.015, 0.82)
+frame:SetBackdropBorderColor(0.62, 0.48, 0.24, 0.9)
+frame:SetMovable(true)
+frame:EnableMouse(true)
+frame:RegisterForDrag("LeftButton")
+frame:SetScript("OnDragStart", frame.StartMoving)
+frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+frame:Hide()
+TaskHUD.Frame = frame
+
+local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+title:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -7)
+title:SetTextColor(1, 0.82, 0.2)
+
+local divider = frame:CreateTexture(nil, "ARTWORK")
+divider:SetColorTexture(0.78, 0.62, 0.22, 0.72)
+divider:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -31)
+divider:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -31)
+divider:SetHeight(1)
+
+local expandButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+expandButton:SetSize(30, 20)
+expandButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -5)
+expandButton:SetText("[ ]")
+expandButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(L["EXPAND_TIP"] or "Expand SagaLog")
+    GameTooltip:Show()
+end)
+expandButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+local closeButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+closeButton:SetSize(22, 20)
+closeButton:SetPoint("RIGHT", expandButton, "LEFT", -2, 0)
+closeButton:SetText("x")
+closeButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Close task HUD")
+    GameTooltip:Show()
+end)
+closeButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+local scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -36)
+scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -30, 50)
+local scrollChild = CreateFrame("Frame", nil, scrollFrame)
+scrollChild:SetSize(310, 1)
+scrollFrame:SetScrollChild(scrollChild)
+
+local input = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+input:SetHeight(24)
+input:SetAutoFocus(false)
+input:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 12, 12)
+
+local addButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+addButton:SetSize(72, 22)
+addButton:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -10, 12)
+addButton:SetText(L["ADD_BTN"])
+input:SetPoint("RIGHT", addButton, "LEFT", -6, 0)
+
+local rows = {}
+
+local function SubmitTask()
+    ns:AddTask(input:GetText())
+    input:SetText("")
+    if ns.ViewedCharKey == ns.PlayerCharKey then ns:CheckAllProgress() end
+    ns:RefreshMainFrame()
+end
+
+addButton:SetScript("OnClick", SubmitTask)
+input:SetScript("OnEnterPressed", SubmitTask)
+
+function TaskHUD:Show()
+    frame:Show()
+end
+
+function TaskHUD:Hide()
+    frame:Hide()
+end
+
+function TaskHUD:IsShown()
+    return frame:IsShown()
+end
+
+function TaskHUD:GetCenter()
+    return frame:GetCenter()
+end
+
+function TaskHUD:ShowAt(parent, x, y)
+    frame:ClearAllPoints()
+    if parent and x and y then
+        frame:SetPoint("CENTER", parent, "BOTTOMLEFT", x, y)
+    else
+        frame:SetPoint("CENTER")
+    end
+    frame:Show()
+end
+
+function TaskHUD:SetButtonHandlers(onExpand, onClose)
+    expandButton:SetScript("OnClick", onExpand)
+    closeButton:SetScript("OnClick", onClose)
+end
+
+function TaskHUD:SetCount(openCount, totalCount)
+    title:SetText(string.format("|cffffd100SagaLog (%d/%d)|r", openCount, totalCount))
+end
+
+function TaskHUD:Refresh(db, displayTasks, isOwnChar, activeSearch, activeTagFilter)
+    for _, row in ipairs(rows) do row:Hide() end
+
+    local visibleIndex = 0
+    for _, entry in ipairs(displayTasks) do
+        local task = entry.task
+        local taskDB = entry.db or db
+        local taskText = task.text
+        if entry.owner then
+            local playerDB = SagaLogDB.chars[ns.PlayerCharKey]
+            local includeRealm = not playerDB or taskDB.realm ~= playerDB.realm
+            taskText = ns:GetCharacterLabel(entry.owner, includeRealm) .. ": " .. task.text
+        end
+
+        if (not activeTagFilter or ns:TaskHasTag(task, activeTagFilter))
+            and ns:MatchesSearch(taskText, activeSearch) then
+            visibleIndex = visibleIndex + 1
+            local row = rows[visibleIndex]
+            if not row then
+                row = CreateFrame("Button", nil, scrollChild)
+                row:SetSize(310, 20)
+                row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+                row:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+                row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                row.label:SetPoint("LEFT", 2, 0)
+                row.label:SetPoint("RIGHT", -2, 0)
+                row.label:SetJustifyH("LEFT")
+                rows[visibleIndex] = row
+            end
+
+            row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, -(visibleIndex - 1) * 20)
+            row:SetScript("OnClick", function(_, button)
+                if task.type == "auto_buff" and task.buffType == "profession_cooldown" then
+                    ns:DismissProfessionCooldown(taskDB, task)
+                    table.remove(taskDB.active, entry.index)
+                elseif button == "LeftButton" and task.type ~= "auto_buff" then
+                    task.done = not task.done
+                elseif button == "RightButton" then
+                    table.remove(taskDB.active, entry.index)
+                end
+                ns:RefreshMainFrame()
+            end)
+
+            local prefix = (task.done and ns.Theme.green .. "[X]" or ns.Theme.red .. "[ ]") .. "|r "
+            local color = task.done and ns.Theme.muted or ns.Theme.text
+            local tags = ""
+            for _, tag in ipairs(ns:GetTaskTags(task)) do
+                tags = tags .. string.format(" %s[#%s]|r", ns.Theme.tag, tag)
+            end
+            row.label:SetText(prefix .. color .. taskText .. "|r" .. tags
+                .. ns:GetTaskProgressSuffix(task, taskDB, not entry.owner and isOwnChar))
+            row:Show()
+        end
+    end
+
+    scrollChild:SetHeight(math.max(1, visibleIndex * 20))
+end

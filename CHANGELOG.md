@@ -12,6 +12,9 @@ The skalds record every notable change to **SagaLog** in this scroll.
 - Store characters by GUID instead of first name and realm, so same-name Forever characters keep separate task lists. Show character names and classes in character selectors and preserve ambiguous older lists as selectable previous data.
 - Reduce the main window's bottom padding and increase the space available for tasks above the import controls.
 
+### Changed
+- Move the minimized transparent task HUD's frame construction and task-list rendering into the dedicated `UI/TaskHUD.lua` module.
+
 ## 1.13.0 - 2026-12-15
 
 ### Added

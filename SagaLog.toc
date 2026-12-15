@@ -16,6 +16,7 @@ Core\ProfessionCooldowns.lua
 Core\Events.lua
 UI\Theme.lua
 UI\MinimapButton.lua
+UI\TaskHUD.lua
 UI\MainFrame.lua
 UI\HistoryFrame.lua
 UI\LegacyListFrame.lua

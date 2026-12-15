@@ -41,19 +41,7 @@ frame:RegisterForDrag("LeftButton")
 frame:SetScript("OnDragStart", frame.StartMoving)
 frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
 
--- Separate transparent task HUD used when the main window is minimized.
-local taskHud = CreateFrame("Frame", "SagaLogTaskHUD", UIParent)
-taskHud:SetSize(360, 248)
-taskHud:SetPoint("CENTER")
-taskHud:SetFrameStrata("DIALOG")
-taskHud:SetFrameLevel(frame:GetFrameLevel() + 1)
-taskHud:SetClampedToScreen(true)
-taskHud:SetMovable(true)
-taskHud:EnableMouse(true)
-taskHud:RegisterForDrag("LeftButton")
-taskHud:SetScript("OnDragStart", taskHud.StartMoving)
-taskHud:SetScript("OnDragStop", taskHud.StopMovingOrSizing)
-taskHud:Hide()
+local taskHud = ns.TaskHUD
 
 -- Minimize control sits below, rather than in, the title bar.
 local compactBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
@@ -67,42 +55,6 @@ compactBtn:SetScript("OnEnter", function(self)
     GameTooltip:Show()
 end)
 compactBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-local hudTitle = taskHud:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-hudTitle:SetPoint("TOPLEFT", taskHud, "TOPLEFT", 10, -7)
-hudTitle:SetTextColor(1, 0.82, 0.2)
-hudTitle:Hide()
-
-local hudDivider = taskHud:CreateTexture(nil, "ARTWORK")
-hudDivider:SetColorTexture(0.78, 0.62, 0.22, 0.72)
-hudDivider:SetPoint("TOPLEFT", taskHud, "TOPLEFT", 8, -31)
-hudDivider:SetPoint("TOPRIGHT", taskHud, "TOPRIGHT", -8, -31)
-hudDivider:SetHeight(1)
-hudDivider:Hide()
-
-local hudExpandBtn = CreateFrame("Button", nil, taskHud, "UIPanelButtonTemplate")
-hudExpandBtn:SetSize(30, 20)
-hudExpandBtn:SetPoint("TOPRIGHT", taskHud, "TOPRIGHT", -8, -5)
-hudExpandBtn:SetText("[ ]")
-hudExpandBtn:Hide()
-hudExpandBtn:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(L["EXPAND_TIP"] or "Expand SagaLog")
-    GameTooltip:Show()
-end)
-hudExpandBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-local hudCloseBtn = CreateFrame("Button", nil, taskHud, "UIPanelButtonTemplate")
-hudCloseBtn:SetSize(22, 20)
-hudCloseBtn:SetPoint("RIGHT", hudExpandBtn, "LEFT", -2, 0)
-hudCloseBtn:SetText("x")
-hudCloseBtn:Hide()
-hudCloseBtn:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText("Close task HUD")
-    GameTooltip:Show()
-end)
-hudCloseBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 local sideTabContainer = CreateFrame("Frame", nil, frame)
 sideTabContainer:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, -52)
@@ -156,14 +108,6 @@ local function RefreshTabSelection()
     if isCompact then
         taskHud:Show()
         frame:Hide()
-        hudTitle:Show()
-        hudDivider:Show()
-        hudExpandBtn:Show()
-        hudCloseBtn:Show()
-        deedLabel:Show()
-        singleInput:Show()
-        addBtn:Show()
-        scrollFrame:Show()
         if ns.RefreshMainFrame then ns:RefreshMainFrame() end
         return
     end
@@ -191,10 +135,6 @@ local function RefreshTabSelection()
     sideTabContainer:Show()
     compactBtn:Show()
     frame.CloseButton:Show()
-    hudTitle:Hide()
-    hudDivider:Hide()
-    hudCloseBtn:Hide()
-    hudExpandBtn:Hide()
 
     if activeTab == "saga" then
         if ns.RefreshMainFrame then ns:RefreshMainFrame() end
@@ -562,47 +502,10 @@ ApplyModeLayout = function()
     SetCompactFrameStyle(false)
     if isCompact then
         activeTab = "saga"
-        deedLabel:SetParent(taskHud)
-        deedLabel:ClearAllPoints()
-        deedLabel:SetPoint("BOTTOMLEFT", taskHud, "BOTTOMLEFT", 12, 16)
-
-        addBtn:SetParent(taskHud)
-        addBtn:SetSize(72, 22)
-        addBtn:ClearAllPoints()
-        addBtn:SetPoint("BOTTOMRIGHT", taskHud, "BOTTOMRIGHT", -10, 12)
-
-        singleInput:SetParent(taskHud)
-        singleInput:ClearAllPoints()
-        singleInput:SetPoint("TOPLEFT", deedLabel, "TOPRIGHT", 6, 2)
-        singleInput:SetPoint("RIGHT", addBtn, "LEFT", -6, 0)
-
-        scrollFrame:SetParent(taskHud)
-        scrollFrame:ClearAllPoints()
-        scrollFrame:SetPoint("TOPLEFT", taskHud, "TOPLEFT", 8, -36)
-        scrollFrame:SetPoint("BOTTOMRIGHT", taskHud, "BOTTOMRIGHT", -30, 52)
     else
         local centerX, centerY = taskHud:GetCenter()
         frame:ClearAllPoints()
         frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", centerX, centerY)
-
-        deedLabel:SetParent(frame)
-        deedLabel:ClearAllPoints()
-        deedLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -108)
-
-        addBtn:SetParent(frame)
-        addBtn:SetSize(80, 24)
-        addBtn:ClearAllPoints()
-        addBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -106)
-
-        singleInput:SetParent(frame)
-        singleInput:ClearAllPoints()
-        singleInput:SetPoint("TOPLEFT", deedLabel, "TOPRIGHT", 8, 2)
-        singleInput:SetPoint("RIGHT", addBtn, "LEFT", -6, 0)
-
-        scrollFrame:SetParent(sagaPanel)
-        scrollFrame:ClearAllPoints()
-        scrollFrame:SetPoint("TOPLEFT", sagaPanel, "TOPLEFT", 6, -106)
-        scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -36, 118)
     end
     RefreshTabSelection()
 end
@@ -610,42 +513,34 @@ end
 compactBtn:SetScript("OnClick", function()
     local centerX, centerY = frame:GetCenter()
     isCompact = true
-    taskHud:ClearAllPoints()
-    if centerX and centerY then
-        taskHud:SetPoint("CENTER", UIParent, "BOTTOMLEFT", centerX, centerY)
-    else
-        taskHud:SetPoint("CENTER")
-    end
-    -- Switch windows directly on click, before the content layout is changed.
-    taskHud:Show()
+    taskHud:ShowAt(UIParent, centerX, centerY)
     frame:Hide()
     ApplyModeLayout()
 end)
 
-hudExpandBtn:SetScript("OnClick", function()
+taskHud:SetButtonHandlers(function()
     isCompact = false
     ApplyModeLayout()
-end)
-
-hudCloseBtn:SetScript("OnClick", function()
+end, function()
     isCompact = false
     ApplyModeLayout()
     frame:Hide()
 end)
 
-local function SubmitSingle()
-    if ns.DebugLog then ns:DebugLog("Add task input:", singleInput:GetText()) end
-    ns:AddTask(singleInput:GetText())
-    singleInput:SetText("")
+local function SubmitSingle(input)
+    input = input or singleInput
+    if ns.DebugLog then ns:DebugLog("Add task input:", input:GetText()) end
+    ns:AddTask(input:GetText())
+    input:SetText("")
     if ns.ViewedCharKey == ns.PlayerCharKey then ns:CheckAllProgress() end
     ns:RefreshMainFrame()
 end
 
-addBtn:SetScript("OnClick", SubmitSingle)
+addBtn:SetScript("OnClick", function() SubmitSingle(singleInput) end)
 singleInput:SetScript("OnEnterPressed", SubmitSingle)
 
 -- Computes live "(current/target)" progress suffix for trackable tasks
-local function GetTaskProgressSuffix(task, db, isOwnChar)
+function ns:GetTaskProgressSuffix(task, db, isOwnChar)
     if task.done then return "" end
 
     if task.type == "item" and isOwnChar then
@@ -834,7 +729,7 @@ function ns:RefreshMainFrame()
 
     local countColor = (openCount == 0) and ns.Theme.green or ns.Theme.accent
     local headerPrefix = string.format("SagaLog (%s%d|r/%d)", countColor, openCount, #db.active + #otherProfessionTasks)
-    hudTitle:SetText(string.format("|cffffd100SagaLog (%d/%d)|r", openCount, #db.active + #otherProfessionTasks))
+    taskHud:SetCount(openCount, #db.active + #otherProfessionTasks)
 
     switchCharBtn:SetText(ns:GetCharacterLabel(ns.ViewedCharKey) .. " v")
     tagFilterBtn:SetText((ns.ActiveTagFilter and ("#" .. ns.ActiveTagFilter) or L["TAG_FILTER_ALL"]) .. " v")
@@ -856,6 +751,8 @@ function ns:RefreshMainFrame()
             table.insert(displayTasks, { task = task, index = i })
         end
     end
+
+    taskHud:Refresh(db, displayTasks, isOwnChar, activeSearch, ns.ActiveTagFilter)
 
     local visibleIndex = 0
     for _, entry in ipairs(displayTasks) do
@@ -982,7 +879,7 @@ function ns:RefreshMainFrame()
             for _, tag in ipairs(ns:GetTaskTags(task)) do
                 tagBadge = tagBadge .. string.format(" %s[#%s]|r", ns.Theme.tag, tag)
             end
-            local progressSuffix = GetTaskProgressSuffix(task, db, isOwnChar)
+            local progressSuffix = ns:GetTaskProgressSuffix(task, db, isOwnChar)
             row.label:SetText(prefix .. color .. taskText .. "|r" .. tagBadge .. progressSuffix)
             row:Show()
         end
