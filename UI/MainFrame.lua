@@ -323,8 +323,8 @@ end)
 
 -- Character switcher dropdown button
 switchCharBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-switchCharBtn:SetSize(84, 20)
-switchCharBtn:SetPoint("RIGHT", compactBtn, "LEFT", -4, 0)
+switchCharBtn:SetSize(210, 20)
+switchCharBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -36)
 switchCharBtn:SetText(L["CHARACTER_BTN"])
 
 local viewDropdown = CreateFrame("Frame", "SagaLogViewCharDropDown", UIParent, "UIDropDownMenuTemplate")
@@ -345,7 +345,8 @@ UIDropDownMenu_Initialize(viewDropdown, function(self, level)
 
     for _, charKey in ipairs(charNames) do
         local cInfo = UIDropDownMenu_CreateInfo()
-        cInfo.text = (charKey == ns.PlayerCharKey) and (charKey .. L["YOU_TAG"]) or charKey
+        local label = ns:GetCharacterLabel(charKey, true)
+        cInfo.text = (charKey == ns.PlayerCharKey) and (label .. L["YOU_TAG"]) or label
         cInfo.checked = (charKey == ns.ViewedCharKey)
         cInfo.func = function()
             ns.ViewedCharKey = charKey
@@ -399,8 +400,8 @@ searchEditBox:SetWidth(136)
 
 -- Scrollable task list area
 scrollFrame:SetParent(sagaPanel)
-scrollFrame:SetPoint("TOPLEFT", sagaPanel, "TOPLEFT", 6, -140)
-scrollFrame:SetPoint("BOTTOMRIGHT", sagaPanel, "BOTTOMRIGHT", -26, 108)
+scrollFrame:SetPoint("TOPLEFT", sagaPanel, "TOPLEFT", 6, -106)
+scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -36, 118)
 
 local scrollChild = CreateFrame("Frame", nil, scrollFrame)
 scrollChild:SetSize(286, 1)
@@ -408,12 +409,12 @@ scrollFrame:SetScrollChild(scrollChild)
 
 -- Batch import / export section
 importLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-importLabel:SetPoint("BOTTOMLEFT", 18, 127)
+importLabel:SetPoint("BOTTOMLEFT", 18, 98)
 importLabel:SetText(L["IMPORT_LABEL"])
 
 helpBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 helpBtn:SetSize(20, 18)
-helpBtn:SetPoint("BOTTOMRIGHT", -16, 125)
+helpBtn:SetPoint("BOTTOMRIGHT", -16, 96)
 helpBtn:SetText("?")
 helpBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -435,7 +436,7 @@ helpBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 importBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
 importBox:SetSize(320, 48)
-importBox:SetPoint("BOTTOM", 0, 76)
+importBox:SetPoint("BOTTOM", 0, 44)
 importBox:SetMultiLine(true)
 importBox:SetAutoFocus(false)
 
@@ -492,7 +493,7 @@ UIDropDownMenu_Initialize(sendDropdown, function(self, level)
         for _, charKey in ipairs(charNames) do
             local charInfo = UIDropDownMenu_CreateInfo()
             charInfo.notCheckable = true
-            charInfo.text = charKey
+            charInfo.text = ns:GetCharacterLabel(charKey, true)
             charInfo.func = function()
                 ns:CopyTaskToChar(taskToTransfer, charKey)
             end
@@ -512,7 +513,7 @@ end, "MENU")
 -- Bottom action buttons
 importBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 importBtn:SetSize(96, 22)
-importBtn:SetPoint("BOTTOMLEFT", 16, 46)
+importBtn:SetPoint("BOTTOMLEFT", 16, 14)
 importBtn:SetText(L["IMPORT_BTN"])
 
 exportAllBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
@@ -560,8 +561,8 @@ ApplyModeLayout = function()
         scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, quickAddVisible and -76 or -42)
         scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -30, 12)
     else
-        scrollFrame:SetPoint("TOPLEFT", sagaPanel, "TOPLEFT", 6, -140)
-        scrollFrame:SetPoint("BOTTOMRIGHT", sagaPanel, "BOTTOMRIGHT", -26, 108)
+        scrollFrame:SetPoint("TOPLEFT", sagaPanel, "TOPLEFT", 6, -106)
+        scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -36, 118)
     end
     RefreshTabSelection()
 end
@@ -790,8 +791,7 @@ function ns:RefreshMainFrame()
     local headerPrefix = string.format("SagaLog (%s%d|r/%d)", countColor, openCount, #db.active + #otherProfessionTasks)
     hudTitle:SetText(string.format("|cffffd100SagaLog (%d/%d)|r", openCount, #db.active + #otherProfessionTasks))
 
-    local viewedShortName = (ns.ViewedCharKey or ""):match("^([^-]+)") or "Char"
-    switchCharBtn:SetText(viewedShortName .. " v")
+    switchCharBtn:SetText(ns:GetCharacterLabel(ns.ViewedCharKey) .. " v")
     tagFilterBtn:SetText((ns.ActiveTagFilter and ("#" .. ns.ActiveTagFilter) or L["TAG_FILTER_ALL"]) .. " v")
 
     statusBanner:SetText(headerPrefix .. " | " .. L["STATUS_DEFAULT"])
@@ -818,9 +818,9 @@ function ns:RefreshMainFrame()
         local taskDB = entry.db or db
         local taskText = task.text
         if entry.owner then
-            local ownerName, ownerRealm = entry.owner:match("^([^-]+)%-(.+)$")
-            local playerRealm = ns.PlayerCharKey and ns.PlayerCharKey:match("^[^-]+%-(.+)$")
-            local label = ownerName and ownerRealm == playerRealm and ownerName or entry.owner
+            local playerDB = SagaLogDB.chars[ns.PlayerCharKey]
+            local includeRealm = not playerDB or taskDB.realm ~= playerDB.realm
+            local label = ns:GetCharacterLabel(entry.owner, includeRealm)
             taskText = label .. ": " .. task.text
         end
         -- Apply active #Tag filter if selected

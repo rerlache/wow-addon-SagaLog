@@ -4,7 +4,7 @@ local L = ns.L
 local frame = CreateFrame("Frame", nil, SagaLogMainFrame)
 
 local histCharBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-histCharBtn:SetSize(120, 20)
+histCharBtn:SetSize(210, 20)
 histCharBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -4)
 histCharBtn:SetText(L["CHARACTER_BTN"])
 
@@ -27,7 +27,8 @@ UIDropDownMenu_Initialize(histCharDropdown, function(self, level)
     local currentHistKey = ns.HistoryCharKey or ns.PlayerCharKey
     for _, charKey in ipairs(charNames) do
         local cInfo = UIDropDownMenu_CreateInfo()
-        cInfo.text = (charKey == ns.PlayerCharKey) and (charKey .. L["YOU_TAG"]) or charKey
+        local label = ns:GetCharacterLabel(charKey, true)
+        cInfo.text = (charKey == ns.PlayerCharKey) and (label .. L["YOU_TAG"]) or label
         cInfo.checked = (charKey == currentHistKey)
         cInfo.func = function()
             ns.HistoryCharKey = charKey
@@ -42,7 +43,7 @@ histCharBtn:SetScript("OnClick", function(self)
 end)
 
 local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-subtitle:SetPoint("TOP", frame, "TOP", 0, -8)
+subtitle:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -28)
 subtitle:SetText(L["HIST_SUBTITLE"])
 
 local historySearch = ""
@@ -53,10 +54,10 @@ local _, searchLabel = ns:CreateSearchBox(frame, function(query)
     ns:RefreshHistoryFrame()
 end)
 searchLabel:ClearAllPoints()
-searchLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -32)
+searchLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -48)
 
 scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -58)
+scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -74)
 scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -26, 54)
 
 local scrollChild = CreateFrame("Frame", nil, scrollFrame)
@@ -78,8 +79,7 @@ function ns:RefreshHistoryFrame()
     local histDB = SagaLogDB.chars[histKey]
     if not histDB or not histDB.history then return end
 
-    local shortName = histKey:match("^([^-]+)") or "Char"
-    histCharBtn:SetText(shortName .. " v")
+    histCharBtn:SetText(ns:GetCharacterLabel(histKey) .. " v")
 
     for _, row in ipairs(rowFrames) do row:Hide() end
 

@@ -61,11 +61,25 @@ function ns:GetItemCountCompat(item, includeBank)
     return 0
 end
 
--- Returns the name and realm key for the current character.
+-- Names are not unique on Forever: different characters may share a first name.
 function ns:GetCurrentCharKey()
-    local name = UnitName("player")
-    local realm = GetRealmName() or "Forever"
-    return name .. "-" .. realm
+    local guid = UnitGUID("player")
+    if guid and guid ~= "" then return guid end
+end
+
+-- Keep display names separate from storage keys, including pre-GUID saved data.
+function ns:GetCharacterLabel(charKey, includeRealm)
+    local db = SagaLogDB.chars and SagaLogDB.chars[charKey]
+    if not db then return ns.L["CHARACTER_BTN"] end
+    local oldName, oldRealm = charKey:match("^([^-]+)%-(.+)$")
+    local label = db.name or oldName or charKey
+    local realm = db.realm or oldRealm
+    local classes = LOCALIZED_CLASS_NAMES_MALE or {}
+    local className = classes[db.class] or db.className or db.class
+    if className then label = label .. " (" .. className .. ")" end
+    if not db.guid then label = label .. " (" .. ns.L["CHARACTER_LEGACY"] .. ")" end
+    if includeRealm and realm then label = label .. " - " .. realm end
+    return label
 end
 
 -- Returns the database for the selected character, or the player by default.
@@ -93,6 +107,12 @@ function ns:InitDB()
     end
 
     local charKey = ns:GetCurrentCharKey()
+    -- The player GUID can be unavailable during ADDON_LOADED; retry on entering world.
+    if not charKey then return end
+    local name = UnitName("player")
+    if UnitFullName then name = UnitFullName("player") or name end
+    local realm = GetRealmName() or "Forever"
+    local className, class = UnitClass("player")
     local existing = SagaLogDB.chars[charKey] ~= nil
     ns.PlayerCharKey = charKey
     ns.ViewedCharKey = ns.ViewedCharKey or charKey
@@ -107,9 +127,12 @@ function ns:InitDB()
     local pDB = SagaLogDB.chars[charKey]
     pDB.active = pDB.active or {}
     pDB.history = pDB.history or {}
+    pDB.guid, pDB.name, pDB.realm = charKey, name, realm
+    pDB.class, pDB.className = class, className
     pDB.level = UnitLevel("player")
+    -- Do not assign an old Name-Realm record to the first character that logs in:
+    -- its tasks may already belong to multiple same-name characters. Leave it selectable.
     if SagaLogDB.debugLogging then
-        local _, class = UnitClass("player")
         ns:DebugLog("Character:", charKey, existing and "(existing)" or "(new)", "class:", class, "level:", pDB.level)
     end
 end
@@ -118,7 +141,7 @@ function ns:AddActiveTask(db, task, charKey)
     local text = string.lower(task.text:match("^%s*(.-)%s*$"))
     for _, existing in ipairs(db.active) do
         if string.lower(existing.text:match("^%s*(.-)%s*$")) == text then
-            print(string.format(ns.L["MSG_DUPLICATE"], task.text, charKey))
+            print(string.format(ns.L["MSG_DUPLICATE"], task.text, ns:GetCharacterLabel(charKey)))
             break
         end
     end
@@ -157,11 +180,11 @@ function ns:CopyTaskToChar(task, targetCharKey)
 
     -- Records the sender when the task is sent to another character
     if targetCharKey ~= ns.PlayerCharKey then
-        copy.fromChar = (ns.PlayerCharKey or "Alt"):match("^([^-]+)")
+        copy.fromChar = ns:GetCharacterLabel(ns.PlayerCharKey)
     end
 
     ns:AddActiveTask(targetDB, copy, targetCharKey)
-    print(string.format(ns.L["MSG_COPIED"], copy.text, targetCharKey))
+    print(string.format(ns.L["MSG_COPIED"], copy.text, ns:GetCharacterLabel(targetCharKey)))
 end
 
 -- Moves completed tasks from a character's active list to history.

@@ -140,6 +140,14 @@ end
 -- Central event frame handling initialization, combat log boss kills, and live progress updates
 local eventFrame = CreateFrame("Frame")
 local startupTraceActive = true
+local loginTasksArchived = false
+
+local function ArchiveLoginTasks()
+    if not loginTasksArchived and ns.PlayerCharKey then
+        ns:ArchiveCompletedTasks(ns.PlayerCharKey)
+        loginTasksArchived = true
+    end
+end
 
 local function TraceStartupStep(label, callback)
     ns:DebugLog("Startup step begin:", label)
@@ -184,7 +192,7 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     if event == "ADDON_LOADED" and arg1 == addonName then
         TraceStartupStep("ADDON_LOADED InitDB", function() ns:InitDB() end)
         TraceStartupStep("ADDON_LOADED BuildReputationStandings", function() ns:BuildReputationStandings() end)
-        TraceStartupStep("ADDON_LOADED ArchiveCompletedTasks", function() ns:ArchiveCompletedTasks(ns.PlayerCharKey) end)
+        TraceStartupStep("ADDON_LOADED ArchiveCompletedTasks", ArchiveLoginTasks)
         if ns.UpdateMinimapPosition then
             TraceStartupStep("ADDON_LOADED UpdateMinimapPosition", function() ns:UpdateMinimapPosition() end)
         end
@@ -193,6 +201,7 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         end
     elseif event == "PLAYER_ENTERING_WORLD" then
         TraceStartupStep("PLAYER_ENTERING_WORLD InitDB", function() ns:InitDB() end)
+        TraceStartupStep("PLAYER_ENTERING_WORLD ArchiveCompletedTasks", ArchiveLoginTasks)
         TraceStartupStep("PLAYER_ENTERING_WORLD ScanLegacyAchievements", function() ns:ScanLegacyAchievements() end)
         TraceStartupStep("PLAYER_ENTERING_WORLD CheckAllProgress", function() ns:CheckAllProgress() end)
         TraceStartupStep("PLAYER_ENTERING_WORLD NotifyIncomingTasks", function() ns:NotifyIncomingTasks() end)

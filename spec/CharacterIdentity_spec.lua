@@ -1,0 +1,180 @@
+-- Standalone regression tests with a small WoW API stub. Run from the repository root.
+local checks = 0
+local function equal(actual, expected, message)
+    checks = checks + 1
+    assert(actual == expected, message .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual))
+end
+
+local player = { name = "Isolver", realm = "Forever", class = "HUNTER", className = "Hunter" }
+function UnitGUID() return player.guid end
+function UnitName() return player.name end
+function UnitClass() return player.className, player.class end
+function UnitLevel() return 60 end
+function GetRealmName() return player.realm end
+function GetTime() return 0 end
+LOCALIZED_CLASS_NAMES_MALE = { HUNTER = "Hunter", WARLOCK = "Warlock" }
+
+local ns = {}
+local function loadAddon(path)
+    assert(loadfile(path))("SagaLog", ns)
+end
+loadAddon("Locales/enUS.lua")
+loadAddon("Core/Database.lua")
+SagaLogDB.debugLogging = false
+
+ns:InitDB()
+equal(ns.PlayerCharKey, nil, "Missing GUID defers character initialization")
+equal(next(SagaLogDB.chars), nil, "Missing GUID does not create a name-based record")
+
+local legacy = { active = { { type = "text", text = "Existing task" } }, history = {} }
+SagaLogDB.chars["Isolver-Forever"] = legacy
+player.guid = "Player-1-00000001"
+ns:InitDB()
+local hunterKey, hunterDB = ns.PlayerCharKey, ns:GetViewedDB()
+equal(hunterKey, player.guid, "Character key uses GUID")
+equal(hunterDB.name, "Isolver", "Name is stored as display metadata")
+equal(hunterDB.class, "HUNTER", "Class is stored as display metadata")
+equal(ns:GetCharacterLabel(hunterKey), "Isolver (Hunter)", "Class disambiguates first names")
+equal(SagaLogDB.chars["Isolver-Forever"], legacy, "Ambiguous legacy data remains intact")
+equal(#legacy.active, 1, "Legacy tasks are not removed")
+equal(#hunterDB.active, 0, "Legacy tasks are not assigned to an arbitrary character")
+equal(ns:GetCharacterLabel("Isolver-Forever"), "Isolver (previous data)", "Legacy data is clearly labeled")
+
+-- Simulate logging into a second character while retaining account SavedVariables.
+ns.PlayerCharKey, ns.ViewedCharKey = nil, nil
+player.guid, player.class, player.className = "Player-1-00000002", "WARLOCK", "Warlock"
+ns:InitDB()
+local warlockKey, warlockDB = ns.PlayerCharKey, ns:GetViewedDB()
+equal(warlockDB == hunterDB, false, "Same-name characters have independent databases")
+equal(ns:GetCharacterLabel(warlockKey, true), "Isolver (Warlock) - Forever", "Dropdown label includes class and realm")
+equal(ns:GetCharacterLabel(hunterKey), "Isolver (Hunter)", "Other character metadata survives login")
+local task = { type = "text", text = "New task", tags = { "bank" }, done = true }
+ns:CopyTaskToChar(task, hunterKey)
+equal(#hunterDB.active, 1, "Copy reaches the selected GUID")
+equal(#warlockDB.active, 0, "Copy does not alter sender tasks")
+equal(hunterDB.active[1].fromChar, "Isolver (Warlock)", "Sender is readable rather than a GUID")
+equal(hunterDB.active[1].tags == task.tags, false, "Copied tags remain independent")
+
+function UnitFullName() return "Isolver Banker", player.realm end
+ns:InitDB()
+equal(ns:GetViewedDB(), warlockDB, "Repeated initialization preserves the database")
+equal(ns:GetCharacterLabel(warlockKey), "Isolver Banker (Warlock)", "Full name is used when the client provides it")
+
+-- Exercise real dropdown callbacks and layout transitions without a running game.
+local objects, named = {}, {}
+local methods = {}
+local function widget(kind, name, parent)
+    local object = setmetatable({ kind = kind, name = name, parent = parent, points = {}, scripts = {}, shown = true }, { __index = methods })
+    objects[#objects + 1] = object
+    if name then named[name] = object end
+    return object
+end
+function methods:SetPoint(point, ...) self.points[point] = { ... } end
+function methods:ClearAllPoints() self.points = {} end
+function methods:SetScript(event, callback) self.scripts[event] = callback end
+function methods:HookScript(event, callback) self.scripts[event] = callback end
+function methods:SetText(text) self.text = text end
+function methods:GetText() return self.text or "" end
+function methods:SetSize(width, height) self.width, self.height = width, height end
+function methods:SetWidth(width) self.width = width end
+function methods:SetHeight(height) self.height = height end
+function methods:SetParent(parent) self.parent = parent end
+function methods:SetShown(shown) self.shown = shown end
+function methods:Show() self.shown = true end
+function methods:Hide() self.shown = false end
+function methods:IsShown() return self.shown end
+function methods:GetName() return self.name end
+function methods:CreateTexture() return widget("Texture", nil, self) end
+function methods:CreateFontString() return widget("FontString", nil, self) end
+function methods:SetScrollChild(child) self.scrollChild = child end
+function methods:Click() self.scripts.OnClick(self) end
+for _, method in ipairs({ "SetMovable", "EnableMouse", "RegisterForDrag", "SetTextColor", "SetColorTexture",
+    "SetBackdrop", "SetBackdropColor", "SetBackdropBorderColor", "SetTexture", "SetHighlightTexture",
+    "SetVertexColor", "SetJustifyH", "SetWordWrap", "SetAutoFocus", "SetMultiLine", "SetVerticalScroll",
+    "SetAlpha", "RegisterForClicks", "RegisterEvent", "RegisterUnitEvent" }) do
+    methods[method] = function() end
+end
+UIParent = widget("Frame", "UIParent")
+function CreateFrame(kind, name, parent)
+    local object = widget(kind, name, parent)
+    if name == "SagaLogMainFrame" then
+        SagaLogMainFrame = object
+        object.CloseButton = widget("Button", nil, object)
+    end
+    return object
+end
+local menuEntries
+function UIDropDownMenu_Initialize(menu, initialize) menu.initialize = initialize end
+function UIDropDownMenu_CreateInfo() return {} end
+function UIDropDownMenu_AddButton(info) menuEntries[#menuEntries + 1] = info end
+function ToggleDropDownMenu(_, _, menu)
+    menuEntries = {}
+    menu.initialize(menu, 1)
+end
+function hooksecurefunc() end
+function ns:StyleWindow() end
+ns.Theme = { accent = "", green = "", red = "", muted = "", text = "", tag = "" }
+SlashCmdList = {}
+loadAddon("UI/MainFrame.lua")
+
+ToggleDropDownMenu(1, nil, named.SagaLogViewCharDropDown)
+equal(#menuEntries, 4, "Dropdown contains title, both characters, and legacy data")
+local hunterEntry
+for _, entry in ipairs(menuEntries) do
+    if entry.text:find("Isolver %(Hunter%)") then hunterEntry = entry end
+end
+assert(hunterEntry, "Hunter is selectable")
+hunterEntry.func()
+equal(ns:GetViewedDB(), hunterDB, "Dropdown selection uses the full GUID")
+
+local taskScroll, importButton, compactButton, expandButton, characterButton
+for _, object in ipairs(objects) do
+    if object.kind == "ScrollFrame" then taskScroll = object end
+    if object.text == ns.L.IMPORT_BTN then importButton = object end
+    if object.text == "-" then compactButton = object end
+    if object.text == "[ ]" then expandButton = object end
+    if object.text == "Isolver (Hunter) v" then characterButton = object end
+end
+equal(characterButton.width, 210, "Character button has room for a class label")
+equal(importButton.points.BOTTOMLEFT[2], 14, "Action row sits close to the window bottom")
+equal(taskScroll.points.TOPLEFT[4], -106, "Task list starts just below search")
+equal(taskScroll.points.BOTTOMRIGHT[1], SagaLogMainFrame, "Task list bottom uses the window, not nested panel offsets")
+equal(taskScroll.points.BOTTOMRIGHT[4], 118, "Task list leaves room for import controls")
+compactButton:Click()
+equal(taskScroll.points.BOTTOMRIGHT[4], 12, "Compact layout retains its small bottom margin")
+equal(characterButton:IsShown(), false, "Compact layout hides character selection")
+expandButton:Click()
+equal(taskScroll.points.BOTTOMRIGHT[4], 118, "Expanded layout restores the corrected list anchors")
+equal(characterButton:IsShown(), true, "Expanded layout restores character selection")
+
+loadAddon("UI/HistoryFrame.lua")
+ToggleDropDownMenu(1, nil, named.SagaLogHistCharDropDown)
+equal(#menuEntries, 4, "History dropdown retains both GUIDs and legacy data")
+local characterCount = 0
+for _ in pairs(SagaLogDB.chars) do characterCount = characterCount + 1 end
+equal(characterCount, 3, "Relogging never duplicates or deletes a saved character record")
+
+-- A GUID that only becomes available on entering world must still archive once at login.
+function ns:BuildReputationStandings() end
+function ns:ScanLegacyAchievements() end
+function ns:RestartBuffTicker() end
+function ns:CheckProfessionCooldowns() end
+loadAddon("Core/Events.lua")
+function ns:CheckAllProgress() end
+local eventFrame = objects[#objects]
+local handleEvent = eventFrame.scripts.OnEvent
+ns.PlayerCharKey, ns.ViewedCharKey = nil, nil
+player.guid = nil
+handleEvent(eventFrame, "ADDON_LOADED", "SagaLog")
+equal(ns.PlayerCharKey, nil, "Startup event tolerates a missing player GUID")
+table.insert(warlockDB.active, { type = "text", text = "Finished", done = true, completedAt = "2026-12-15 12:00" })
+player.guid = warlockKey
+handleEvent(eventFrame, "PLAYER_ENTERING_WORLD")
+equal(ns:GetViewedDB(), warlockDB, "Entering world completes deferred identity initialization")
+equal(#warlockDB.active, 0, "Deferred login still archives completed tasks")
+equal(#warlockDB.history, 1, "Deferred login preserves completed history")
+table.insert(warlockDB.active, { type = "text", text = "Finished after login", done = true })
+handleEvent(eventFrame, "PLAYER_ENTERING_WORLD")
+equal(#warlockDB.active, 1, "Zone changes do not archive tasks again")
+
+print(string.format("Passed %d character identity and UI regression checks.", checks))

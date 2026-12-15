@@ -113,6 +113,10 @@ Send a task to another character and it follows them across the realm:
 - Copy a task to an alt or export it as text.
 - Receive a login notification for tasks sent or routed to you.
 
+Characters are stored by their unique GUID, not their first name. Character selectors show the name provided by the client and the class, so characters sharing a first name remain distinguishable. Each character must log in once after updating to register its new identity. If the client provides a full name, SagaLog uses it.
+
+Older name-based lists remain available as **previous data** (**Altbestand** in German). Because these lists may already contain tasks from multiple same-name characters, SagaLog does not automatically assign them to one character. Select the old list and use `>` to copy tasks to the appropriate newly registered character; old history remains accessible in Annals.
+
 ### The Hall of Deeds
 
 Completed tasks—whether auto-scribed or checked off by hand—are carried into the history hall:
