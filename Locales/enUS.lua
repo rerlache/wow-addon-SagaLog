@@ -127,9 +127,13 @@ L["INST_CAT_CL_DUNG"]   = "--- Classic Dungeons ---"
 L["INST_CAT_CL_RAID"]   = "--- Classic Raids ---"
 
 -- Minimap Tooltip
-L["MM_LEFT"]            = "Left-Click: Open the SagaLog"
-L["MM_RIGHT"]           = "Right-Click: Open the Hall of Deeds"
+L["MM_LEFT"]            = "Left-Click: Open the task HUD"
+L["MM_RIGHT"]           = "Right-Click: Open the main SagaLog window"
+L["MM_MIDDLE"]          = "Middle-Click: Open SagaLog settings"
 L["MM_DRAG"]            = "Drag: Move the Minimap Raven"
+L["HUD_PIN"]            = "Pin HUD at this position"
+L["HUD_UNPIN"]          = "Unpin HUD to move it"
+L["HUD_RESIZE"]         = "Drag to resize the HUD"
 
 -- Completion Toast
 L["TOAST_TITLE"]        = "A Deed for the Sagas!"

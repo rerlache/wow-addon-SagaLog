@@ -2,6 +2,7 @@ local _, ns = ...
 local L = ns.L
 
 local isCompact = false
+local switchingWindows = false
 local activeTab = "saga"
 ns.ActiveTagFilter = nil -- nil = show all tasks regardless of tag
 
@@ -196,15 +197,18 @@ function ns:SelectMainTab(id)
         isCompact = false
     end
     activeTab = id
+    if not isCompact then
+        SagaLogDB.windowMode = "main"
+        SagaLogDB.windowVisible = true
+    end
     if ApplyModeLayout then ApplyModeLayout() else RefreshTabSelection() end
 end
 
 function ns:OpenMainTab(id)
-    if isCompact then
-        isCompact = false
-    end
+    isCompact = false
     activeTab = id
-    if not frame:IsShown() then frame:Show() end
+    SagaLogDB.windowMode = "main"
+    SagaLogDB.windowVisible = true
     if ApplyModeLayout then ApplyModeLayout() else RefreshTabSelection() end
 end
 
@@ -510,22 +514,53 @@ ApplyModeLayout = function()
     RefreshTabSelection()
 end
 
-compactBtn:SetScript("OnClick", function()
-    local centerX, centerY = frame:GetCenter()
-    isCompact = true
-    taskHud:ShowAt(UIParent, centerX, centerY)
-    frame:Hide()
+function ns:ShowMainFrame()
+    switchingWindows = true
+    SagaLogDB.windowMode = "main"
+    SagaLogDB.windowVisible = true
+    isCompact = false
+    taskHud:Hide()
     ApplyModeLayout()
-end)
+    switchingWindows = false
+end
 
-taskHud:SetButtonHandlers(function()
-    isCompact = false
-    ApplyModeLayout()
-end, function()
-    isCompact = false
-    ApplyModeLayout()
+function ns:ShowTaskHUD()
+    switchingWindows = true
+    SagaLogDB.windowMode = "hud"
+    SagaLogDB.windowVisible = true
+    isCompact = true
+    taskHud:Show()
     frame:Hide()
-end)
+    ApplyModeLayout()
+    switchingWindows = false
+end
+
+function ns:ShowLastWindow()
+    if SagaLogDB.windowMode == "hud" then
+        ns:ShowTaskHUD()
+    else
+        ns:ShowMainFrame()
+    end
+end
+
+function ns:HideMainWindows()
+    switchingWindows = true
+    SagaLogDB.windowVisible = false
+    frame:Hide()
+    taskHud:Hide()
+    switchingWindows = false
+end
+
+function ns:RestoreMainWindowState()
+    if SagaLogDB.windowVisible == false then
+        ns:HideMainWindows()
+    else
+        ns:ShowLastWindow()
+    end
+end
+
+compactBtn:SetScript("OnClick", function() ns:ShowTaskHUD() end)
+taskHud:SetButtonHandlers(function() ns:ShowMainFrame() end, function() ns:HideMainWindows() end)
 
 local function SubmitSingle(input)
     input = input or singleInput
@@ -709,6 +744,9 @@ end
 
 frame:HookScript("OnHide", function()
     FinishTaskDrag(true)
+    if not switchingWindows and SagaLogDB then
+        SagaLogDB.windowVisible = false
+    end
 end)
 
 function ns:RefreshMainFrame()
@@ -925,16 +963,12 @@ archiveNowBtn:SetScript("OnClick", function()
 end)
 
 function ns:ToggleMainFrame()
-    if taskHud:IsShown() then
-        isCompact = false
-        ApplyModeLayout()
-        frame:Hide()
-    elseif frame:IsShown() then
-        frame:Hide()
+    if taskHud:IsShown() or frame:IsShown() then
+        ns:HideMainWindows()
     else
-        frame:Show()
+        ns:ShowLastWindow()
     end
-    if ns.DebugLog then ns:DebugLog("Main window:", frame:IsShown() and "open" or "closed") end
+    if ns.DebugLog then ns:DebugLog("Main window:", SagaLogDB.windowVisible and SagaLogDB.windowMode or "closed") end
 end
 
 -- Prints formatted command and syntax help in chat

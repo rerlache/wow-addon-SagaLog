@@ -191,6 +191,9 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     end
     if event == "ADDON_LOADED" and arg1 == addonName then
         TraceStartupStep("ADDON_LOADED InitDB", function() ns:InitDB() end)
+        if ns.RestoreMainWindowState then
+            TraceStartupStep("ADDON_LOADED RestoreMainWindowState", function() ns:RestoreMainWindowState() end)
+        end
         TraceStartupStep("ADDON_LOADED BuildReputationStandings", function() ns:BuildReputationStandings() end)
         TraceStartupStep("ADDON_LOADED ArchiveCompletedTasks", ArchiveLoginTasks)
         if ns.UpdateMinimapPosition then
@@ -201,6 +204,9 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         end
     elseif event == "PLAYER_ENTERING_WORLD" then
         TraceStartupStep("PLAYER_ENTERING_WORLD InitDB", function() ns:InitDB() end)
+        if ns.RefreshMainFrame then
+            TraceStartupStep("PLAYER_ENTERING_WORLD RefreshMainFrame", function() ns:RefreshMainFrame() end)
+        end
         TraceStartupStep("PLAYER_ENTERING_WORLD ArchiveCompletedTasks", ArchiveLoginTasks)
         TraceStartupStep("PLAYER_ENTERING_WORLD ScanLegacyAchievements", function() ns:ScanLegacyAchievements() end)
         TraceStartupStep("PLAYER_ENTERING_WORLD CheckAllProgress", function() ns:CheckAllProgress() end)

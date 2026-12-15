@@ -93,6 +93,8 @@ end
 function ns:InitDB()
     SagaLogDB.chars = SagaLogDB.chars or {}
     SagaLogDB.minimapAngle = SagaLogDB.minimapAngle or 220
+    SagaLogDB.windowMode = SagaLogDB.windowMode == "hud" and "hud" or "main"
+    if SagaLogDB.windowVisible == nil then SagaLogDB.windowVisible = true end
     if SagaLogDB.completionToastsMuted == nil then
         SagaLogDB.completionToastsMuted = SagaLogDB.completionNotificationsMuted == true
     end

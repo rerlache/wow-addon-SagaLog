@@ -127,9 +127,13 @@ L["INST_CAT_CL_DUNG"]   = "--- Classic Dungeons ---"
 L["INST_CAT_CL_RAID"]   = "--- Classic Raids ---"
 
 -- Minimap Tooltip
-L["MM_LEFT"]            = "Linksklick: SagaLog öffnen/schließen"
-L["MM_RIGHT"]           = "Rechtsklick: Halle der Taten öffnen/schließen"
+L["MM_LEFT"]            = "Linksklick: Aufgaben-HUD öffnen"
+L["MM_RIGHT"]           = "Rechtsklick: SagaLog-Hauptfenster öffnen"
+L["MM_MIDDLE"]          = "Mittelklick: SagaLog-Einstellungen öffnen"
 L["MM_DRAG"]            = "Ziehen: Minimap-Raben bewegen"
+L["HUD_PIN"]            = "HUD an dieser Position anheften"
+L["HUD_UNPIN"]          = "HUD lösen, um es zu verschieben"
+L["HUD_RESIZE"]         = "Ziehen, um die HUD-Größe anzupassen"
 
 -- Completion Toast
 L["TOAST_TITLE"]        = "Eine Tat für die Sagen!"

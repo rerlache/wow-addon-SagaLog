@@ -4,11 +4,23 @@ local L = ns.L
 local TaskHUD = {}
 ns.TaskHUD = TaskHUD
 
+SagaLogDB.hud = SagaLogDB.hud or {}
+local settings = SagaLogDB.hud
+settings.width = tonumber(settings.width) or 360
+settings.height = tonumber(settings.height) or 248
+settings.pinned = settings.pinned == true
+
 local frame = CreateFrame("Frame", "SagaLogTaskHUD", UIParent, "BackdropTemplate")
-frame:SetSize(360, 248)
-frame:SetPoint("CENTER")
+frame:SetSize(settings.width, settings.height)
+if settings.x and settings.y then
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", settings.x, settings.y)
+else
+    frame:SetPoint("CENTER")
+end
 frame:SetFrameStrata("DIALOG")
 frame:SetClampedToScreen(true)
+frame:SetResizable(true)
+frame:SetResizeBounds(300, 190, 720, 620)
 frame:SetBackdrop({
     bgFile = "Interface\\Buttons\\WHITE8X8",
     edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -21,8 +33,17 @@ frame:SetBackdropBorderColor(0.62, 0.48, 0.24, 0.9)
 frame:SetMovable(true)
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
-frame:SetScript("OnDragStart", frame.StartMoving)
-frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+frame:SetScript("OnDragStart", function(self)
+    if not settings.pinned then self:StartMoving() end
+end)
+local function SavePosition()
+    local x, y = frame:GetCenter()
+    if x and y then settings.x, settings.y = x, y end
+end
+frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    SavePosition()
+end)
 frame:Hide()
 TaskHUD.Frame = frame
 
@@ -58,6 +79,26 @@ closeButton:SetScript("OnEnter", function(self)
 end)
 closeButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+local pinButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+pinButton:SetSize(34, 20)
+pinButton:SetPoint("RIGHT", closeButton, "LEFT", -2, 0)
+local function RefreshPinButton()
+    pinButton:SetText(settings.pinned and "●" or "○")
+    pinButton:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(settings.pinned and (L["HUD_UNPIN"] or "Unpin HUD")
+            or (L["HUD_PIN"] or "Pin HUD here"))
+        GameTooltip:Show()
+    end)
+end
+RefreshPinButton()
+pinButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+pinButton:SetScript("OnClick", function()
+    settings.pinned = not settings.pinned
+    SavePosition()
+    RefreshPinButton()
+end)
+
 local scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
 scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -36)
 scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -30, 50)
@@ -77,6 +118,32 @@ addButton:SetText(L["ADD_BTN"])
 input:SetPoint("RIGHT", addButton, "LEFT", -6, 0)
 
 local rows = {}
+
+frame:SetScript("OnSizeChanged", function(_, width, height)
+    settings.width, settings.height = width, height
+    local rowWidth = math.max(1, width - 50)
+    scrollChild:SetWidth(rowWidth)
+    for _, row in ipairs(rows) do row:SetWidth(rowWidth) end
+end)
+
+local resizeGrip = CreateFrame("Button", nil, frame)
+resizeGrip:SetSize(16, 16)
+resizeGrip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 4)
+resizeGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+resizeGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+resizeGrip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+    GameTooltip:SetText(L["HUD_RESIZE"] or "Resize HUD")
+    GameTooltip:Show()
+end)
+resizeGrip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+resizeGrip:SetScript("OnMouseDown", function()
+    frame:StartSizing("BOTTOMRIGHT")
+end)
+resizeGrip:SetScript("OnMouseUp", function()
+    frame:StopMovingOrSizing()
+    SavePosition()
+end)
 
 local function SubmitTask()
     ns:AddTask(input:GetText())
@@ -111,6 +178,7 @@ function TaskHUD:ShowAt(parent, x, y)
     else
         frame:SetPoint("CENTER")
     end
+    SavePosition()
     frame:Show()
 end
 

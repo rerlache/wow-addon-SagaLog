@@ -5,7 +5,7 @@ local btn = CreateFrame("Button", "SagaLogMinimapButton", Minimap)
 btn:SetSize(32, 32)
 btn:SetFrameStrata("MEDIUM")
 btn:SetFrameLevel(8)
-btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+btn:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
 btn:RegisterForDrag("LeftButton")
 btn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
@@ -46,9 +46,11 @@ end)
 
 btn:SetScript("OnClick", function(_, button)
     if button == "LeftButton" then
-        if ns.ToggleMainFrame then ns:ToggleMainFrame() end
+        if ns.ShowTaskHUD then ns:ShowTaskHUD() end
     elseif button == "RightButton" then
-        if ns.ToggleHistoryFrame then ns:ToggleHistoryFrame() end
+        if ns.OpenMainTab then ns:OpenMainTab("saga") end
+    elseif button == "MiddleButton" then
+        if ns.OpenMainTab then ns:OpenMainTab("settings") end
     end
 end)
 
@@ -57,6 +59,7 @@ btn:SetScript("OnEnter", function(self)
     GameTooltip:SetText("SagaLog", 1, 0.82, 0)
     GameTooltip:AddLine(L["MM_LEFT"], 1, 1, 1)
     GameTooltip:AddLine(L["MM_RIGHT"], 1, 1, 1)
+    GameTooltip:AddLine(L["MM_MIDDLE"], 1, 1, 1)
     GameTooltip:AddLine(L["MM_DRAG"], 0.7, 0.7, 0.7)
     GameTooltip:Show()
 end)
