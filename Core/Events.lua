@@ -171,6 +171,8 @@ eventFrame:RegisterEvent("UNIT_HAPPINESS")
 eventFrame:RegisterEvent("UNIT_PET")
 eventFrame:RegisterEvent("UNIT_FLAGS")
 eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+eventFrame:RegisterEvent("PLAYER_ALIVE")
+eventFrame:RegisterEvent("PLAYER_UNGHOST")
 eventFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
 eventFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 eventFrame:RegisterEvent("TRADE_SKILL_SHOW")
@@ -223,6 +225,12 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         if arg1 == "player" then ns:ProfessionCraftSucceeded(arg3) end
     elseif event == "UNIT_AURA" then
         if ns.CheckBuffReminders then ns:CheckBuffReminders() end
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        ns:CheckAllProgress()
+        if ns.FlushPendingReminderChecks then ns:FlushPendingReminderChecks() end
+        ns:FireCallback("COMBAT_ENDED")
+    elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+        if ns.FlushPendingReminderChecks then ns:FlushPendingReminderChecks() end
     elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
         local _, subEvent, _, _, _, _, _, destGUID = CombatLogGetCurrentEventInfo()
         local playerDB = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]

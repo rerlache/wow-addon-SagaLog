@@ -84,6 +84,7 @@ function methods:Show() self.shown = true end
 function methods:Hide() self.shown = false end
 function methods:IsShown() return self.shown end
 function methods:GetName() return self.name end
+function methods:GetCenter() return 400, 300 end
 function methods:CreateTexture() return widget("Texture", nil, self) end
 function methods:CreateFontString() return widget("FontString", nil, self) end
 function methods:SetScrollChild(child) self.scrollChild = child end
@@ -91,7 +92,8 @@ function methods:Click() self.scripts.OnClick(self) end
 for _, method in ipairs({ "SetMovable", "EnableMouse", "RegisterForDrag", "SetTextColor", "SetColorTexture",
     "SetBackdrop", "SetBackdropColor", "SetBackdropBorderColor", "SetTexture", "SetHighlightTexture",
     "SetVertexColor", "SetJustifyH", "SetWordWrap", "SetAutoFocus", "SetMultiLine", "SetVerticalScroll",
-    "SetAlpha", "RegisterForClicks", "RegisterEvent", "RegisterUnitEvent" }) do
+    "SetAlpha", "RegisterForClicks", "RegisterEvent", "RegisterUnitEvent", "SetNormalFontObject",
+    "StopMovingOrSizing", "StartMoving" }) do
     methods[method] = function() end
 end
 UIParent = widget("Frame", "UIParent")
@@ -112,8 +114,16 @@ function ToggleDropDownMenu(_, _, menu)
     menu.initialize(menu, 1)
 end
 function hooksecurefunc() end
+function InCombatLockdown() return false end
 function ns:StyleWindow() end
 ns.Theme = { accent = "", green = "", red = "", muted = "", text = "", tag = "" }
+ns.TaskHUD = { shown = false }
+function ns.TaskHUD:Show() self.shown = true end
+function ns.TaskHUD:Hide() self.shown = false end
+function ns.TaskHUD:IsShown() return self.shown end
+function ns.TaskHUD:SetCount() end
+function ns.TaskHUD:Refresh() end
+function ns.TaskHUD:SetButtonHandlers(onExpand, onClose) self.expand, self.close = onExpand, onClose end
 SlashCmdList = {}
 loadAddon("UI/MainFrame.lua")
 
@@ -127,12 +137,11 @@ assert(hunterEntry, "Hunter is selectable")
 hunterEntry.func()
 equal(ns:GetViewedDB(), hunterDB, "Dropdown selection uses the full GUID")
 
-local taskScroll, importButton, compactButton, expandButton, characterButton
+local taskScroll, importButton, compactButton, characterButton
 for _, object in ipairs(objects) do
     if object.kind == "ScrollFrame" then taskScroll = object end
     if object.text == ns.L.IMPORT_BTN then importButton = object end
-    if object.text == "-" then compactButton = object end
-    if object.text == "[ ]" then expandButton = object end
+    if object.text == "−" then compactButton = object end
     if object.text == "Isolver (Hunter) v" then characterButton = object end
 end
 equal(characterButton.width, 210, "Character button has room for a class label")
@@ -141,11 +150,11 @@ equal(taskScroll.points.TOPLEFT[4], -106, "Task list starts just below search")
 equal(taskScroll.points.BOTTOMRIGHT[1], SagaLogMainFrame, "Task list bottom uses the window, not nested panel offsets")
 equal(taskScroll.points.BOTTOMRIGHT[4], 118, "Task list leaves room for import controls")
 compactButton:Click()
-equal(taskScroll.points.BOTTOMRIGHT[4], 12, "Compact layout retains its small bottom margin")
-equal(characterButton:IsShown(), false, "Compact layout hides character selection")
-expandButton:Click()
+equal(ns.TaskHUD:IsShown(), true, "Compact layout shows the separate HUD")
+equal(SagaLogMainFrame:IsShown(), false, "Compact layout hides the main window")
+ns.TaskHUD.expand()
 equal(taskScroll.points.BOTTOMRIGHT[4], 118, "Expanded layout restores the corrected list anchors")
-equal(characterButton:IsShown(), true, "Expanded layout restores character selection")
+equal(SagaLogMainFrame:IsShown(), true, "Expanded layout shows the main window")
 
 loadAddon("UI/HistoryFrame.lua")
 ToggleDropDownMenu(1, nil, named.SagaLogHistCharDropDown)

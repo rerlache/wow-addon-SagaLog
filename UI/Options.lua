@@ -303,7 +303,7 @@ local function RefreshWarlockSelections()
         local id = db and db.warlockDemons and db.warlockDemons[selector.key]
         local text = L["WARLOCK_PET_NONE"]
         if id then
-            text = GetSpellInfo(id) or ("spell:" .. id)
+            text = ns:GetSpellInfoCompat(id) or ("spell:" .. id)
             if not IsSpellKnown(id) then text = string.format(L["WARLOCK_PET_UNLEARNED"], text) end
         end
         UIDropDownMenu_SetText(selector.dropdown, text)

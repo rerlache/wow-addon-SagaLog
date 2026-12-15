@@ -618,8 +618,15 @@ end
 -- Rebuilds the visible task list, applies #Tag filters, and updates counters
 local rowFrames = {}
 local dragState
+local pendingMainRefresh = false
+local pendingSecureRefresh = false
 local function UpdateWeaponAction(row)
-    if InCombatLockdown() then return end
+    if InCombatLockdown() then
+        if row.weaponAction or (row.task and row.task.type == "auto_buff") then
+            pendingSecureRefresh = true
+        end
+        return
+    end
     local action = row.weaponAction
     local macro = row.task and row.isOwnChar and ns:GetBuffTaskMacro(row.task)
     local top, bottom = row:GetTop(), row:GetBottom()
@@ -767,6 +774,13 @@ frame:HookScript("OnHide", function()
 end)
 
 function ns:RefreshMainFrame()
+    -- Row recycling could invalidate the independent secure overlays in combat.
+    if InCombatLockdown() then
+        pendingMainRefresh = true
+        pendingSecureRefresh = true
+        return
+    end
+    pendingMainRefresh = false
     if ns.DebugSnapshot then ns:DebugSnapshot() end
     local db = ns:GetViewedDB()
     if not db or not db.active then return end
@@ -830,7 +844,13 @@ function ns:RefreshMainFrame()
                 row:SetSize(286, 20)
                 row:SetScript("OnUpdate", UpdateWeaponAction)
                 row:SetScript("OnHide", function(self)
-                    if self.weaponAction and not InCombatLockdown() then self.weaponAction:Hide() end
+                    if self.weaponAction then
+                        if InCombatLockdown() then
+                            pendingSecureRefresh = true
+                        else
+                            self.weaponAction:Hide()
+                        end
+                    end
                 end)
 
                 row.dragBtn = CreateFrame("Button", nil, row)
@@ -942,6 +962,19 @@ function ns:RefreshMainFrame()
 
     scrollChild:SetHeight(math.max(1, visibleIndex * 20))
 end
+
+ns:RegisterCallback("REMINDERS_CHANGED", function()
+    ns:RefreshMainFrame()
+end)
+
+ns:RegisterCallback("COMBAT_ENDED", function()
+    if InCombatLockdown() then return end
+    if pendingMainRefresh then ns:RefreshMainFrame() end
+    if pendingSecureRefresh then
+        pendingSecureRefresh = false
+        for _, row in ipairs(rowFrames) do UpdateWeaponAction(row) end
+    end
+end)
 
 mainReady = true
 RefreshTabSelection()

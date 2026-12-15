@@ -125,7 +125,7 @@ function ns:ProfessionCraftSucceeded(spellID)
             local info = C_TradeSkillUI.GetRecipeInfo(id)
             if not info or not info.learned then return end
             if ns.DebugLog then ns:DebugLog("Profession craft:", info.name or spellID, "recipe:", id) end
-            local cast = { name = info.name or GetSpellInfo(id) or ("spell:" .. id) }
+            local cast = { name = info.name or ns:GetSpellInfoCompat(id) or ("spell:" .. id) }
             pendingCasts[id] = cast
             ns:ScanProfessionCooldowns()
             for _, delay in ipairs({ 0.2, 1, 3 }) do

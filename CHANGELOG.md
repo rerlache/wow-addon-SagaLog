@@ -12,6 +12,8 @@ The skalds record every notable change to **SagaLog** in this scroll.
 - Resize, pin, and persist the HUD's position and dimensions; restore the last visible main-window/HUD mode on login. Minimap left-, right-, and middle-click now open the HUD, main frame, and settings respectively.
 
 ### Fixed
+- Use modern-first compatibility lookups for consumable item spells and previously unwrapped spell names in profession reminders and warlock options.
+- Defer buff, consumable, weapon, and pet reminder scans during combat or while dead, and defer secure reminder overlay updates until combat ends.
 - Preserve the main window's own position when minimizing to the HUD and restore it independently of the HUD's position, including after reload.
 - **The Skald's Signposts:** Draw the HUD pin without unsupported font symbols and give all main-window tabs Nordic-flavoured English and German names.
 - Store characters by GUID instead of first name and realm, so same-name Forever characters keep separate task lists. Show character names and classes in character selectors and preserve ambiguous older lists as selectable previous data.

@@ -1,4 +1,26 @@
 local _, ns = ...
+local pendingReminderCheck = false
+
+local function DeferReminderCheck()
+    if InCombatLockdown() or UnitIsDeadOrGhost("player") then
+        pendingReminderCheck = true
+        return true
+    end
+    return false
+end
+
+function ns:FlushPendingReminderChecks()
+    if not pendingReminderCheck or DeferReminderCheck() then return end
+    pendingReminderCheck = false
+    ns:CheckBuffReminders()
+end
+
+local function NotifyReminderChanges(changed)
+    if changed and ns.ViewedCharKey == ns.PlayerCharKey then
+        ns:FireCallback("REMINDERS_CHANGED")
+    end
+end
+
 local function GetItemInfoCompat(itemInfo)
     if C_Item and C_Item.GetItemInfo then
         return C_Item.GetItemInfo(itemInfo)
@@ -8,13 +30,23 @@ local function GetItemInfoCompat(itemInfo)
     end
 end
 
-local function GetSpellInfoCompat(spellID)
-    if type(_G.GetSpellInfo) == "function" then
-        return _G.GetSpellInfo(spellID)
+local function GetItemSpellCompat(itemID)
+    if C_Item and type(C_Item.GetItemSpell) == "function" then
+        return C_Item.GetItemSpell(itemID)
     end
+    if type(_G.GetItemSpell) == "function" then
+        return _G.GetItemSpell(itemID)
+    end
+end
 
+local function GetSpellInfoCompat(spellID)
     local spellAPI = C_Spell
-    if not spellAPI then return nil end
+    if not spellAPI or (not spellAPI.GetSpellInfo and not spellAPI.GetSpellName) then
+        if type(_G.GetSpellInfo) == "function" then
+            return _G.GetSpellInfo(spellID)
+        end
+        return nil
+    end
 
     local spellInfo = spellAPI.GetSpellInfo and spellAPI.GetSpellInfo(spellID)
     local name = spellAPI.GetSpellName and spellAPI.GetSpellName(spellID)
@@ -26,6 +58,10 @@ local function GetSpellInfoCompat(spellID)
 
     local rank = spellAPI.GetSpellSubtext and spellAPI.GetSpellSubtext(spellID)
     return name, rank
+end
+
+function ns:GetSpellInfoCompat(spellID)
+    return GetSpellInfoCompat(spellID)
 end
 
 local function IsSpellKnownCompat(spellID)
@@ -134,9 +170,16 @@ end
 
 -- Known Classic / Forever "Well Fed" Spell IDs
 local WELL_FED_SPELL_IDS = {
-    [19705] = true, [19706] = true, [19708] = true, [19709] = true,
-    [19710] = true, [19711] = true, [24799] = true, [24870] = true,
-    [25694] = true, [25941] = true,
+    [19705] = true,
+    [19706] = true,
+    [19708] = true,
+    [19709] = true,
+    [19710] = true,
+    [19711] = true,
+    [24799] = true,
+    [24870] = true,
+    [25694] = true,
+    [25941] = true,
 }
 
 -- Known Sleeping Bag Item & Spell IDs (SoD / Forever)
@@ -198,7 +241,8 @@ function ns:GetBagConsumables()
             local itemLink = GetContainerItemLinkCompat(bag, slot)
             if itemLink then
                 local itemID = tonumber(itemLink:match("item:(%d+)"))
-                local itemName, _, _, _, itemMinLevel, itemType, itemSubType, _, _, _, _, itemClassID, itemSubClassID = GetItemInfoCompat(itemLink)
+                local itemName, _, _, _, itemMinLevel, itemType, itemSubType, _, _, _, _, itemClassID, itemSubClassID =
+                GetItemInfoCompat(itemLink)
                 if itemID and itemName then
                     local lowerName = string.lower(itemName)
                     if SLEEPING_BAG_ITEM_IDS[itemID] or lowerName:find("sleeping bag", 1, true) or lowerName:find("schlafsack", 1, true) then
@@ -237,10 +281,26 @@ end
 -- Compare localized spell names so every learned rank of a shaman imbue is recognized.
 local WEAPON_IMBUE_SPELL_IDS = { 8017, 8024, 8033, 8232 }
 local POISON_ITEM_IDS = {
-    [6947] = true, [6949] = true, [6950] = true, [8926] = true, [8927] = true, [8928] = true,
-    [2892] = true, [2893] = true, [8984] = true, [8985] = true, [20844] = true,
-    [3775] = true, [3776] = true, [5237] = true, [6951] = true, [9186] = true,
-    [10918] = true, [10920] = true, [10921] = true, [10922] = true,
+    [6947] = true,
+    [6949] = true,
+    [6950] = true,
+    [8926] = true,
+    [8927] = true,
+    [8928] = true,
+    [2892] = true,
+    [2893] = true,
+    [8984] = true,
+    [8985] = true,
+    [20844] = true,
+    [3775] = true,
+    [3776] = true,
+    [5237] = true,
+    [6951] = true,
+    [9186] = true,
+    [10918] = true,
+    [10920] = true,
+    [10921] = true,
+    [10922] = true,
 }
 
 function ns:GetWeaponBuffSpellLabel(id)
@@ -333,6 +393,7 @@ function ns:GetWeaponBuffChoices()
 end
 
 function ns:CheckWeaponBuffReminders()
+    if DeferReminderCheck() then return end
     local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
     if not db or not db.active then return end
     local enabled = SagaLogDB.autoWeaponBuffs == true
@@ -346,7 +407,7 @@ function ns:CheckWeaponBuffReminders()
     local changed = false
     local hands = {
         { slot = 16, buffType = "weapon_main", label = ns.L["BUFF_MAIN_HAND"], key = "selectedMainHandBuff", enchanted = hasMain, ms = mainMS },
-        { slot = 17, buffType = "weapon_off", label = ns.L["BUFF_OFF_HAND"], key = "selectedOffHandBuff", enchanted = hasOff, ms = offMS },
+        { slot = 17, buffType = "weapon_off",  label = ns.L["BUFF_OFF_HAND"],  key = "selectedOffHandBuff",  enchanted = hasOff,  ms = offMS },
     }
     for _, hand in ipairs(hands) do
         local link = enabled and GetInventoryItemLink("player", hand.slot)
@@ -359,7 +420,9 @@ function ns:CheckWeaponBuffReminders()
         if not enabled or classID ~= 2 then
             if task then
                 for i, existing in ipairs(db.active) do
-                    if existing == task then table.remove(db.active, i); break end
+                    if existing == task then
+                        table.remove(db.active, i); break
+                    end
                 end
                 changed = true
             end
@@ -378,7 +441,8 @@ function ns:CheckWeaponBuffReminders()
                 changed = true
             end
             if task then
-                local text = selected and string.format(ns.L["BUFF_WEAPON_TASK"], hand.label, selected.name) or task.text
+                local text = selected and string.format(ns.L["BUFF_WEAPON_TASK"], hand.label, selected.name) or task
+                .text
                 local source = selected and selected.key or nil
                 if task.done ~= done or task.text ~= text or task.weaponBuffSource ~= source then
                     task.done, task.text, task.weaponBuffSource = done, text, source
@@ -387,9 +451,7 @@ function ns:CheckWeaponBuffReminders()
             end
         end
     end
-    if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then
-        ns:RefreshMainFrame()
-    end
+    NotifyReminderChanges(changed)
 end
 
 function ns:GetConsumableBuffChoices()
@@ -428,11 +490,11 @@ local function GetPetReminderSpell()
 end
 
 local WARLOCK_DEMONS = {
-    { spellID = 688, creatureID = 416 },
-    { spellID = 697, creatureID = 1860 },
-    { spellID = 712, creatureID = 1863 },
-    { spellID = 691, creatureID = 417 },
-    { spellID = 30146, creatureID = 17252 },
+    { spellID = 688,    creatureID = 416 },
+    { spellID = 697,    creatureID = 1860 },
+    { spellID = 712,    creatureID = 1863 },
+    { spellID = 691,    creatureID = 417 },
+    { spellID = 30146,  creatureID = 17252 },
     { spellID = 427733, creatureID = 213450 },
 }
 
@@ -498,6 +560,7 @@ function ns:GetBuffTaskMacro(task)
 end
 
 function ns:CheckConsumableReminders()
+    if DeferReminderCheck() then return end
     local db = ns.PlayerCharKey and SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
     if not db or not db.active then return end
     local selected = SagaLogDB.selectedConsumableIDs or {}
@@ -521,7 +584,7 @@ function ns:CheckConsumableReminders()
     for _, id in ipairs(ids) do
         local task = tasks[id]
         local name = GetItemInfoCompat(id)
-        local spellName, spellID = GetItemSpell(id)
+        local spellName, spellID = GetItemSpellCompat(id)
         local remaining
         if spellName then
             for index = 1, 40 do
@@ -546,10 +609,11 @@ function ns:CheckConsumableReminders()
             changed = true
         end
     end
-    if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then ns:RefreshMainFrame() end
+    NotifyReminderChanges(changed)
 end
 
 function ns:CheckPetHappinessReminder()
+    if DeferReminderCheck() then return end
     local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
     if not db or not db.active then return end
     local spellID, spellName = GetPetReminderSpell()
@@ -561,8 +625,12 @@ function ns:CheckPetHappinessReminder()
     local changed = false
     if spellID and taskText and not task then
         table.insert(db.active, {
-            type = "auto_buff", buffType = "pet_happiness",
-            text = taskText, petSpellID = spellID, tag = "Pet", done = false,
+            type = "auto_buff",
+            buffType = "pet_happiness",
+            text = taskText,
+            petSpellID = spellID,
+            tag = "Pet",
+            done = false,
         })
         changed = true
     elseif spellID and taskText and task then
@@ -572,14 +640,17 @@ function ns:CheckPetHappinessReminder()
         end
     elseif (not spellID or not taskText) and task then
         for i, existing in ipairs(db.active) do
-            if existing == task then table.remove(db.active, i); break end
+            if existing == task then
+                table.remove(db.active, i); break
+            end
         end
         changed = true
     end
-    if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then ns:RefreshMainFrame() end
+    NotifyReminderChanges(changed)
 end
 
 function ns:CheckWarlockPetReminder()
+    if DeferReminderCheck() then return end
     local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
     if not db or not db.active then return end
     local spellID = GetWarlockPetReminder()
@@ -590,8 +661,12 @@ function ns:CheckWarlockPetReminder()
         local text = string.format(ns.L["WARLOCK_PET_TASK"], name)
         if not task then
             table.insert(db.active, {
-                type = "auto_buff", buffType = "warlock_pet",
-                text = text, petSpellID = spellID, tag = "Pet", done = false,
+                type = "auto_buff",
+                buffType = "warlock_pet",
+                text = text,
+                petSpellID = spellID,
+                tag = "Pet",
+                done = false,
             })
             changed = true
         elseif task.petSpellID ~= spellID or task.text ~= text or task.done then
@@ -600,20 +675,22 @@ function ns:CheckWarlockPetReminder()
         end
     elseif task then
         for i, existing in ipairs(db.active) do
-            if existing == task then table.remove(db.active, i); break end
+            if existing == task then
+                table.remove(db.active, i); break
+            end
         end
         changed = true
     end
-    if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then ns:RefreshMainFrame() end
+    NotifyReminderChanges(changed)
 end
 
 -- Evaluates buff timers against the configured reactivate threshold.
 function ns:CheckBuffReminders()
+    if DeferReminderCheck() then return end
+    pendingReminderCheck = false
     ns:CheckPetHappinessReminder()
     ns:CheckWarlockPetReminder()
-    if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
     ns:CheckConsumableReminders()
-    if SagaLogDB.autoBuffs == false and not SagaLogDB.autoWeaponBuffs then return end
     ns:CheckWeaponBuffReminders()
     if SagaLogDB.autoBuffs == false then return end
 
@@ -690,9 +767,7 @@ function ns:CheckBuffReminders()
         end
     end
 
-    if changed and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then
-        ns:RefreshMainFrame()
-    end
+    NotifyReminderChanges(changed)
 end
 
 -- Starts or restarts the periodic buff check ticker using the configured interval

@@ -6,6 +6,7 @@
 - **Engine & API:** Forever runs on the modern Retail 12.0+ (Midnight) engine, **NOT** Classic Era.
   - Use modern `C_*` namespaces (`C_Spell`, `C_Container`, `C_AddOns`, `C_Timer`, `C_Item`, `C_Map`) and modern `(self, event, ...)` handler signatures.
   - Never use removed legacy Classic globals (`GetSpellInfo`, `GetContainerItemInfo`, `GetAddOnMetadata`, `InterfaceOptions_AddCategory`) or removed `COMBAT_LOG_EVENT_UNFILTERED` payloads.
+  - Never call the legacy global `GetItemSpell` directly. Use `C_Item.GetItemSpell` through a compatibility helper; only use the legacy global inside that helper when the modern API does not exist.
   - Respect Midnight Secret Value restrictions: never perform arithmetic, string formatting, or comparisons on potentially secret values without `issecretvalue()` checks.
   - Do not reference Retail-only systems absent in Forever (Warbanks, Mythic+, Dragonriding, or Retail-only continents/currencies).
 
@@ -76,3 +77,35 @@ Whenever creating, renaming, or deleting any `.lua` or `.xml` file, immediately 
 - **Debugging & Slash Commands:**
   - Never leave raw `print()` calls in code; use `ns:Debug(...)` gated by `db.debug` and prefix user messages with `|cff00ccff[<AddonName>]|r`.
   - Register slash commands cleanly via `SLASH_<ADDONNAME>1` and route subcommands (`toggle`, `config`, `reset`, `debug`) through a single handler in `Core/`.
+
+## 6. Preventing `[ADDON_ACTION_BLOCKED]` & UI Taint
+
+SagaLog includes interactive reminder tasks that cast spells or use items on click. Strictly follow these rules to prevent protected-action errors and taint:
+
+- **Never Call Protected Functions Directly:**
+  - **NEVER** call `CastSpellByName`, `CastSpell`, `UseItemByName`, `UseContainerItem`, `RunMacroText`, or `TargetUnit` directly from Lua `OnClick` handlers.
+  - All spell casts and item uses **must** go through a button inheriting `SecureActionButtonTemplate` configured out of combat with `button:SetAttribute("type", "spell")` (and `"spell"`, spellName/ID) or `button:SetAttribute("type", "item")` (and `"item"`, itemName/"bag slot").
+  - Register `"AnyUp"` / `"AnyDown"` clicks properly (`button:RegisterForClicks("AnyUp", "AnyDown")`) to match the client's `ActionButtonUseKeyDown` CVar.
+- **Strict `InCombatLockdown()` Guard & Deferred Queue:**
+  - **NEVER** call `:SetAttribute()`, `:Show()`, `:Hide()`, `:ClearAllPoints()`, `:SetPoint()`, `:SetSize()`, or `:SetParent()` on any `SecureActionButtonTemplate` frame—or any ancestor frame containing a secure button—while `InCombatLockdown()` is `true`.
+  - If a reminder updates or completes during combat (`BuffWatcher` tick or aura change), update only non-secure text/icons or queue the secure button change in a pending table and flush it inside `PLAYER_REGEN_ENABLED`.
+- **Keep Secure Buttons Decoupled from Dynamic Scroll Rows:**
+  - Do not dynamically recycle or re-anchor `SecureActionButtonTemplate` buttons inside a scrolling list while in combat; either lock list reordering/filtering during combat or overlay/pool secure buttons safely outside combat.
+- **Zero Taint Practices:**
+  - Never overwrite or directly hook Blizzard global functions (`hooksecurefunc` only—never `OriginalFunc = MyFunc`).
+  - Never write to `_G` tables, Blizzard frame properties, or protected CVars from addon code.
+  - Always pass `local addonName, ns = ...` instead of storing addon state on global variables.
+
+## 7. Standard UI Integration: Game Options & Minimap Button
+
+Every addon with user settings or a main window must include both Blizzard Game Options registration and a draggable minimap button:
+
+- **Blizzard Game Options -> AddOns Integration (`UI/Options.lua`):**
+  - If the addon has configurable options, always register them under **Escape -> Options -> AddOns** using Blizzard's modern `Settings` API (`Settings.RegisterCanvasLayoutCategory(optionsFrame, addonDisplayName)` or `Settings.RegisterVerticalLayoutCategory(addonDisplayName)` followed by `Settings.RegisterAddOnCategory(category)`).
+  - Never use removed legacy functions (`InterfaceOptions_AddCategory`, `InterfaceOptionsFrame_OpenToCategory`).
+  - Expose a helper `ns.UI:OpenOptions()` that calls `Settings.OpenToCategory(category:GetID())` (checking `InCombatLockdown()` first, since opening Blizzard's Settings panel in combat can taint/block).
+- **Draggable Minimap Button Outside the Rim (`UI/MinimapButton.lua`):**
+  - Always create a draggable minimap button parented to `Minimap` (`31x31` or `32x32` size, `Minimap-TrackingBorder` ring overlay, and addon icon texture).
+  - Position it **slightly outside the minimap edge** using polar coordinates (`radius = 104`, `x = math.cos(angle) * 104`, `y = math.sin(angle) * 104` relative to `Minimap` center) rather than inside or overlapping the map face.
+  - Persist the saved angle (e.g., `db.minimapAngle`, defaulting to `math.rad(220)`) and optional visibility toggle (`db.hideMinimapButton`) in `SavedVariables`.
+  - Support dragging smoothly around the `Minimap` circumference via `OnDragStart`/`OnDragStop` + `GetCursorPosition()` atan2 calculation, plus `LeftButton` (toggle main frame) and `RightButton` (open options/secondary view) clicks with a `GameTooltip`.

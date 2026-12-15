@@ -4,6 +4,23 @@ SagaLogDB.debugLogging = true
 
 local debugState = {}
 
+-- Internal notifications keep reminder state independent from the UI.
+local callbacks = {}
+function ns:RegisterCallback(event, handler)
+    local handlers = callbacks[event]
+    if not handlers then
+        handlers = {}
+        callbacks[event] = handlers
+    end
+    table.insert(handlers, handler)
+end
+
+function ns:FireCallback(event, ...)
+    local handlers = callbacks[event]
+    if not handlers then return end
+    for _, handler in ipairs(handlers) do handler(...) end
+end
+
 function ns:DebugLog(...)
     if not SagaLogDB or not SagaLogDB.debugLogging then return end
     local parts = {}
