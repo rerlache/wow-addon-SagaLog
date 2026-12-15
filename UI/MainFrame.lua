@@ -58,7 +58,7 @@ taskHud:Hide()
 -- Minimize control sits below, rather than in, the title bar.
 local compactBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 compactBtn:SetSize(24, 24)
-compactBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -36)
+compactBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 72, -36)
 compactBtn:SetText("−")
 compactBtn:SetNormalFontObject("GameFontNormalLarge")
 compactBtn:SetScript("OnEnter", function(self)
@@ -155,7 +155,6 @@ local function RefreshTabSelection()
 
     if isCompact then
         taskHud:Show()
-        taskHud:Raise()
         frame:Hide()
         hudTitle:Show()
         hudDivider:Show()
