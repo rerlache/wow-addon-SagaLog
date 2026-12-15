@@ -8,6 +8,9 @@ local historyAutoSized = false
 local historyManualSize = false
 local restoringMainFrameSize = false
 local activeTab = "saga"
+local MAIN_MIN_WIDTH, MAIN_MIN_HEIGHT = 360, 400
+local MAIN_MAX_WIDTH, MAIN_MAX_HEIGHT = 800, 800
+local SIDE_TAB_SIZE, SIDE_TAB_SPACING = 46, 3
 ns.ActiveTagFilter = nil -- nil = show all tasks regardless of tag
 
 function ns:MatchesSearch(text, query)
@@ -37,10 +40,10 @@ end
 
 -- Create main movable ledger window
 local frame = CreateFrame("Frame", "SagaLogMainFrame", UIParent, "PortraitFrameTemplate")
-frame:SetSize(360, 390)
+frame:SetSize(MAIN_MIN_WIDTH, 420)
 frame:SetPoint("CENTER")
 frame:SetResizable(true)
-frame:SetResizeBounds(360, 300, 800, 800)
+frame:SetResizeBounds(MAIN_MIN_WIDTH, MAIN_MIN_HEIGHT, MAIN_MAX_WIDTH, MAIN_MAX_HEIGHT)
 ns:StyleWindow(frame, "SagaLog")
 frame:SetMovable(true)
 frame:EnableMouse(true)
@@ -62,7 +65,8 @@ end
 
 local function SetMainFrameSize(width, height)
     restoringMainFrameSize = true
-    frame:SetSize(width, height)
+    frame:SetSize(math.min(MAIN_MAX_WIDTH, math.max(MAIN_MIN_WIDTH, width)),
+        math.min(MAIN_MAX_HEIGHT, math.max(MAIN_MIN_HEIGHT, height)))
     restoringMainFrameSize = false
 end
 
@@ -100,7 +104,7 @@ compactBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 local sideTabContainer = CreateFrame("Frame", nil, frame)
 sideTabContainer:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, -52)
-sideTabContainer:SetSize(38, 195)
+sideTabContainer:SetSize(SIDE_TAB_SIZE, 5 * SIDE_TAB_SIZE + 4 * SIDE_TAB_SPACING)
 
 local mainTabs = {}
 local tabOrder = 0
@@ -220,8 +224,8 @@ function ns:RegisterMainTab(id, label, panel, refresh)
     panel:Hide()
 
     local button = CreateFrame("Button", nil, sideTabContainer, "BackdropTemplate")
-    button:SetSize(36, 36)
-    button:SetPoint("TOPLEFT", sideTabContainer, "TOPLEFT", 0, -(tabOrder - 1) * 39)
+    button:SetSize(SIDE_TAB_SIZE, SIDE_TAB_SIZE)
+    button:SetPoint("TOPLEFT", sideTabContainer, "TOPLEFT", 0, -(tabOrder - 1) * (SIDE_TAB_SIZE + SIDE_TAB_SPACING))
     button:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -273,7 +277,7 @@ end
 
 function ns:FitMainFrameForHistory(visibleTaskCount)
     if activeTab ~= "annals" or historyManualSize then return end
-    local height = math.min(800, math.max(300, 128 + visibleTaskCount * 20))
+    local height = math.min(MAIN_MAX_HEIGHT, math.max(MAIN_MIN_HEIGHT, 128 + visibleTaskCount * 20))
     if math.abs(frame:GetHeight() - height) < 1 then return end
     historyAutoSizing = true
     historyAutoSized = true

@@ -70,6 +70,10 @@ function methods:SetSize(width, height)
     if self.scripts.OnSizeChanged then self.scripts.OnSizeChanged(self, width, height) end
 end
 
+function methods:SetResizeBounds(minWidth, minHeight, maxWidth, maxHeight)
+    self.resizeBounds = { minWidth, minHeight, maxWidth, maxHeight }
+end
+
 function methods:SetWidth(width) self.width = width end
 
 function methods:SetHeight(height)
@@ -103,8 +107,9 @@ function methods:SetShown(shown) if shown then self:Show() else self:Hide() end 
 
 function methods:GetName() return "mock" end
 
-function CreateFrame(_, name, _, template)
+function CreateFrame(_, name, parent, template)
     local frame = newObject()
+    frame.parent = parent
     if template and template:find("SecureActionButtonTemplate", 1, true) then
         assert(not combat, "Secure button creation during combat")
         secureCreates = secureCreates + 1
@@ -127,7 +132,7 @@ function InCombatLockdown() return combat end
 
 UIParent = newObject()
 SlashCmdList = {}
-SagaLogDB = { windowMode = "main", windowVisible = true }
+SagaLogDB = { windowMode = "main", windowVisible = true, mainFrameSize = { width = 300, height = 250 } }
 local hud = { shown = false, x = 900, y = 700 }
 function hud:Show() self.shown = true end
 
@@ -175,6 +180,21 @@ ns.Theme = { accent = "", green = "", red = "", text = "", muted = "", tag = "" 
 assert(loadfile("UI/MainFrame.lua"))("SagaLog", ns)
 callbacks.DATABASE_READY()
 local main = testMainFrame
+assert(main.resizeBounds[1] == 360 and main.resizeBounds[2] == 400,
+    "Main window must enforce usable minimum resize bounds")
+assert(main:GetWidth() == 360 and main:GetHeight() == 400,
+    "Previously saved small windows must restore at the minimum usable size")
+assert(SagaLogDB.mainFrameSize.width == 300 and SagaLogDB.mainFrameSize.height == 250,
+    "Clamping a restored window must not overwrite saved size")
+SagaLogDB.mainFrameSize = nil
+local sagaTab
+for _, object in ipairs(objects) do
+    if type(rawget(object, "icon")) == "table" and object:GetWidth() == 46 and object:GetHeight() == 46 then
+        sagaTab = object
+        break
+    end
+end
+assert(sagaTab, "Main-window tabs should use larger 46px buttons")
 assert(type(hud.settings) == "function", "HUD settings icon should be wired to the options entry point")
 main.x, main.y = 250, 480
 main.scripts.OnDragStop(main)
@@ -243,6 +263,8 @@ assert(SagaLogDB.mainFrameSize.width == 520 and SagaLogDB.mainFrameSize.height =
 local historyPanel = newObject()
 ns:RegisterMainTab("annals", "Annals", historyPanel, function() end)
 ns:SelectMainTab("annals")
+ns:FitMainFrameForHistory(0)
+assert(main:GetHeight() == 400, "Empty history must not shrink below the main window minimum")
 ns:FitMainFrameForHistory(20)
 assert(main:GetHeight() == 528, "History frame should fit visible history rows")
 assert(SagaLogDB.mainFrameSize.height == 460, "Automatic history sizing must not overwrite saved user size")

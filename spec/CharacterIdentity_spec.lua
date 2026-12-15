@@ -256,7 +256,7 @@ ns:OpenMainTab("annals")
 equal(SagaLogMainFrame.height, 528, "Annals resizes MainFrame to its visible history rows")
 equal(SagaLogDB.mainFrameSize.height, 390, "Annals auto-fit does not replace the saved user height")
 ns:OpenMainTab("saga")
-equal(SagaLogMainFrame.height, 390, "Leaving Annals restores the saved user height")
+equal(SagaLogMainFrame.height, 400, "Leaving Annals clamps old saved heights to the usable minimum")
 warlockDB.history = savedWarlockHistory
 
 -- A GUID that only becomes available on entering world must still archive once at login.

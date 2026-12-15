@@ -10,6 +10,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ### Fixed
 - Avoid nil SavedVariables errors when dropdowns are initialized before SagaLog's database is loaded.
+- Keep the main window large enough to show the task list when resizing, restoring an older size, or auto-fitting the Annals tab.
 
 ### Added
 - Add a SavedVariables schema version and migrate the minimap position from degrees to radians while preserving existing character data.
@@ -19,6 +20,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 - Use the six-cell HUD icon atlas for expand, pin, close, settings, task reordering, and quick-add controls.
 
 ### Changed
+- Enlarge the navigation tabs on the right side of the main window.
 - Move settings, window-position, HUD, task-order, and history persistence operations behind Core database methods and internal UI callbacks.
 - Use dynamic addon asset paths and stop forcing debug logging on at addon load.
 
