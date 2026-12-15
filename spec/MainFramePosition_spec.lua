@@ -153,6 +153,15 @@ function ns:RegisterCallback(event, handler) callbacks[event] = handler end
 
 function ns:DebugLog() end
 
+function ns:SetWindowState(mode, visible)
+    if mode then SagaLogDB.windowMode = mode end
+    if visible ~= nil then SagaLogDB.windowVisible = visible end
+end
+
+function ns:SetMainFramePosition(x, y) SagaLogDB.mainFramePosition = { x = x, y = y } end
+
+function ns:SetMainFrameSize(width, height) SagaLogDB.mainFrameSize = { width = width, height = height } end
+
 function ns:GetCharacterLabel() return "Tester" end
 
 function ns:GetBuffTaskMacro() return "/use item:123" end
@@ -162,6 +171,7 @@ function ns:GetTaskTags() return {} end
 ns.Theme = { accent = "", green = "", red = "", text = "", muted = "", tag = "" }
 
 assert(loadfile("UI/MainFrame.lua"))("SagaLog", ns)
+callbacks.DATABASE_READY()
 local main = testMainFrame
 main.x, main.y = 250, 480
 main.scripts.OnDragStop(main)

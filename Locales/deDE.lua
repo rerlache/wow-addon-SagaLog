@@ -45,6 +45,7 @@ L["WARLOCK_PET_NONE"]                = "Keine Erinnerung"
 L["WARLOCK_PET_UNLEARNED"]           = "%s (nicht erlernt)"
 L["OPTIONS_UNAVAILABLE"]             =
 "|cffffaa00[SagaLog]|r Addon-Optionen nicht verfügbar; ändere Benachrichtigungen im Hauptfenster."
+L["HIDE_MINIMAP_BUTTON"]             = "Minimap-Schaltfläche ausblenden"
 
 -- Buff Reminder Tasks & Messages
 L["PROFESSION_COOLDOWN_TASK"]        = "Herstellung bereit: %s"
@@ -150,8 +151,8 @@ L["INST_CAT_CL_DUNG"]                = "--- Classic Dungeons ---"
 L["INST_CAT_CL_RAID"]                = "--- Classic Raids ---"
 
 -- Minimap Tooltip
-L["MM_LEFT"]                         = "Linksklick: Aufgaben-HUD öffnen"
-L["MM_RIGHT"]                        = "Rechtsklick: SagaLog-Hauptfenster öffnen"
+L["MM_LEFT"]                         = "Linksklick: SagaLog-Fenster umschalten"
+L["MM_RIGHT"]                        = "Rechtsklick: SagaLog-Einstellungen öffnen"
 L["MM_MIDDLE"]                       = "Mittelklick: SagaLog-Einstellungen öffnen"
 L["MM_DRAG"]                         = "Ziehen: Minimap-Raben bewegen"
 L["HUD_PIN"]                         = "HUD an dieser Position anheften"

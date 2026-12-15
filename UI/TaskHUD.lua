@@ -4,11 +4,8 @@ local L = ns.L
 local TaskHUD = {}
 ns.TaskHUD = TaskHUD
 
-SagaLogDB.hud = SagaLogDB.hud or {}
-local settings = SagaLogDB.hud
-settings.width = tonumber(settings.width) or 360
-settings.height = tonumber(settings.height) or 248
-settings.pinned = settings.pinned == true
+local settings = { width = 360, height = 248, pinned = false }
+local settingsReady = false
 
 local frame = CreateFrame("Frame", "SagaLogTaskHUD", UIParent, "BackdropTemplate")
 frame:SetSize(settings.width, settings.height)
@@ -38,7 +35,12 @@ frame:SetScript("OnDragStart", function(self)
 end)
 local function SavePosition()
     local x, y = frame:GetCenter()
-    if x and y then settings.x, settings.y = x, y end
+    if x and y then
+        settings.x, settings.y = x, y
+        if settingsReady then
+            ns:SetHUDSetting("x", x); ns:SetHUDSetting("y", y)
+        end
+    end
 end
 frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
@@ -46,6 +48,28 @@ frame:SetScript("OnDragStop", function(self)
 end)
 frame:Hide()
 TaskHUD.Frame = frame
+local RefreshPinButton
+
+ns:RegisterCallback("DATABASE_READY", function()
+    local saved = ns:GetHUDSettings()
+    if not saved then return end
+    settings = {
+        width = tonumber(saved.width) or 360,
+        height = tonumber(saved.height) or 248,
+        pinned = saved.pinned == true,
+        x = saved.x,
+        y = saved.y,
+    }
+    settingsReady = true
+    frame:SetSize(settings.width, settings.height)
+    frame:ClearAllPoints()
+    if type(settings.x) == "number" and type(settings.y) == "number" then
+        frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", settings.x, settings.y)
+    else
+        frame:SetPoint("CENTER")
+    end
+    RefreshPinButton()
+end)
 
 local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 title:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -7)
@@ -92,7 +116,7 @@ pinBody:SetPoint("TOP", pinHead, "BOTTOM", 0, 0)
 local pinNeedle = pinButton:CreateTexture(nil, "OVERLAY")
 pinNeedle:SetSize(2, 5)
 pinNeedle:SetPoint("TOP", pinBody, "BOTTOM", 0, 0)
-local function RefreshPinButton()
+RefreshPinButton = function()
     local r, g, b = 0.65, 0.65, 0.65
     if settings.pinned then r, g, b = 1, 0.82, 0.2 end
     pinHead:SetColorTexture(r, g, b, 1)
@@ -109,6 +133,7 @@ RefreshPinButton()
 pinButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
 pinButton:SetScript("OnClick", function()
     settings.pinned = not settings.pinned
+    if settingsReady then ns:SetHUDSetting("pinned", settings.pinned) end
     SavePosition()
     RefreshPinButton()
 end)
@@ -161,26 +186,26 @@ local function FinishTaskDrag(cancel)
     for _, row in ipairs(rows) do row:SetAlpha(1) end
 
     if not cancel and state.target and state.target ~= state.task then
-        local slots, tasks, source, target = {}, {}, nil, nil
+        local slots, source, target = {}, nil, nil
         for i, task in ipairs(state.db.active) do
             if task.type ~= "auto_buff" and (not state.filter or ns:TaskHasTag(task, state.filter))
                 and ns:MatchesSearch(task.text, state.search) then
                 table.insert(slots, i)
-                table.insert(tasks, task)
-                if task == state.task then source = #tasks end
-                if task == state.target then target = #tasks end
+                if task == state.task then source = #slots end
+                if task == state.target then target = #slots end
             end
         end
-        if source and target then
-            table.insert(tasks, target, table.remove(tasks, source))
-            for i, slot in ipairs(slots) do state.db.active[slot] = tasks[i] end
-        end
+        if source and target then ns:ReorderActiveTasks(state.db, slots, source, target) end
     end
     ns:RefreshMainFrame()
 end
 
 frame:SetScript("OnSizeChanged", function(_, width, height)
     settings.width, settings.height = width, height
+    if settingsReady then
+        ns:SetHUDSetting("width", width)
+        ns:SetHUDSetting("height", height)
+    end
     local rowWidth = math.max(1, width - 50)
     scrollChild:SetWidth(rowWidth)
     for _, row in ipairs(rows) do row:SetWidth(rowWidth) end
@@ -321,11 +346,11 @@ function TaskHUD:Refresh(db, displayTasks, isOwnChar, activeSearch, activeTagFil
             row.button:SetScript("OnClick", function(_, button)
                 if task.type == "auto_buff" and task.buffType == "profession_cooldown" then
                     ns:DismissProfessionCooldown(taskDB, task)
-                    table.remove(taskDB.active, entry.index)
+                    ns:RemoveActiveTask(taskDB, entry.index)
                 elseif button == "LeftButton" and task.type ~= "auto_buff" then
-                    task.done = not task.done
+                    ns:SetActiveTaskDone(taskDB, entry.index)
                 elseif button == "RightButton" then
-                    table.remove(taskDB.active, entry.index)
+                    ns:RemoveActiveTask(taskDB, entry.index)
                 end
                 ns:RefreshMainFrame()
             end)

@@ -7,11 +7,17 @@ end
 
 local player = { name = "Isolver", realm = "Forever", class = "HUNTER", className = "Hunter" }
 function UnitGUID() return player.guid end
+
 function UnitName() return player.name end
+
 function UnitClass() return player.className, player.class end
+
 function UnitLevel() return 60 end
+
 function GetRealmName() return player.realm end
+
 function GetTime() return 0 end
+
 LOCALIZED_CLASS_NAMES_MALE = { HUNTER = "Hunter", WARLOCK = "Warlock" }
 
 local ns = {}
@@ -20,9 +26,13 @@ local function loadAddon(path)
 end
 loadAddon("Locales/enUS.lua")
 loadAddon("Core/Database.lua")
-SagaLogDB.debugLogging = false
+SagaLogDB = { debugLogging = false, minimapAngle = 220 }
 
 ns:InitDB()
+equal(SagaLogDB.schemaVersion, 1, "SavedVariables receive a schema version")
+equal(math.floor(SagaLogDB.minimapAngle * 1000 + 0.5), math.floor(math.rad(220) * 1000 + 0.5),
+    "Legacy minimap degrees migrate to radians")
+equal(SagaLogDB.debugLogging, false, "Initialization preserves the user's disabled debug setting")
 equal(ns.PlayerCharKey, nil, "Missing GUID defers character initialization")
 equal(next(SagaLogDB.chars), nil, "Missing GUID does not create a name-based record")
 
@@ -55,7 +65,24 @@ equal(#warlockDB.active, 0, "Copy does not alter sender tasks")
 equal(hunterDB.active[1].fromChar, "Isolver (Warlock)", "Sender is readable rather than a GUID")
 equal(hunterDB.active[1].tags == task.tags, false, "Copied tags remain independent")
 
+local mutationDB = { active = { { text = "First", done = false }, { text = "Second", done = false } } }
+ns:SetActiveTaskDone(mutationDB, 1)
+equal(mutationDB.active[1].done, true, "Core toggles active task completion")
+ns:ReorderActiveTasks(mutationDB, { 1, 2 }, 1, 2)
+equal(mutationDB.active[1].text, "Second", "Core reorders active tasks in selected slots")
+ns:RemoveActiveTask(mutationDB, 2)
+equal(#mutationDB.active, 1, "Core removes an active task")
+
+local retentionDB = { active = { { text = "Newest", done = true, completedAt = "2026-12-15 12:00" } }, history = {} }
+for i = 1, 2000 do retentionDB.history[i] = { text = "Older " .. i } end
+SagaLogDB.chars.retention = retentionDB
+ns:ArchiveCompletedTasks("retention")
+equal(#retentionDB.history, 2000, "Archiving respects the 2,000-entry history limit")
+equal(retentionDB.history[1].text, "Newest", "Archiving keeps the latest completion")
+SagaLogDB.chars.retention = nil
+
 function UnitFullName() return "Isolver Banker", player.realm end
+
 ns:InitDB()
 equal(ns:GetViewedDB(), warlockDB, "Repeated initialization preserves the database")
 equal(ns:GetCharacterLabel(warlockKey), "Isolver Banker (Warlock)", "Full name is used when the client provides it")
@@ -64,33 +91,56 @@ equal(ns:GetCharacterLabel(warlockKey), "Isolver Banker (Warlock)", "Full name i
 local objects, named = {}, {}
 local methods = {}
 local function widget(kind, name, parent)
-    local object = setmetatable({ kind = kind, name = name, parent = parent, points = {}, scripts = {}, shown = true }, { __index = methods })
+    local object = setmetatable({ kind = kind, name = name, parent = parent, points = {}, scripts = {}, shown = true },
+        { __index = methods })
     objects[#objects + 1] = object
     if name then named[name] = object end
     return object
 end
 function methods:SetPoint(point, ...) self.points[point] = { ... } end
+
 function methods:ClearAllPoints() self.points = {} end
+
 function methods:SetScript(event, callback) self.scripts[event] = callback end
+
 function methods:HookScript(event, callback) self.scripts[event] = callback end
+
 function methods:SetText(text) self.text = text end
+
 function methods:GetText() return self.text or "" end
+
 function methods:SetSize(width, height) self.width, self.height = width, height end
+
 function methods:SetWidth(width) self.width = width end
+
 function methods:SetHeight(height) self.height = height end
+
 function methods:SetParent(parent) self.parent = parent end
+
 function methods:SetShown(shown) self.shown = shown end
+
 function methods:Show() self.shown = true end
+
 function methods:Hide() self.shown = false end
+
 function methods:IsShown() return self.shown end
+
 function methods:GetName() return self.name end
+
 function methods:GetCenter() return 400, 300 end
+
 function methods:GetWidth() return rawget(self, "width") or 360 end
+
 function methods:GetHeight() return rawget(self, "height") or 390 end
+
 function methods:CreateTexture() return widget("Texture", nil, self) end
+
 function methods:CreateFontString() return widget("FontString", nil, self) end
+
 function methods:SetScrollChild(child) self.scrollChild = child end
+
 function methods:Click() self.scripts.OnClick(self) end
+
 for _, method in ipairs({ "SetMovable", "EnableMouse", "RegisterForDrag", "SetTextColor", "SetColorTexture",
     "SetBackdrop", "SetBackdropColor", "SetBackdropBorderColor", "SetTexture", "SetHighlightTexture",
     "SetVertexColor", "SetJustifyH", "SetWordWrap", "SetAutoFocus", "SetMultiLine", "SetVerticalScroll",
@@ -108,27 +158,42 @@ function CreateFrame(kind, name, parent)
     end
     return object
 end
+
 local menuEntries
 function UIDropDownMenu_Initialize(menu, initialize) menu.initialize = initialize end
+
 function UIDropDownMenu_CreateInfo() return {} end
+
 function UIDropDownMenu_AddButton(info) menuEntries[#menuEntries + 1] = info end
+
 function ToggleDropDownMenu(_, _, menu)
     menuEntries = {}
     menu.initialize(menu, 1)
 end
+
 function hooksecurefunc() end
+
 function InCombatLockdown() return false end
+
 function ns:StyleWindow() end
+
 ns.Theme = { accent = "", green = "", red = "", muted = "", text = "", tag = "" }
 ns.TaskHUD = { shown = false }
 function ns.TaskHUD:Show() self.shown = true end
+
 function ns.TaskHUD:Hide() self.shown = false end
+
 function ns.TaskHUD:IsShown() return self.shown end
+
 function ns.TaskHUD:SetCount() end
+
 function ns.TaskHUD:Refresh() end
+
 function ns.TaskHUD:SetButtonHandlers(onExpand, onClose) self.expand, self.close = onExpand, onClose end
+
 SlashCmdList = {}
 loadAddon("UI/MainFrame.lua")
+ns:FireCallback("DATABASE_READY")
 
 ToggleDropDownMenu(1, nil, named.SagaLogViewCharDropDown)
 equal(#menuEntries, 4, "Dropdown contains title, both characters, and legacy data")
@@ -182,11 +247,16 @@ warlockDB.history = savedWarlockHistory
 
 -- A GUID that only becomes available on entering world must still archive once at login.
 function ns:BuildReputationStandings() end
+
 function ns:ScanLegacyAchievements() end
+
 function ns:RestartBuffTicker() end
+
 function ns:CheckProfessionCooldowns() end
+
 loadAddon("Core/Events.lua")
 function ns:CheckAllProgress() end
+
 local eventFrame = objects[#objects]
 local handleEvent = eventFrame.scripts.OnEvent
 ns.PlayerCharKey, ns.ViewedCharKey = nil, nil

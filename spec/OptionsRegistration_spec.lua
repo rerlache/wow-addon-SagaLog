@@ -3,7 +3,8 @@ local named, nextAnonymous, combat = {}, 0, false
 local methods = {}
 local objectMT = { __index = function(_, key) return methods[key] or function() end end }
 local function newObject(kind, name, parent)
-    local object = setmetatable({ kind = kind, name = name, parent = parent, shown = true, scripts = {}, checked = false }, objectMT)
+    local object = setmetatable(
+    { kind = kind, name = name, parent = parent, shown = true, scripts = {}, checked = false }, objectMT)
     if name then
         assert(not named[name], "Duplicate frame name: " .. name)
         named[name] = object
@@ -13,26 +14,44 @@ local function newObject(kind, name, parent)
     return object
 end
 function methods:SetScript(event, handler) self.scripts[event] = handler end
+
 function methods:CreateFontString() return newObject("FontString", nil, self) end
+
 function methods:SetShown(shown) self.shown = shown end
+
 function methods:Hide() self.shown = false end
+
 function methods:Show()
     self.shown = true
     if self.scripts.OnShow then self.scripts.OnShow(self) end
 end
+
 function methods:IsVisible() return self.shown end
+
 function methods:SetChecked(value) self.checked = value end
+
 function methods:GetChecked() return self.checked end
+
 function methods:SetText(text) self.text = text end
+
 function methods:GetTop() return 1000 end
+
 function methods:GetBottom() return 400 end
+
 function methods:SetHeight(height) self.height = height end
+
 function CreateFrame(kind, name, parent) return newObject(kind, name, parent) end
+
 function UIDropDownMenu_SetWidth(_, _) end
+
 function UIDropDownMenu_SetText(frame, text) frame.text = text end
+
 function UIDropDownMenu_Initialize() end
+
 function InCombatLockdown() return combat end
+
 function UnitClass() return "Mage", "MAGE" end
+
 C_Timer = { After = function(_, callback) callback() end }
 UIParent = newObject("Frame", "UIParent")
 SagaLogDB = { chars = {}, selectedConsumableIDs = {}, autoWeaponBuffs = false }
@@ -49,9 +68,14 @@ Settings = {
     OpenToCategory = function(id) opened = id end,
 }
 local ns = { L = setmetatable({ BUFF_CONSUMABLE_SELECTED = "%d supplies" }, { __index = function(_, key) return key end }) }
-function ns:RegisterMainTab(id, _, panel) assert(id == "settings"); self.mainPanel = panel end
+function ns:RegisterMainTab(id, _, panel)
+    assert(id == "settings"); self.mainPanel = panel
+end
+
 function ns:ResetDebugState() end
+
 function ns:DebugSnapshot() end
+
 function ns:DebugLog() end
 
 assert(loadfile("UI/Options.lua"))("SagaLog", ns)
@@ -59,8 +83,10 @@ assert(registered == category and categoryFrame == named.SagaLogOptionsPanelBliz
     "Blizzard category must register its own options canvas")
 assert(ns.mainPanel == named.SagaLogOptionsPanel and ns.mainPanel ~= categoryFrame,
     "Main tab and Blizzard Settings must have different parents")
-assert(named.SagaLogDebugCheck and named.SagaLogDebugCheckBlizzard,
-    "Both options views must have uniquely named controls")
+assert(type(ns.mainPanel.scripts.OnShow) == "function" and type(categoryFrame.scripts.OnShow) == "function",
+    "Both options shells must install lazy first-show handlers")
+assert(not named.SagaLogDebugCheck and not named.SagaLogDebugCheckBlizzard,
+    "Options controls should remain unbuilt until their panels are first shown")
 assert(ns.UI:OpenOptions() and opened == 42, "Opening options must select the category ID")
 combat = true
 opened = nil
@@ -68,6 +94,11 @@ assert(not ns.UI:OpenOptions() and not opened, "Opening Blizzard Settings must b
 combat = false
 ns.mainPanel:Show()
 categoryFrame:Show()
+assert(type(rawget(ns.mainPanel, "RefreshOptions")) == "function"
+    and type(rawget(categoryFrame, "RefreshOptions")) == "function",
+    "First-show callbacks must complete the options page build")
+assert(named.SagaLogDebugCheck and named.SagaLogDebugCheckBlizzard,
+    "Both options views build uniquely named controls on first show")
 assert(not named.SagaLogDebugCheck.checked and not named.SagaLogDebugCheckBlizzard.checked)
 SagaLogDB.debugLogging = true
 ns:RefreshOptions()
@@ -78,7 +109,10 @@ assert(named.SagaLogDebugCheck.checked and named.SagaLogDebugCheckBlizzard.check
 Settings = nil
 named = {}
 local fallbackNS = { L = ns.L }
-function fallbackNS:RegisterMainTab(id, _, panel) assert(id == "settings"); self.mainPanel = panel end
+function fallbackNS:RegisterMainTab(id, _, panel)
+    assert(id == "settings"); self.mainPanel = panel
+end
+
 assert(loadfile("UI/Options.lua"))("SagaLog", fallbackNS)
 assert(fallbackNS.mainPanel and not fallbackNS.UI:OpenOptions(),
     "The in-addon tab must remain available if Blizzard Settings is unavailable")

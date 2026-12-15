@@ -146,15 +146,12 @@ function ns:RefreshHistoryFrame()
         row.btn:SetScript("OnClick", function(_, button)
             if ns.DebugLog then ns:DebugLog("History task click:", button, histKey, task.text) end
             if button == "LeftButton" then
-                task.done = false
-                task.completedAt = nil
-                ns:AddActiveTask(histDB, task, histKey)
-                table.remove(histDB.history, i)
+                ns:RestoreHistoryTask(histDB, i, histKey)
                 if ns.ViewedCharKey == histKey and ns.RefreshMainFrame then
                     ns:RefreshMainFrame()
                 end
             elseif button == "RightButton" then
-                table.remove(histDB.history, i)
+                ns:RemoveHistoryTask(histDB, i)
             end
             if ns.DebugSnapshot then ns:DebugSnapshot() end
             ns:RefreshHistoryFrame()
@@ -174,7 +171,7 @@ clearHistoryBtn:SetScript("OnClick", function()
     local histDB = SagaLogDB.chars and SagaLogDB.chars[histKey]
     if histDB and histDB.history then
         if ns.DebugLog then ns:DebugLog("History cleared:", histKey, "count:", #histDB.history) end
-        wipe(histDB.history)
+        ns:ClearHistory(histDB)
         if ns.DebugSnapshot then ns:DebugSnapshot() end
         ns:RefreshHistoryFrame()
     end

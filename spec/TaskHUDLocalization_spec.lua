@@ -19,6 +19,7 @@ assert(ns.L.TAB_SAGA == "Die Saga")
 assert(ns.L.TAB_ANNALS == "Annalen der Taten")
 
 local objects = {}
+local callbacks = {}
 local methods = {}
 local objectMT = {
     __index = function(_, key)
@@ -43,15 +44,21 @@ function methods:StartMoving() self.moved = true end
 
 function CreateFrame(kind, name, parent, template)
     local object = setmetatable(
-    { kind = kind, name = name, parent = parent, template = template, scripts = {}, textures = {} }, objectMT)
+        { kind = kind, name = name, parent = parent, template = template, scripts = {}, textures = {} }, objectMT)
     table.insert(objects, object)
     return object
 end
 
 UIParent = {}
 SagaLogDB = { hud = {} }
+function ns:RegisterCallback(event, callback) callbacks[event] = callback end
+
+function ns:GetHUDSettings() return SagaLogDB.hud end
+
+function ns:SetHUDSetting(key, value) SagaLogDB.hud[key] = value end
 
 assert(loadfile("UI/TaskHUD.lua"))("SagaLog", ns)
+callbacks.DATABASE_READY()
 local pin = objects[4]
 assert(pin and #pin.textures == 3, "Pin must have three visible texture parts")
 assert(pin.textures[1].color[1] == 0.65, "Unpinned pin should be gray")

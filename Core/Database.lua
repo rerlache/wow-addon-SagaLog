@@ -1,8 +1,22 @@
 local _, ns = ...
-SagaLogDB = SagaLogDB or {}
-SagaLogDB.debugLogging = true
 
 local debugState = {}
+local SCHEMA_VERSION = 1
+local HISTORY_RETENTION_LIMIT = 2000
+local accountSettingKeys = {
+    debugLogging = true,
+    completionToastsMuted = true,
+    completionSoundMuted = true,
+    autoBuffs = true,
+    autoWeaponBuffs = true,
+    buffCheckInterval = true,
+    buffRemindSeconds = true,
+    selectedBuffFoodID = true,
+    selectedMainHandBuff = true,
+    selectedOffHandBuff = true,
+    selectedConsumableIDs = true,
+    hideMinimapButton = true,
+}
 
 -- Internal notifications keep reminder state independent from the UI.
 local callbacks = {}
@@ -26,6 +40,16 @@ function ns:DebugLog(...)
     local parts = {}
     for i = 1, select("#", ...) do parts[i] = tostring(select(i, ...)) end
     print(string.format("|cff80cfff[SagaLog %.3f]|r %s", GetTime(), table.concat(parts, " ")))
+end
+
+function ns:Message(message)
+    local text = tostring(message or "")
+    if not text:find("%[SagaLog%]") then
+        text = "|cff00ccff[SagaLog]|r " .. text
+    end
+    if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
+        DEFAULT_CHAT_FRAME:AddMessage(text)
+    end
 end
 
 function ns:ResetDebugState()
@@ -72,9 +96,6 @@ function ns:GetItemCountCompat(item, includeBank)
     if C_Item and C_Item.GetItemCount then
         return C_Item.GetItemCount(item, includeBank)
     end
-    if GetItemCount then
-        return GetItemCount(item, includeBank)
-    end
     return 0
 end
 
@@ -106,12 +127,139 @@ function ns:GetViewedDB()
     return SagaLogDB.chars[key]
 end
 
+function ns:SetSetting(key, value)
+    if not SagaLogDB or not accountSettingKeys[key] then return false end
+    SagaLogDB[key] = value
+    ns:FireCallback("SETTING_CHANGED", key, value)
+    return true
+end
+
+function ns:SetHUDSetting(key, value)
+    if not SagaLogDB or (key ~= "width" and key ~= "height" and key ~= "x" and key ~= "y" and key ~= "pinned") then
+        return false
+    end
+    SagaLogDB.hud = type(SagaLogDB.hud) == "table" and SagaLogDB.hud or {}
+    SagaLogDB.hud[key] = value
+    return true
+end
+
+function ns:GetHUDSettings()
+    return SagaLogDB and SagaLogDB.hud
+end
+
+function ns:SetWindowState(mode, visible)
+    if not SagaLogDB then return end
+    if mode == "main" or mode == "hud" then SagaLogDB.windowMode = mode end
+    if type(visible) == "boolean" then SagaLogDB.windowVisible = visible end
+end
+
+function ns:SetMainFramePosition(x, y)
+    if SagaLogDB and type(x) == "number" and type(y) == "number" then
+        SagaLogDB.mainFramePosition = { x = x, y = y }
+    end
+end
+
+function ns:SetMainFrameSize(width, height)
+    if SagaLogDB and type(width) == "number" and type(height) == "number" then
+        SagaLogDB.mainFrameSize = { width = width, height = height }
+    end
+end
+
+function ns:SetMinimapAngle(angle)
+    if SagaLogDB and type(angle) == "number" then SagaLogDB.minimapAngle = angle end
+end
+
+function ns:SetConsumableSelected(itemID, selected)
+    if not SagaLogDB or type(itemID) ~= "number" then return false end
+    SagaLogDB.selectedConsumableIDs = type(SagaLogDB.selectedConsumableIDs) == "table"
+        and SagaLogDB.selectedConsumableIDs or {}
+    SagaLogDB.selectedConsumableIDs[itemID] = selected == true or nil
+    return true
+end
+
+function ns:SetCharacterWarlockDemon(key, spellID)
+    local db = SagaLogDB and SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
+    if not db or (key ~= "solo" and key ~= "group" and key ~= "dungeon" and key ~= "raid") then return false end
+    db.warlockDemons = db.warlockDemons or {}
+    db.warlockDemons[key] = spellID
+    return true
+end
+
+function ns:SetActiveTaskDone(db, index, done)
+    local task = db and db.active and db.active[index]
+    if not task then return false end
+    if done == nil then
+        task.done = not task.done
+    else
+        task.done = done == true
+    end
+    return true
+end
+
+function ns:RemoveActiveTask(db, index)
+    if not db or not db.active or not db.active[index] then return false end
+    table.remove(db.active, index)
+    return true
+end
+
+function ns:ReorderActiveTasks(db, slots, source, target)
+    if not db or not db.active or type(slots) ~= "table" or not source or not target
+        or source == target or not slots[source] or not slots[target] then
+        return false
+    end
+    local tasks = {}
+    for _, slot in ipairs(slots) do tasks[#tasks + 1] = db.active[slot] end
+    table.insert(tasks, target, table.remove(tasks, source))
+    for index, slot in ipairs(slots) do db.active[slot] = tasks[index] end
+    return true
+end
+
+function ns:RestoreHistoryTask(db, index, charKey)
+    local task = db and db.history and db.history[index]
+    if not task then return false end
+    task.done, task.completedAt = false, nil
+    db.active = db.active or {}
+    ns:AddActiveTask(db, task, charKey)
+    table.remove(db.history, index)
+    return true
+end
+
+function ns:RemoveHistoryTask(db, index)
+    if not db or not db.history or not db.history[index] then return false end
+    table.remove(db.history, index)
+    return true
+end
+
+function ns:ClearHistory(db)
+    if not db or type(db.history) ~= "table" then return false end
+    wipe(db.history)
+    return true
+end
+
 -- Initializes saved variables and character databases.
 function ns:InitDB()
-    SagaLogDB.chars = SagaLogDB.chars or {}
-    SagaLogDB.minimapAngle = SagaLogDB.minimapAngle or 220
+    if type(SagaLogDB) ~= "table" then SagaLogDB = {} end
+
+    local schemaVersion = tonumber(SagaLogDB.schemaVersion) or 0
+    if schemaVersion < SCHEMA_VERSION then
+        -- Earlier SagaLog versions persisted minimapAngle in degrees.
+        local oldAngle = tonumber(SagaLogDB.minimapAngle)
+        if oldAngle then SagaLogDB.minimapAngle = math.rad(oldAngle) end
+        SagaLogDB.schemaVersion = SCHEMA_VERSION
+    end
+
+    SagaLogDB.chars = type(SagaLogDB.chars) == "table" and SagaLogDB.chars or {}
+    SagaLogDB.minimapAngle = tonumber(SagaLogDB.minimapAngle) or math.rad(220)
     SagaLogDB.windowMode = SagaLogDB.windowMode == "hud" and "hud" or "main"
     if SagaLogDB.windowVisible == nil then SagaLogDB.windowVisible = true end
+    if SagaLogDB.debugLogging == nil then SagaLogDB.debugLogging = false end
+    if SagaLogDB.hideMinimapButton == nil then SagaLogDB.hideMinimapButton = false end
+    SagaLogDB.hud = type(SagaLogDB.hud) == "table" and SagaLogDB.hud or {}
+    SagaLogDB.hud.width = tonumber(SagaLogDB.hud.width) or 360
+    SagaLogDB.hud.height = tonumber(SagaLogDB.hud.height) or 248
+    SagaLogDB.hud.pinned = SagaLogDB.hud.pinned == true
+    SagaLogDB.selectedConsumableIDs = type(SagaLogDB.selectedConsumableIDs) == "table"
+        and SagaLogDB.selectedConsumableIDs or {}
     if SagaLogDB.completionToastsMuted == nil then
         SagaLogDB.completionToastsMuted = SagaLogDB.completionNotificationsMuted == true
     end
@@ -125,9 +273,22 @@ function ns:InitDB()
         SagaLogDB.autoWeaponBuffs = false
     end
 
+    for _, characterDB in pairs(SagaLogDB.chars) do
+        if type(characterDB) == "table" then
+            characterDB.active = type(characterDB.active) == "table" and characterDB.active or {}
+            characterDB.history = type(characterDB.history) == "table" and characterDB.history or {}
+            while #characterDB.history > HISTORY_RETENTION_LIMIT do
+                table.remove(characterDB.history)
+            end
+        end
+    end
+
     local charKey = ns:GetCurrentCharKey()
     -- The player GUID can be unavailable during ADDON_LOADED; retry on entering world.
-    if not charKey then return end
+    if not charKey then
+        ns:FireCallback("DATABASE_READY")
+        return
+    end
     local name = UnitName("player")
     if UnitFullName then name = UnitFullName("player") or name end
     local realm = GetRealmName() or "Forever"
@@ -154,13 +315,14 @@ function ns:InitDB()
     if SagaLogDB.debugLogging then
         ns:DebugLog("Character:", charKey, existing and "(existing)" or "(new)", "class:", class, "level:", pDB.level)
     end
+    ns:FireCallback("DATABASE_READY")
 end
 
 function ns:AddActiveTask(db, task, charKey)
     local text = string.lower(task.text:match("^%s*(.-)%s*$"))
     for _, existing in ipairs(db.active) do
         if string.lower(existing.text:match("^%s*(.-)%s*$")) == text then
-            print(string.format(ns.L["MSG_DUPLICATE"], task.text, ns:GetCharacterLabel(charKey)))
+            ns:Message(string.format(ns.L["MSG_DUPLICATE"], task.text, ns:GetCharacterLabel(charKey)))
             break
         end
     end
@@ -203,7 +365,7 @@ function ns:CopyTaskToChar(task, targetCharKey)
     end
 
     ns:AddActiveTask(targetDB, copy, targetCharKey)
-    print(string.format(ns.L["MSG_COPIED"], copy.text, ns:GetCharacterLabel(targetCharKey)))
+    ns:Message(string.format(ns.L["MSG_COPIED"], copy.text, ns:GetCharacterLabel(targetCharKey)))
 end
 
 -- Moves completed tasks from a character's active list to history.
@@ -217,6 +379,9 @@ function ns:ArchiveCompletedTasks(targetCharKey)
         if task.done then
             task.completedAt = task.completedAt or date("%Y-%m-%d %H:%M")
             table.insert(db.history, 1, task)
+            while #db.history > HISTORY_RETENTION_LIMIT do
+                table.remove(db.history)
+            end
             table.remove(db.active, i)
             ns:DebugLog("Task archived:", task.text, "character:", key)
         end

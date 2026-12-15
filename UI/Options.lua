@@ -9,12 +9,8 @@ local function GetItemInfoCompat(itemInfo)
     end
 end
 
--- The main tab and Blizzard Settings need separate frames; both use the same controls.
-local function CreateOptionsPanel(suffix)
-    local categoryPanel = CreateFrame("Frame", "SagaLogOptionsPanel" .. suffix, UIParent)
-    categoryPanel.name = "SagaLog"
-    categoryPanel:Hide()
-
+-- The main tab and Blizzard Settings need separate frames; each builds controls on first show.
+local function BuildOptionsPanel(categoryPanel, suffix)
     local scroll = CreateFrame("ScrollFrame", nil, categoryPanel, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT")
     scroll:SetPoint("BOTTOMRIGHT", -28, 0)
@@ -33,7 +29,7 @@ local function CreateOptionsPanel(suffix)
     debugLabel:SetPoint("LEFT", debugCheck, "RIGHT", 2, 0)
     debugLabel:SetText(L["DEBUG_LOGGING"])
     debugCheck:SetScript("OnClick", function(self)
-        SagaLogDB.debugLogging = not not self:GetChecked()
+        ns:SetSetting("debugLogging", not not self:GetChecked())
         ns:ResetDebugState()
         if SagaLogDB.debugLogging then
             ns:DebugLog("Debug logging enabled; character:", ns.PlayerCharKey)
@@ -56,7 +52,7 @@ local function CreateOptionsPanel(suffix)
     local soundCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
     soundCheck:SetPoint("TOPLEFT", toastCheck, "BOTTOMLEFT", 0, -8)
     soundCheck:SetScript("OnClick", function(self)
-        SagaLogDB.completionSoundMuted = not self:GetChecked()
+        ns:SetSetting("completionSoundMuted", not self:GetChecked())
         ns:RefreshNotificationControls()
         ns:DebugSnapshot()
     end)
@@ -65,14 +61,24 @@ local function CreateOptionsPanel(suffix)
     soundLabel:SetPoint("LEFT", soundCheck, "RIGHT", 2, 0)
     soundLabel:SetText(L["COMPLETION_SOUND"])
 
+    local minimapCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    minimapCheck:SetPoint("TOPLEFT", soundCheck, "BOTTOMLEFT", 0, -8)
+    minimapCheck:SetScript("OnClick", function(self)
+        ns:SetSetting("hideMinimapButton", not not self:GetChecked())
+    end)
+
+    local minimapLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    minimapLabel:SetPoint("LEFT", minimapCheck, "RIGHT", 2, 0)
+    minimapLabel:SetText(L["HIDE_MINIMAP_BUTTON"])
+
     local buffTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    buffTitle:SetPoint("TOPLEFT", soundCheck, "BOTTOMLEFT", 0, -20)
+    buffTitle:SetPoint("TOPLEFT", minimapCheck, "BOTTOMLEFT", 0, -20)
     buffTitle:SetText(L["BUFF_OPTIONS_TITLE"])
 
     local buffCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
     buffCheck:SetPoint("TOPLEFT", buffTitle, "BOTTOMLEFT", 0, -8)
     buffCheck:SetScript("OnClick", function(self)
-        SagaLogDB.autoBuffs = not not self:GetChecked()
+        ns:SetSetting("autoBuffs", not not self:GetChecked())
         ns:RestartBuffTicker()
         ns:CheckBuffReminders()
         ns:DebugSnapshot()
@@ -101,12 +107,12 @@ local function CreateOptionsPanel(suffix)
         input:SetScript("OnEditFocusLost", function(self)
             local value = tonumber(self:GetText())
             if not value or value < minimum or value ~= math.floor(value) then
-                print(errorText)
+                ns:Message(errorText)
                 self:SetText(tostring(SagaLogDB[key] or defaultValue))
                 return
             end
             if SagaLogDB[key] ~= value then
-                SagaLogDB[key] = value
+                ns:SetSetting(key, value)
                 if restart then ns:RestartBuffTicker() end
                 ns:CheckBuffReminders()
                 ns:DebugSnapshot()
@@ -140,7 +146,7 @@ local function CreateOptionsPanel(suffix)
             info.text = text
             info.checked = SagaLogDB.selectedBuffFoodID == id
             info.func = function()
-                SagaLogDB.selectedBuffFoodID = id
+                ns:SetSetting("selectedBuffFoodID", id)
                 RefreshFoodSelection()
                 if SagaLogDB.autoBuffs then ns:CheckBuffReminders() end
                 ns:DebugSnapshot()
@@ -204,7 +210,7 @@ local function CreateOptionsPanel(suffix)
                 info.text = text
                 info.checked = SagaLogDB[key] == value
                 info.func = function()
-                    SagaLogDB[key] = value
+                    ns:SetSetting(key, value)
                     RefreshWeaponSelections()
                     ns:CheckBuffReminders()
                     ns:DebugSnapshot()
@@ -214,7 +220,8 @@ local function CreateOptionsPanel(suffix)
             AddChoice(nil, L["BUFF_WEAPON_ANY"])
             local choices = ns:GetWeaponBuffChoices()
             for _, choice in ipairs(choices) do
-                AddChoice(choice.key, choice.count and string.format("%s (%d)", choice.name, choice.count) or choice.name)
+                AddChoice(choice.key, choice.count and string.format("%s (%d)", choice.name, choice.count) or choice
+                .name)
             end
             if #choices == 0 then
                 local info = UIDropDownMenu_CreateInfo()
@@ -228,7 +235,7 @@ local function CreateOptionsPanel(suffix)
     CreateWeaponSelector(L["BUFF_MAIN_HAND"], "selectedMainHandBuff", weaponCheck, 0, -8)
     offHandDropdown = CreateWeaponSelector(L["BUFF_OFF_HAND"], "selectedOffHandBuff", weaponCheck, 0, -72)
     weaponCheck:SetScript("OnClick", function(self)
-        SagaLogDB.autoWeaponBuffs = not not self:GetChecked()
+        ns:SetSetting("autoWeaponBuffs", not not self:GetChecked())
         RefreshWeaponSelections()
         ns:RestartBuffTicker()
         if SagaLogDB.autoWeaponBuffs then
@@ -242,7 +249,8 @@ local function CreateOptionsPanel(suffix)
     consumableLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     consumableLabel:SetPoint("TOPLEFT", offHandDropdown, "BOTTOMLEFT", 0, -12)
     consumableLabel:SetText(L["BUFF_CONSUMABLES"])
-    local consumableDropdown = CreateFrame("Frame", "SagaLogConsumableDropDown" .. suffix, panel, "UIDropDownMenuTemplate")
+    local consumableDropdown = CreateFrame("Frame", "SagaLogConsumableDropDown" .. suffix, panel,
+        "UIDropDownMenuTemplate")
     consumableDropdown:SetPoint("TOPLEFT", consumableLabel, "BOTTOMLEFT", -16, -4)
     UIDropDownMenu_SetWidth(consumableDropdown, 220)
 
@@ -260,10 +268,11 @@ local function CreateOptionsPanel(suffix)
         local function AddChoice(id, text)
             local info = UIDropDownMenu_CreateInfo()
             info.text, info.isNotRadio, info.keepShownOnClick = text, true, true
-            info.checked = function() return SagaLogDB.selectedConsumableIDs and SagaLogDB.selectedConsumableIDs[id] == true end
+            info.checked = function() return SagaLogDB.selectedConsumableIDs and
+            SagaLogDB.selectedConsumableIDs[id] == true end
             info.func = function()
-                SagaLogDB.selectedConsumableIDs = SagaLogDB.selectedConsumableIDs or {}
-                SagaLogDB.selectedConsumableIDs[id] = not SagaLogDB.selectedConsumableIDs[id] or nil
+                ns:SetConsumableSelected(id,
+                    not (SagaLogDB.selectedConsumableIDs and SagaLogDB.selectedConsumableIDs[id]))
                 RefreshConsumableSelection()
                 ns:RestartBuffTicker()
                 ns:CheckBuffReminders()
@@ -328,8 +337,7 @@ local function CreateOptionsPanel(suffix)
                 info.text = text
                 info.checked = (db.warlockDemons and db.warlockDemons[key]) == id
                 info.func = function()
-                    db.warlockDemons = db.warlockDemons or {}
-                    db.warlockDemons[key] = id
+                    ns:SetCharacterWarlockDemon(key, id)
                     RefreshWarlockSelections()
                     ns:CheckWarlockPetReminder()
                     ns:DebugSnapshot()
@@ -358,6 +366,7 @@ local function CreateOptionsPanel(suffix)
 
     local function RefreshOptions()
         debugCheck:SetChecked(SagaLogDB.debugLogging == true)
+        minimapCheck:SetChecked(SagaLogDB.hideMinimapButton == true)
         toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
         soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
         buffCheck:SetChecked(SagaLogDB.autoBuffs == true)
@@ -373,19 +382,30 @@ local function CreateOptionsPanel(suffix)
         C_Timer.After(0, function() UpdatePanelHeight(class == "WARLOCK") end)
     end
 
-    categoryPanel:SetScript("OnShow", function()
-        RefreshOptions()
-    end)
-
-    return categoryPanel, RefreshOptions
+    return RefreshOptions
 end
 
-local categoryPanel, refreshTab = CreateOptionsPanel("")
-local blizzardPanel, refreshBlizzard = CreateOptionsPanel("Blizzard")
+local function CreateOptionsPanel(suffix)
+    local categoryPanel = CreateFrame("Frame", "SagaLogOptionsPanel" .. suffix, UIParent)
+    local refreshOptions
+    categoryPanel.name = "SagaLog"
+    categoryPanel:Hide()
+    categoryPanel:SetScript("OnShow", function(self)
+        if not refreshOptions then
+            refreshOptions = BuildOptionsPanel(self, suffix)
+            self.RefreshOptions = refreshOptions
+        end
+        refreshOptions()
+    end)
+    return categoryPanel
+end
+
+local categoryPanel = CreateOptionsPanel("")
+local blizzardPanel = CreateOptionsPanel("Blizzard")
 
 function ns:RefreshOptions()
-    if categoryPanel:IsVisible() then refreshTab() end
-    if blizzardPanel:IsVisible() then refreshBlizzard() end
+    if categoryPanel:IsVisible() and categoryPanel.RefreshOptions then categoryPanel.RefreshOptions() end
+    if blizzardPanel:IsVisible() and blizzardPanel.RefreshOptions then blizzardPanel.RefreshOptions() end
 end
 
 ns:RegisterMainTab("settings", L["TAB_SETTINGS"], categoryPanel)

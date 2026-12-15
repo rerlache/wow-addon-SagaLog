@@ -14,7 +14,9 @@ local function OpenProfessionRecipes()
     if api.IsTradeSkillReady and not api.IsTradeSkillReady() then return nil end
     if (api.IsTradeSkillLinked and api.IsTradeSkillLinked())
         or (api.IsTradeSkillGuild and api.IsTradeSkillGuild())
-        or (api.IsNPCCrafting and api.IsNPCCrafting()) then return nil end
+        or (api.IsNPCCrafting and api.IsNPCCrafting()) then
+        return nil
+    end
     local profession = api.GetBaseProfessionInfo and api.GetBaseProfessionInfo()
     if not profession or not profession.professionID or profession.professionID == 0 then return nil end
     return api.GetAllRecipeIDs()
@@ -45,9 +47,12 @@ function ns:CheckProfessionCooldowns()
                         if not nextReady or record.readyAt < nextReady then nextReady = record.readyAt end
                     elseif not record.dismissed and not tasks[id] then
                         table.insert(db.active, {
-                            type = "auto_buff", buffType = "profession_cooldown", recipeID = id,
+                            type = "auto_buff",
+                            buffType = "profession_cooldown",
+                            recipeID = id,
                             text = string.format(ns.L["PROFESSION_COOLDOWN_TASK"], record.name),
-                            tag = "Profession", done = false,
+                            tag = "Profession",
+                            done = false,
                         })
                         changed = true
                     end
@@ -55,14 +60,16 @@ function ns:CheckProfessionCooldowns()
             end
         end
     end
-    if cooldownTimer then cooldownTimer:Cancel(); cooldownTimer = nil end
+    if cooldownTimer then
+        cooldownTimer:Cancel(); cooldownTimer = nil
+    end
     if nextReady then
         cooldownTimer = C_Timer.NewTimer(math.min(86400, math.max(1, nextReady - now)), function()
             cooldownTimer = nil
             ns:CheckProfessionCooldowns()
         end)
     end
-    if changed and ns.RefreshMainFrame then ns:RefreshMainFrame() end
+    if changed then ns:FireCallback("REFRESH_MAIN_FRAME") end
 end
 
 function ns:DismissProfessionCooldown(db, task)
@@ -109,7 +116,7 @@ function ns:ProfessionWindowOpened()
         or not C_TradeSkillUI.GetRecipeInfo or not C_TradeSkillUI.GetRecipeCooldown
         or not C_TradeSkillUI.GetBaseProfessionInfo then
         if not warnedMissingAPI then
-            print(ns.L["PROFESSION_COOLDOWN_UNAVAILABLE"])
+            ns:Message(ns.L["PROFESSION_COOLDOWN_UNAVAILABLE"])
             warnedMissingAPI = true
         end
         return
@@ -139,7 +146,7 @@ function ns:ProfessionCraftSucceeded(spellID)
                             local record = db and db.professionCooldowns and db.professionCooldowns[id]
                             if record then
                                 record.unknown = true
-                                print(string.format(ns.L["PROFESSION_COOLDOWN_UNKNOWN"], cast.name))
+                                ns:Message(string.format(ns.L["PROFESSION_COOLDOWN_UNKNOWN"], cast.name))
                                 ns:CheckProfessionCooldowns()
                             end
                         end

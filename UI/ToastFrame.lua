@@ -1,5 +1,6 @@
 local _, ns = ...
 local L = ns.L
+local addonName = ...
 
 local toastQueue = {}
 local isShowing = false
@@ -12,7 +13,9 @@ toast:SetFrameStrata("DIALOG")
 toast:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
     edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",
-    tile = true, tileSize = 32, edgeSize = 16,
+    tile = true,
+    tileSize = 32,
+    edgeSize = 16,
     insets = { left = 5, right = 5, top = 5, bottom = 5 }
 })
 toast:Hide()
@@ -20,7 +23,7 @@ toast:Hide()
 local icon = toast:CreateTexture(nil, "ARTWORK")
 icon:SetSize(38, 38)
 icon:SetPoint("LEFT", 14, 0)
-icon:SetTexture("Interface\\AddOns\\SagaLog\\SagaLog")
+icon:SetTexture(("Interface\\AddOns\\%s\\SagaLog"):format(addonName))
 
 local header = toast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 header:SetPoint("TOPLEFT", icon, "TOPRIGHT", 12, -4)
@@ -66,7 +69,7 @@ local function ShowNextToast()
 end
 
 function ns:SetCompletionToastsMuted(muted)
-    SagaLogDB.completionToastsMuted = muted
+    ns:SetSetting("completionToastsMuted", muted)
     if muted then
         toastGeneration = toastGeneration + 1
         wipe(toastQueue)
@@ -91,3 +94,7 @@ function ns:ShowCompletionToast(taskText, allCompleted)
         ShowNextToast()
     end
 end
+
+ns:RegisterCallback("SHOW_COMPLETION_TOAST", function(taskText, allCompleted)
+    ns:ShowCompletionToast(taskText, allCompleted)
+end)

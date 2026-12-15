@@ -26,7 +26,6 @@ end
 -- Fires the completion toast and checks whether the entire active scroll is now finished
 local function TriggerTaskCompleted(playerDB, taskText)
     if ns.DebugLog then ns:DebugLog("Task completed automatically:", taskText) end
-    if not ns.ShowCompletionToast then return end
 
     local anyOpen = false
     for _, t in ipairs(playerDB.active) do
@@ -36,9 +35,9 @@ local function TriggerTaskCompleted(playerDB, taskText)
         end
     end
 
-    ns:ShowCompletionToast(taskText, false)
+    ns:FireCallback("SHOW_COMPLETION_TOAST", taskText, false)
     if not anyOpen then
-        ns:ShowCompletionToast(nil, true)
+        ns:FireCallback("SHOW_COMPLETION_TOAST", nil, true)
     end
 end
 
@@ -107,8 +106,8 @@ function ns:CheckAllProgress()
         end
     end
 
-    if (changed or hasTrackableTasks) and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then
-        ns:RefreshMainFrame()
+    if (changed or hasTrackableTasks) and ns.ViewedCharKey == ns.PlayerCharKey then
+        ns:FireCallback("REFRESH_MAIN_FRAME")
     end
 
     if ns.CheckBuffReminders then
@@ -130,15 +129,16 @@ function ns:NotifyIncomingTasks()
     end
 
     if #incoming > 0 then
-        print(string.format(L["MSG_INCOMING"], #incoming))
+        ns:Message(string.format(L["MSG_INCOMING"], #incoming))
         for _, line in ipairs(incoming) do
-            print("  |cff888888-|r " .. line)
+            ns:Message("  |cff888888-|r " .. line)
         end
     end
 end
 
 -- Central event frame handling initialization, combat log boss kills, and live progress updates
 local eventFrame = CreateFrame("Frame")
+eventFrame:SetScript("OnEvent", function() end)
 local startupTraceActive = true
 local loginTasksArchived = false
 
@@ -183,9 +183,9 @@ eventFrame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 ns:DebugLog("Event frame registered")
 
 eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
-    if ns.DebugLog and event ~= "COMBAT_LOG_EVENT_UNFILTERED" and (startupTraceActive or event ~= "UNIT_AURA"
-        and event ~= "UNIT_HEALTH" and event ~= "BAG_UPDATE_DELAYED"
-        and event ~= "TRADE_SKILL_LIST_UPDATE" and event ~= "UNIT_SPELLCAST_SUCCEEDED") then
+    if ns.DebugLog and (startupTraceActive or event ~= "UNIT_AURA"
+            and event ~= "UNIT_HEALTH" and event ~= "BAG_UPDATE_DELAYED"
+            and event ~= "TRADE_SKILL_LIST_UPDATE" and event ~= "UNIT_SPELLCAST_SUCCEEDED") then
         ns:DebugLog("Event begin:", event, "args:", tostring(arg1), tostring(arg2), tostring(arg3))
     end
     if event == "SPELLS_CHANGED" and ns.ResetHunterCallPetSpellCache then
@@ -193,22 +193,10 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     end
     if event == "ADDON_LOADED" and arg1 == addonName then
         TraceStartupStep("ADDON_LOADED InitDB", function() ns:InitDB() end)
-        if ns.RestoreMainWindowState then
-            TraceStartupStep("ADDON_LOADED RestoreMainWindowState", function() ns:RestoreMainWindowState() end)
-        end
         TraceStartupStep("ADDON_LOADED BuildReputationStandings", function() ns:BuildReputationStandings() end)
         TraceStartupStep("ADDON_LOADED ArchiveCompletedTasks", ArchiveLoginTasks)
-        if ns.UpdateMinimapPosition then
-            TraceStartupStep("ADDON_LOADED UpdateMinimapPosition", function() ns:UpdateMinimapPosition() end)
-        end
-        if ns.RefreshMainFrame then
-            TraceStartupStep("ADDON_LOADED RefreshMainFrame", function() ns:RefreshMainFrame() end)
-        end
     elseif event == "PLAYER_ENTERING_WORLD" then
         TraceStartupStep("PLAYER_ENTERING_WORLD InitDB", function() ns:InitDB() end)
-        if ns.RefreshMainFrame then
-            TraceStartupStep("PLAYER_ENTERING_WORLD RefreshMainFrame", function() ns:RefreshMainFrame() end)
-        end
         TraceStartupStep("PLAYER_ENTERING_WORLD ArchiveCompletedTasks", ArchiveLoginTasks)
         TraceStartupStep("PLAYER_ENTERING_WORLD ScanLegacyAchievements", function() ns:ScanLegacyAchievements() end)
         TraceStartupStep("PLAYER_ENTERING_WORLD CheckAllProgress", function() ns:CheckAllProgress() end)
@@ -231,40 +219,6 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         ns:FireCallback("COMBAT_ENDED")
     elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
         if ns.FlushPendingReminderChecks then ns:FlushPendingReminderChecks() end
-    elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
-        local _, subEvent, _, _, _, _, _, destGUID = CombatLogGetCurrentEventInfo()
-        local playerDB = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
-        if subEvent == "UNIT_DIED" and destGUID and playerDB then
-            local unitType, _, _, _, _, npcIDStr = strsplit("-", destGUID)
-            local killedNpcID = (unitType == "Creature" or unitType == "Vehicle") and tonumber(npcIDStr)
-            if killedNpcID then
-                local updated = false
-                for _, task in ipairs(playerDB.active) do
-                    if not task.done and task.type == "boss" then
-                        local matched = false
-                        if type(task.npcID) == "number" and task.npcID == killedNpcID then
-                            matched = true
-                        elseif type(task.npcID) == "table" then
-                            for _, id in ipairs(task.npcID) do
-                                if id == killedNpcID then
-                                    matched = true
-                                    break
-                                end
-                            end
-                        end
-
-                        if matched then
-                            task.done = true
-                            updated = true
-                            TriggerTaskCompleted(playerDB, task.text)
-                        end
-                    end
-                end
-                if updated and ns.ViewedCharKey == ns.PlayerCharKey and ns.RefreshMainFrame then
-                    ns:RefreshMainFrame()
-                end
-            end
-        end
     else
         ns:CheckAllProgress()
     end
@@ -273,9 +227,9 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         ns:DebugLog("Event end:", event)
         startupTraceActive = false
         ns:DebugLog("Startup event trace complete")
-    elseif ns.DebugLog and event ~= "COMBAT_LOG_EVENT_UNFILTERED" and (startupTraceActive or event ~= "UNIT_AURA"
-        and event ~= "UNIT_HEALTH" and event ~= "BAG_UPDATE_DELAYED"
-        and event ~= "TRADE_SKILL_LIST_UPDATE" and event ~= "UNIT_SPELLCAST_SUCCEEDED") then
+    elseif ns.DebugLog and (startupTraceActive or event ~= "UNIT_AURA"
+            and event ~= "UNIT_HEALTH" and event ~= "BAG_UPDATE_DELAYED"
+            and event ~= "TRADE_SKILL_LIST_UPDATE" and event ~= "UNIT_SPELLCAST_SUCCEEDED") then
         ns:DebugLog("Event end:", event)
     end
 end)

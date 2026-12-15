@@ -12,9 +12,12 @@ end
 
 function GetInventoryItemLink() return nil end
 
-C_Item = { GetItemInfo = function() return "Flask" end, GetItemSpell = function() itemChecks = itemChecks + 1; return nil end }
+C_Item = { GetItemInfo = function() return "Flask" end, GetItemSpell = function()
+    itemChecks = itemChecks + 1; return nil
+end }
 C_Container = { GetContainerNumSlots = function() return 0 end }
 local ns = { L = { BUFF_MAIN_HAND = "Main", BUFF_OFF_HAND = "Off" }, PlayerCharKey = "player", ViewedCharKey = "player" }
+SagaLogDB = {}
 assert(loadfile("Core/Database.lua"))("SagaLog", ns)
 SagaLogDB.debugLogging = false
 SagaLogDB.chars = { player = { active = {} } }
@@ -89,14 +92,18 @@ assert(eventFrame.events.PLAYER_REGEN_ENABLED and eventFrame.events.PLAYER_ALIVE
 -- Item-spell compatibility prefers the modern API, even when it returns nil.
 local modernCalls, legacyCalls, auraID = 0, 0, 700
 function GetTime() return 0 end
-C_UnitAuras = { GetAuraDataByIndex = function(_, index)
-    if index == 1 then return { name = "Localized aura", spellId = auraID, expirationTime = 100 } end
-end }
+
+C_UnitAuras = {
+    GetAuraDataByIndex = function(_, index)
+        if index == 1 then return { name = "Localized aura", spellId = auraID, expirationTime = 100 } end
+    end
+}
 function GetItemSpell(id)
     assert(id == 123)
     legacyCalls = legacyCalls + 1
     return "Legacy spell", 701
 end
+
 C_Item.GetItemSpell = function(id)
     assert(id == 123)
     modernCalls = modernCalls + 1
@@ -105,7 +112,9 @@ end
 ns:CheckConsumableReminders()
 assert(modernCalls == 1 and legacyCalls == 0 and SagaLogDB.chars.player.active[1].done,
     "Modern item-spell lookup must take priority and preserve both return values")
-C_Item.GetItemSpell = function() modernCalls = modernCalls + 1; return nil end
+C_Item.GetItemSpell = function()
+    modernCalls = modernCalls + 1; return nil
+end
 ns:CheckConsumableReminders()
 assert(modernCalls == 2 and legacyCalls == 0, "A nil modern result must not trigger the legacy API")
 C_Item.GetItemSpell = nil
@@ -123,8 +132,11 @@ function GetSpellInfo(_)
     legacySpellCalls = legacySpellCalls + 1
     return "Old spell", "Old rank"
 end
-C_Spell = { GetSpellInfo = function() return { name = "Modern spell" } end,
-    GetSpellSubtext = function() return "Rank 2" end }
+
+C_Spell = {
+    GetSpellInfo = function() return { name = "Modern spell" } end,
+    GetSpellSubtext = function() return "Rank 2" end
+}
 local spellName, rank = ns:GetSpellInfoCompat(42)
 assert(spellName == "Modern spell" and rank == "Rank 2" and legacySpellCalls == 0)
 C_Spell = nil

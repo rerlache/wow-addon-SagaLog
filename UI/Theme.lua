@@ -1,8 +1,12 @@
-local _, ns = ...
+local addonName, ns = ...
 
 ns.Theme = {
-    text = "|cffffffff", muted = "|cff888888", accent = "|cffffd100",
-    green = "|cff00ff00", red = "|cffff5555", tag = "|cff00ccff",
+    text = "|cffffffff",
+    muted = "|cff888888",
+    accent = "|cffffd100",
+    green = "|cff00ff00",
+    red = "|cffff5555",
+    tag = "|cff00ccff",
 }
 
 function ns:StyleWindow(frame, title)
@@ -12,7 +16,7 @@ function ns:StyleWindow(frame, title)
 
     local portrait = frame.PortraitContainer and frame.PortraitContainer.portrait
     if portrait then
-        portrait:SetTexture("Interface\\AddOns\\SagaLog\\SagaLog")
+        portrait:SetTexture(("Interface\\AddOns\\%s\\SagaLog"):format(addonName))
     end
 
     if frame.Bg then

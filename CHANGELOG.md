@@ -6,6 +6,18 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
+## Unreleased
+
+### Added
+- Add a SavedVariables schema version and migrate the minimap position from degrees to radians while preserving existing character data.
+- Add an option to hide the draggable minimap button; left-click now toggles the SagaLog window and right-click opens Blizzard's SagaLog options.
+- Build each options control tree only when its panel is first opened.
+- Keep completed-task history to the newest 2,000 entries per character.
+
+### Changed
+- Move settings, window-position, HUD, task-order, and history persistence operations behind Core database methods and internal UI callbacks.
+- Use dynamic addon asset paths and stop forcing debug logging on at addon load.
+
 ## 1.14.0 - 2026-12-15
 
 ### Added

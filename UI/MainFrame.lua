@@ -1,4 +1,4 @@
-local _, ns = ...
+local addonName, ns = ...
 local L = ns.L
 
 local isCompact = false
@@ -50,13 +50,13 @@ frame:SetScript("OnDragStart", frame.StartMoving)
 local function SaveMainFramePosition()
     local x, y = frame:GetCenter()
     if x and y and SagaLogDB then
-        SagaLogDB.mainFramePosition = { x = x, y = y }
+        ns:SetMainFramePosition(x, y)
     end
 end
 
 local function SaveMainFrameSize()
     if SagaLogDB then
-        SagaLogDB.mainFrameSize = { width = frame:GetWidth(), height = frame:GetHeight() }
+        ns:SetMainFrameSize(frame:GetWidth(), frame:GetHeight())
     end
 end
 
@@ -105,6 +105,7 @@ sideTabContainer:SetSize(38, 195)
 local mainTabs = {}
 local tabOrder = 0
 local mainReady = false
+local mainStateReady = false
 local ApplyModeLayout
 local switchCharBtn, statusBanner, deedLabel, singleInput, addBtn, searchEditBox, searchLabel, scrollFrame, tagFilterBtn, sagaPanel
 local importLabel, helpBtn, importBox, importBtn, exportAllBtn, archiveNowBtn
@@ -151,6 +152,14 @@ local function RefreshTabSelection()
         taskHud:Show()
         frame:Hide()
         if ns.RefreshMainFrame then ns:RefreshMainFrame() end
+        return
+    end
+
+    if not mainStateReady then
+        switchingWindows = true
+        frame:Hide()
+        taskHud:Hide()
+        switchingWindows = false
         return
     end
 
@@ -225,7 +234,7 @@ function ns:RegisterMainTab(id, label, panel, refresh)
     button.icon:SetPoint("TOPLEFT", 4, -4)
     button.icon:SetPoint("BOTTOMRIGHT", -4, 4)
     local icons = {
-        saga = "Interface\\AddOns\\SagaLog\\SagaLog",
+        saga = ("Interface\\AddOns\\%s\\SagaLog"):format(addonName),
         annals = "Interface\\Icons\\INV_Misc_Book_09",
         trials = "Interface\\Icons\\INV_Misc_Key_14",
         legacy = "Interface\\Icons\\Achievement_General",
@@ -250,8 +259,7 @@ function ns:SelectMainTab(id)
     end
     activeTab = id
     if not isCompact then
-        SagaLogDB.windowMode = "main"
-        SagaLogDB.windowVisible = true
+        ns:SetWindowState("main", true)
     end
     if ApplyModeLayout then ApplyModeLayout() else RefreshTabSelection() end
 end
@@ -259,8 +267,7 @@ end
 function ns:OpenMainTab(id)
     isCompact = false
     activeTab = id
-    SagaLogDB.windowMode = "main"
-    SagaLogDB.windowVisible = true
+    ns:SetWindowState("main", true)
     if ApplyModeLayout then ApplyModeLayout() else RefreshTabSelection() end
 end
 
@@ -595,8 +602,7 @@ end
 
 function ns:ShowMainFrame()
     switchingWindows = true
-    SagaLogDB.windowMode = "main"
-    SagaLogDB.windowVisible = true
+    ns:SetWindowState("main", true)
     isCompact = false
     taskHud:Hide()
     ApplyModeLayout()
@@ -606,8 +612,7 @@ end
 function ns:ShowTaskHUD()
     if frame:IsShown() then SaveMainFramePosition() end
     switchingWindows = true
-    SagaLogDB.windowMode = "hud"
-    SagaLogDB.windowVisible = true
+    ns:SetWindowState("hud", true)
     isCompact = true
     taskHud:Show()
     frame:Hide()
@@ -625,7 +630,7 @@ end
 
 function ns:HideMainWindows()
     switchingWindows = true
-    SagaLogDB.windowVisible = false
+    ns:SetWindowState(nil, false)
     frame:Hide()
     taskHud:Hide()
     switchingWindows = false
@@ -823,19 +828,16 @@ local function FinishTaskDrag(cancel)
 
     if not cancel and state.target and state.target ~= state.task then
         -- Reorder visible tasks in their existing slots, leaving filtered-out tasks in place.
-        local slots, tasks, source, target = {}, {}, nil, nil
+        local slots, source, target = {}, nil, nil
         for i, task in ipairs(state.db.active) do
             if task.type ~= "auto_buff" and (not state.filter or ns:TaskHasTag(task, state.filter))
                 and ns:MatchesSearch(task.text, state.search) then
                 table.insert(slots, i)
-                table.insert(tasks, task)
-                if task == state.task then source = #tasks end
-                if task == state.target then target = #tasks end
+                if task == state.task then source = #slots end
+                if task == state.target then target = #slots end
             end
         end
-        if source and target then
-            table.insert(tasks, target, table.remove(tasks, source))
-            for i, slot in ipairs(slots) do state.db.active[slot] = tasks[i] end
+        if source and target and ns:ReorderActiveTasks(state.db, slots, source, target) then
             if ns.DebugLog then ns:DebugLog("Task reordered:", state.task.text, source, "->", target) end
         end
     end
@@ -845,7 +847,7 @@ end
 frame:HookScript("OnHide", function()
     FinishTaskDrag(true)
     if not switchingWindows and SagaLogDB then
-        SagaLogDB.windowVisible = false
+        ns:SetWindowState(nil, false)
     end
 end)
 
@@ -996,27 +998,27 @@ function ns:RefreshMainFrame()
                 if ns.DebugLog then ns:DebugLog("Task click:", button, entry.owner or ns.ViewedCharKey, task.text) end
                 if task.type == "auto_buff" and task.buffType == "profession_cooldown" then
                     ns:DismissProfessionCooldown(taskDB, task)
-                    table.remove(taskDB.active, i)
+                    ns:RemoveActiveTask(taskDB, i)
                     ns:RefreshMainFrame()
                     return
                 end
                 if button == "LeftButton" then
                     if task.type == "auto_buff" and (task.buffType == "weapon_main" or task.buffType == "weapon_off" or task.buffType == "consumable" or task.buffType == "pet_happiness" or task.buffType == "warlock_pet") then
                         if task.buffType == "pet_happiness" or task.buffType == "warlock_pet" then
-                            print(L
+                            ns:Message(L
                                 [not isOwnChar and "PET_HAPPINESS_ALT" or InCombatLockdown() and "PET_HAPPINESS_COMBAT" or "PET_HAPPINESS_UNAVAILABLE"])
                         elseif task.buffType == "consumable" then
-                            print(L
+                            ns:Message(L
                                 [not isOwnChar and "BUFF_CONSUMABLE_ALT" or InCombatLockdown() and "BUFF_CONSUMABLE_COMBAT" or "BUFF_CONSUMABLE_UNAVAILABLE"])
                         else
-                            print(L
+                            ns:Message(L
                                 [not isOwnChar and "BUFF_WEAPON_ALT" or InCombatLockdown() and "BUFF_WEAPON_COMBAT" or "BUFF_WEAPON_UNAVAILABLE"])
                         end
                         return
                     end
-                    task.done = not task.done
+                    ns:SetActiveTaskDone(db, i)
                 elseif button == "RightButton" then
-                    table.remove(db.active, i)
+                    ns:RemoveActiveTask(db, i)
                 end
                 ns:RefreshMainFrame()
             end
@@ -1043,6 +1045,10 @@ ns:RegisterCallback("REMINDERS_CHANGED", function()
     ns:RefreshMainFrame()
 end)
 
+ns:RegisterCallback("REFRESH_MAIN_FRAME", function()
+    ns:RefreshMainFrame()
+end)
+
 ns:RegisterCallback("COMBAT_ENDED", function()
     if InCombatLockdown() then return end
     if pendingMainRefresh then ns:RefreshMainFrame() end
@@ -1054,6 +1060,12 @@ end)
 
 mainReady = true
 RefreshTabSelection()
+
+ns:RegisterCallback("DATABASE_READY", function()
+    mainStateReady = true
+    ns:RestoreMainWindowState()
+    if ns.RefreshMainFrame then ns:RefreshMainFrame() end
+end)
 
 -- Submits single-line input task
 -- Imports multiple tasks separated by newlines or semicolons
@@ -1099,14 +1111,14 @@ end
 
 -- Prints formatted command and syntax help in chat
 function ns:PrintChatHelp()
-    print(L["CHAT_HELP_HEADER"])
-    print(L["CHAT_HELP_CMD_1"])
-    print(L["CHAT_HELP_CMD_2"])
-    print(L["CHAT_HELP_CMD_3"])
-    print(L["CHAT_HELP_CMD_4"])
-    print(L["CHAT_HELP_CMD_5"])
-    print(L["CHAT_HELP_SYNTAX"])
-    print(L["CHAT_HELP_IMPORT"])
+    ns:Message(L["CHAT_HELP_HEADER"])
+    ns:Message(L["CHAT_HELP_CMD_1"])
+    ns:Message(L["CHAT_HELP_CMD_2"])
+    ns:Message(L["CHAT_HELP_CMD_3"])
+    ns:Message(L["CHAT_HELP_CMD_4"])
+    ns:Message(L["CHAT_HELP_CMD_5"])
+    ns:Message(L["CHAT_HELP_SYNTAX"])
+    ns:Message(L["CHAT_HELP_IMPORT"])
 end
 
 SLASH_SAGALOG1 = "/sagalog"

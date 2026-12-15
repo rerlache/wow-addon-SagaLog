@@ -28,7 +28,8 @@
         "UIDropDownMenu_SetText",
         "UISpecialFrames",
         "UIFrameFadeRemoveFrame",
-        "Settings"
+        "Settings",
+        "DEFAULT_CHAT_FRAME"
     ],
     "Lua.type.weakUnionCheck": true
 }
