@@ -13,6 +13,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 - Keep the main window large enough to show the task list when resizing, restoring an older size, or auto-fitting the Annals tab.
 
 ### Added
+- Choose English, German, or the game-client language in either settings panel; the account-wide choice takes effect after `/reload`.
 - Add a SavedVariables schema version and migrate the minimap position from degrees to radians while preserving existing character data.
 - Add an option to hide the draggable minimap button; left-click now toggles the SagaLog window and right-click opens Blizzard's SagaLog options.
 - Build each options control tree only when its panel is first opened.

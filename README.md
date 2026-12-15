@@ -264,6 +264,9 @@ SagaLog provides full UI localization for:
 - `enUS` — English
 - `deDE` — German
 
+Choose **Language** in SagaLog's settings or Blizzard's **Options → AddOns → SagaLog**.
+The default follows the game client, falling back to English for other locales; English and German can also be selected independently. The choice is account-wide and takes effect after `/reload`. Existing task text and game-provided item and spell names are not translated.
+
 Boss tracking remains language-independent through NPC IDs.
 
 ## Send Word to the Skalds
