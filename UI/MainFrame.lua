@@ -41,11 +41,26 @@ frame:RegisterForDrag("LeftButton")
 frame:SetScript("OnDragStart", frame.StartMoving)
 frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
 
--- Compact dungeon mode toggle button [-] / [+]
+-- Separate transparent task HUD used when the main window is minimized.
+local taskHud = CreateFrame("Frame", "SagaLogTaskHUD", UIParent)
+taskHud:SetSize(360, 248)
+taskHud:SetPoint("CENTER")
+taskHud:SetFrameStrata("DIALOG")
+taskHud:SetFrameLevel(frame:GetFrameLevel() + 1)
+taskHud:SetClampedToScreen(true)
+taskHud:SetMovable(true)
+taskHud:EnableMouse(true)
+taskHud:RegisterForDrag("LeftButton")
+taskHud:SetScript("OnDragStart", taskHud.StartMoving)
+taskHud:SetScript("OnDragStop", taskHud.StopMovingOrSizing)
+taskHud:Hide()
+
+-- Minimize control sits below, rather than in, the title bar.
 local compactBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-compactBtn:SetSize(28, 22)
-compactBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -42, -5)
-compactBtn:SetText("-")
+compactBtn:SetSize(24, 24)
+compactBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -36)
+compactBtn:SetText("−")
+compactBtn:SetNormalFontObject("GameFontNormalLarge")
 compactBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText(L["MINIMIZE_TIP"] or "Minimize SagaLog")
@@ -53,22 +68,21 @@ compactBtn:SetScript("OnEnter", function(self)
 end)
 compactBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-local quickAddVisible = false
-local hudTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-hudTitle:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -7)
+local hudTitle = taskHud:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+hudTitle:SetPoint("TOPLEFT", taskHud, "TOPLEFT", 10, -7)
 hudTitle:SetTextColor(1, 0.82, 0.2)
 hudTitle:Hide()
 
-local hudDivider = frame:CreateTexture(nil, "ARTWORK")
+local hudDivider = taskHud:CreateTexture(nil, "ARTWORK")
 hudDivider:SetColorTexture(0.78, 0.62, 0.22, 0.72)
-hudDivider:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -31)
-hudDivider:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -31)
+hudDivider:SetPoint("TOPLEFT", taskHud, "TOPLEFT", 8, -31)
+hudDivider:SetPoint("TOPRIGHT", taskHud, "TOPRIGHT", -8, -31)
 hudDivider:SetHeight(1)
 hudDivider:Hide()
 
-local hudExpandBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+local hudExpandBtn = CreateFrame("Button", nil, taskHud, "UIPanelButtonTemplate")
 hudExpandBtn:SetSize(30, 20)
-hudExpandBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -5)
+hudExpandBtn:SetPoint("TOPRIGHT", taskHud, "TOPRIGHT", -8, -5)
 hudExpandBtn:SetText("[ ]")
 hudExpandBtn:Hide()
 hudExpandBtn:SetScript("OnEnter", function(self)
@@ -78,17 +92,17 @@ hudExpandBtn:SetScript("OnEnter", function(self)
 end)
 hudExpandBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-local quickAddToggleBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-quickAddToggleBtn:SetSize(22, 20)
-quickAddToggleBtn:SetPoint("RIGHT", hudExpandBtn, "LEFT", -2, 0)
-quickAddToggleBtn:SetText("+")
-quickAddToggleBtn:Hide()
-quickAddToggleBtn:SetScript("OnEnter", function(self)
+local hudCloseBtn = CreateFrame("Button", nil, taskHud, "UIPanelButtonTemplate")
+hudCloseBtn:SetSize(22, 20)
+hudCloseBtn:SetPoint("RIGHT", hudExpandBtn, "LEFT", -2, 0)
+hudCloseBtn:SetText("x")
+hudCloseBtn:Hide()
+hudCloseBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(quickAddVisible and "Hide quick add" or "Add a task")
+    GameTooltip:SetText("Close task HUD")
     GameTooltip:Show()
 end)
-quickAddToggleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+hudCloseBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 local sideTabContainer = CreateFrame("Frame", nil, frame)
 sideTabContainer:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, -52)
@@ -126,7 +140,7 @@ end
 
 local function RefreshTabSelection()
     for _, tab in ipairs(mainTabs) do
-        tab.panel:SetShown(tab.id == activeTab)
+        tab.panel:SetShown(not isCompact and tab.id == activeTab)
         if tab.button then
             local selected = tab.id == activeTab
             if selected then
@@ -139,39 +153,58 @@ local function RefreshTabSelection()
         end
     end
 
+    if isCompact then
+        taskHud:Show()
+        taskHud:Raise()
+        frame:Hide()
+        hudTitle:Show()
+        hudDivider:Show()
+        hudExpandBtn:Show()
+        hudCloseBtn:Show()
+        deedLabel:Show()
+        singleInput:Show()
+        addBtn:Show()
+        scrollFrame:Show()
+        if ns.RefreshMainFrame then ns:RefreshMainFrame() end
+        return
+    end
+
+    taskHud:Hide()
+    if not frame:IsShown() then frame:Show() end
     local showSaga = activeTab == "saga"
-    local expanded = not isCompact
     sagaPanel:SetShown(showSaga)
-    statusBanner:SetShown(showSaga and expanded)
-    local showTaskInput = showSaga and (expanded or quickAddVisible)
+    statusBanner:SetShown(showSaga)
+    local showTaskInput = showSaga
     deedLabel:SetShown(showTaskInput)
     singleInput:SetShown(showTaskInput)
     addBtn:SetShown(showTaskInput)
-    tagFilterBtn:SetShown(showSaga and expanded)
-    searchEditBox:SetShown(showSaga and expanded)
-    searchLabel:SetShown(showSaga and expanded)
+    tagFilterBtn:SetShown(showSaga)
+    searchEditBox:SetShown(showSaga)
+    searchLabel:SetShown(showSaga)
     scrollFrame:SetShown(showSaga)
-    importLabel:SetShown(showSaga and expanded)
-    helpBtn:SetShown(showSaga and expanded)
-    importBox:SetShown(showSaga and expanded)
-    importBtn:SetShown(showSaga and expanded)
-    exportAllBtn:SetShown(showSaga and expanded)
-    archiveNowBtn:SetShown(showSaga and expanded)
-    switchCharBtn:SetShown(expanded)
-    sideTabContainer:SetShown(expanded)
-    compactBtn:SetShown(expanded)
-    frame.CloseButton:SetShown(expanded)
-    hudTitle:SetShown(isCompact)
-    hudDivider:SetShown(isCompact)
-    quickAddToggleBtn:SetShown(isCompact)
-    hudExpandBtn:SetShown(isCompact)
+    importLabel:SetShown(showSaga)
+    helpBtn:SetShown(showSaga)
+    importBox:SetShown(showSaga)
+    importBtn:SetShown(showSaga)
+    exportAllBtn:SetShown(showSaga)
+    archiveNowBtn:SetShown(showSaga)
+    switchCharBtn:Show()
+    sideTabContainer:Show()
+    compactBtn:Show()
+    frame.CloseButton:Show()
+    hudTitle:Hide()
+    hudDivider:Hide()
+    hudCloseBtn:Hide()
+    hudExpandBtn:Hide()
 
     if activeTab == "saga" then
         if ns.RefreshMainFrame then ns:RefreshMainFrame() end
     else
         local selected
         for _, tab in ipairs(mainTabs) do
-            if tab.id == activeTab then selected = tab; break end
+            if tab.id == activeTab then
+                selected = tab; break
+            end
         end
         if selected and selected.refresh then selected.refresh() end
     end
@@ -222,7 +255,6 @@ end
 function ns:SelectMainTab(id)
     if isCompact and id ~= "saga" then
         isCompact = false
-        quickAddVisible = false
     end
     activeTab = id
     if ApplyModeLayout then ApplyModeLayout() else RefreshTabSelection() end
@@ -231,7 +263,6 @@ end
 function ns:OpenMainTab(id)
     if isCompact then
         isCompact = false
-        quickAddVisible = false
     end
     activeTab = id
     if not frame:IsShown() then frame:Show() end
@@ -449,12 +480,13 @@ end
 
 -- Intercepts Shift-Click on items while SagaLog is open
 hooksecurefunc("HandleModifiedItemClick", function(itemLink)
-    if not frame:IsShown() or not itemLink then return end
+    if (not frame:IsShown() and not taskHud:IsShown()) or not itemLink then return end
     local itemID = tonumber(itemLink:match("item:(%d+)"))
     local itemName = itemLink:match("%[(.-)%]")
     if itemID and itemName then
         if isCompact then
-            compactBtn:Click()
+            isCompact = false
+            ApplyModeLayout()
         end
         singleInput:SetText(string.format("item:%d:1:%s", itemID, itemName))
         singleInput:SetFocus()
@@ -526,41 +558,54 @@ archiveNowBtn:SetSize(96, 22)
 archiveNowBtn:SetPoint("LEFT", exportAllBtn, "RIGHT", 4, 0)
 archiveNowBtn:SetText(L["ARCHIVE_BTN"])
 
--- Switches between the framed window and borderless HUD layouts.
+-- Switches the existing task controls between the main window and transparent HUD.
 ApplyModeLayout = function()
-    SetCompactFrameStyle(isCompact)
+    SetCompactFrameStyle(false)
     if isCompact then
         activeTab = "saga"
-        compactBtn:SetText("-")
-        frame:SetSize(360, quickAddVisible and 246 or 208)
+        local centerX, centerY = frame:GetCenter()
+        taskHud:ClearAllPoints()
+        taskHud:SetPoint("CENTER", UIParent, "BOTTOMLEFT", centerX, centerY)
+
+        deedLabel:SetParent(taskHud)
         deedLabel:ClearAllPoints()
-        deedLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -43)
+        deedLabel:SetPoint("BOTTOMLEFT", taskHud, "BOTTOMLEFT", 12, 16)
+
+        addBtn:SetParent(taskHud)
         addBtn:SetSize(72, 22)
         addBtn:ClearAllPoints()
-        addBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -40)
+        addBtn:SetPoint("BOTTOMRIGHT", taskHud, "BOTTOMRIGHT", -10, 12)
+
+        singleInput:SetParent(taskHud)
         singleInput:ClearAllPoints()
         singleInput:SetPoint("TOPLEFT", deedLabel, "TOPRIGHT", 6, 2)
         singleInput:SetPoint("RIGHT", addBtn, "LEFT", -6, 0)
-        quickAddToggleBtn:SetText("+")
+
+        scrollFrame:SetParent(taskHud)
+        scrollFrame:ClearAllPoints()
+        scrollFrame:SetPoint("TOPLEFT", taskHud, "TOPLEFT", 8, -36)
+        scrollFrame:SetPoint("BOTTOMRIGHT", taskHud, "BOTTOMRIGHT", -30, 52)
     else
-        quickAddVisible = false
-        compactBtn:SetText("-")
-        frame:SetSize(360, 390)
+        local centerX, centerY = taskHud:GetCenter()
+        frame:ClearAllPoints()
+        frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", centerX, centerY)
+
+        deedLabel:SetParent(frame)
         deedLabel:ClearAllPoints()
         deedLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -108)
+
+        addBtn:SetParent(frame)
         addBtn:SetSize(80, 24)
         addBtn:ClearAllPoints()
         addBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -106)
+
+        singleInput:SetParent(frame)
         singleInput:ClearAllPoints()
         singleInput:SetPoint("TOPLEFT", deedLabel, "TOPRIGHT", 8, 2)
         singleInput:SetPoint("RIGHT", addBtn, "LEFT", -6, 0)
-    end
 
-    scrollFrame:ClearAllPoints()
-    if isCompact then
-        scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, quickAddVisible and -76 or -42)
-        scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -30, 12)
-    else
+        scrollFrame:SetParent(sagaPanel)
+        scrollFrame:ClearAllPoints()
         scrollFrame:SetPoint("TOPLEFT", sagaPanel, "TOPLEFT", 6, -106)
         scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -36, 118)
     end
@@ -569,20 +614,18 @@ end
 
 compactBtn:SetScript("OnClick", function()
     isCompact = true
-    quickAddVisible = false
     ApplyModeLayout()
-end)
-
-quickAddToggleBtn:SetScript("OnClick", function()
-    quickAddVisible = not quickAddVisible
-    ApplyModeLayout()
-    if quickAddVisible then singleInput:SetFocus() end
 end)
 
 hudExpandBtn:SetScript("OnClick", function()
     isCompact = false
-    quickAddVisible = false
     ApplyModeLayout()
+end)
+
+hudCloseBtn:SetScript("OnClick", function()
+    isCompact = false
+    ApplyModeLayout()
+    frame:Hide()
 end)
 
 local function SubmitSingle()
@@ -590,12 +633,7 @@ local function SubmitSingle()
     ns:AddTask(singleInput:GetText())
     singleInput:SetText("")
     if ns.ViewedCharKey == ns.PlayerCharKey then ns:CheckAllProgress() end
-    if isCompact and quickAddVisible then
-        quickAddVisible = false
-        ApplyModeLayout()
-    else
-        ns:RefreshMainFrame()
-    end
+    ns:RefreshMainFrame()
 end
 
 addBtn:SetScript("OnClick", SubmitSingle)
@@ -669,8 +707,8 @@ local function UpdateWeaponAction(row)
         action:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(L[row.task.buffType == "warlock_pet" and "PET_ACTION_TIP"
-                or row.task.buffType == "pet_happiness" and (row.task.petSpellID == 6991 and "PET_HAPPINESS_TIP" or "PET_ACTION_TIP")
-                or row.task.buffType == "consumable" and "BUFF_CONSUMABLE_APPLY_TIP" or "BUFF_WEAPON_APPLY_TIP"])
+            or row.task.buffType == "pet_happiness" and (row.task.petSpellID == 6991 and "PET_HAPPINESS_TIP" or "PET_ACTION_TIP")
+            or row.task.buffType == "consumable" and "BUFF_CONSUMABLE_APPLY_TIP" or "BUFF_WEAPON_APPLY_TIP"])
             GameTooltip:Show()
         end)
         action:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -709,7 +747,9 @@ local function UpdateDropTarget()
     dropMarker:Hide()
     dragState.target = nil
     if ns:GetViewedDB() ~= dragState.db or ns.ActiveTagFilter ~= dragState.filter or activeSearch ~= dragState.search
-        or not scrollFrame:IsMouseOver() then return end
+        or not scrollFrame:IsMouseOver() then
+        return
+    end
 
     local _, cursorY = GetCursorPosition()
     local closest, distance
@@ -877,7 +917,14 @@ function ns:RefreshMainFrame()
             local pinned = task.type == "auto_buff"
             row.dragBtn.label:SetText(pinned and "*" or "::")
             row.dragBtn:SetScript("OnDragStart", not pinned and function()
-                dragState = { db = db, task = task, filter = ns.ActiveTagFilter, search = activeSearch, sourceIndex = row.visibleIndex }
+                dragState = {
+                    db = db,
+                    task = task,
+                    filter = ns.ActiveTagFilter,
+                    search = activeSearch,
+                    sourceIndex = row
+                        .visibleIndex
+                }
                 GameTooltip:Hide()
                 row:SetAlpha(0.5)
                 scrollFrame:SetScript("OnUpdate", UpdateDropTarget)
@@ -903,11 +950,14 @@ function ns:RefreshMainFrame()
                 if button == "LeftButton" then
                     if task.type == "auto_buff" and (task.buffType == "weapon_main" or task.buffType == "weapon_off" or task.buffType == "consumable" or task.buffType == "pet_happiness" or task.buffType == "warlock_pet") then
                         if task.buffType == "pet_happiness" or task.buffType == "warlock_pet" then
-                            print(L[not isOwnChar and "PET_HAPPINESS_ALT" or InCombatLockdown() and "PET_HAPPINESS_COMBAT" or "PET_HAPPINESS_UNAVAILABLE"])
+                            print(L
+                                [not isOwnChar and "PET_HAPPINESS_ALT" or InCombatLockdown() and "PET_HAPPINESS_COMBAT" or "PET_HAPPINESS_UNAVAILABLE"])
                         elseif task.buffType == "consumable" then
-                            print(L[not isOwnChar and "BUFF_CONSUMABLE_ALT" or InCombatLockdown() and "BUFF_CONSUMABLE_COMBAT" or "BUFF_CONSUMABLE_UNAVAILABLE"])
+                            print(L
+                                [not isOwnChar and "BUFF_CONSUMABLE_ALT" or InCombatLockdown() and "BUFF_CONSUMABLE_COMBAT" or "BUFF_CONSUMABLE_UNAVAILABLE"])
                         else
-                            print(L[not isOwnChar and "BUFF_WEAPON_ALT" or InCombatLockdown() and "BUFF_WEAPON_COMBAT" or "BUFF_WEAPON_UNAVAILABLE"])
+                            print(L
+                                [not isOwnChar and "BUFF_WEAPON_ALT" or InCombatLockdown() and "BUFF_WEAPON_COMBAT" or "BUFF_WEAPON_UNAVAILABLE"])
                         end
                         return
                     end
@@ -973,7 +1023,15 @@ archiveNowBtn:SetScript("OnClick", function()
 end)
 
 function ns:ToggleMainFrame()
-    if frame:IsShown() then frame:Hide() else frame:Show() end
+    if taskHud:IsShown() then
+        isCompact = false
+        ApplyModeLayout()
+        frame:Hide()
+    elseif frame:IsShown() then
+        frame:Hide()
+    else
+        frame:Show()
+    end
     if ns.DebugLog then ns:DebugLog("Main window:", frame:IsShown() and "open" or "closed") end
 end
 
