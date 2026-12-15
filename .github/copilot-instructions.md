@@ -11,3 +11,6 @@
   - When skinning or anchoring UI elements, prefer restyling or hooking Blizzard's modern Edit Mode frames rather than replacing protected frames.
 - General Lua 5.1 Hygiene:
   - Always scope variables with `local` to avoid global pollution and taint.
+- Keep Readme and Changelog files up to date with the latest changes, including new features, bug fixes, and compatibility notes.
+  - Always update the changelog with the new version number and date when releasing a new version.
+  - Keep the nordic flair
