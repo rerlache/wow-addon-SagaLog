@@ -19,6 +19,44 @@ end
 assert(ns.L.TAB_SAGA == "Die Saga")
 assert(ns.L.TAB_ANNALS == "Annalen der Taten")
 
+-- Locale must be applied before any UI initializer runs, regardless of client locale.
+local function checkLanguage(clientLocale, setting, expected)
+    locale = clientLocale
+    local instance = {}
+    assert(loadfile("Locales/enUS.lua"))("SagaLog", instance)
+    assert(loadfile("Locales/deDE.lua"))("SagaLog", instance)
+    assert(loadfile("Core/Database.lua"))("SagaLog", instance)
+    local task = { text = "Existing task" }
+    SagaLogDB = { language = setting, chars = { previous = { active = { task }, history = {} } } }
+    local displayed
+    instance:RegisterUIInitializer(function() displayed = instance.L.TAB_SAGA end)
+    assert(not displayed, "UI must not initialize before SavedVariables are ready")
+    instance:InitDB()
+    assert(displayed == expected, "UI must use the persisted language at construction")
+    assert(SagaLogDB.chars.previous.active[1] == task, "Language initialization must preserve tasks")
+    assert(not instance:SetSetting("language", "frFR"), "Unsupported languages must be rejected")
+    local alternative = expected == "Die Saga" and "enUS" or "deDE"
+    assert(instance:SetSetting("language", alternative), "Supported language should persist")
+    instance:InitDB()
+    assert(instance.L.TAB_SAGA == expected, "Changing language should take effect only after reload")
+    local reloaded = {}
+    assert(loadfile("Locales/enUS.lua"))("SagaLog", reloaded)
+    assert(loadfile("Locales/deDE.lua"))("SagaLog", reloaded)
+    assert(loadfile("Core/Database.lua"))("SagaLog", reloaded)
+    local restoredLabel
+    reloaded:RegisterUIInitializer(function() restoredLabel = reloaded.L.TAB_SAGA end)
+    reloaded:InitDB()
+    assert(restoredLabel == (alternative == "deDE" and "Die Saga" or "The Saga"),
+        "Reload must apply the selected language before constructing the UI")
+    assert(SagaLogDB.chars.previous.active[1] == task, "Reload must preserve existing tasks")
+end
+function UnitGUID() return nil end
+
+checkLanguage("deDE", "auto", "Die Saga")
+checkLanguage("enUS", "deDE", "Die Saga")
+checkLanguage("deDE", "enUS", "The Saga")
+checkLanguage("frFR", "auto", "The Saga")
+
 local objects = {}
 local callbacks = {}
 local methods = {}
@@ -58,6 +96,8 @@ end
 
 UIParent = {}
 SagaLogDB = { hud = {} }
+function ns:RegisterUIInitializer(initializer) initializer() end
+
 function ns:RegisterCallback(event, callback) callbacks[event] = callback end
 
 function ns:GetHUDSettings() return SagaLogDB.hud end

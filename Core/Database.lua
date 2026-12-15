@@ -16,7 +16,40 @@ local accountSettingKeys = {
     selectedOffHandBuff = true,
     selectedConsumableIDs = true,
     hideMinimapButton = true,
+    language = true,
 }
+
+local uiInitializers = {}
+local uiInitialized = false
+local localeInitialized = false
+
+function ns:RegisterUIInitializer(initializer)
+    if uiInitialized then
+        initializer()
+    else
+        table.insert(uiInitializers, initializer)
+    end
+end
+
+function ns:InitializeUI()
+    if uiInitialized then return end
+    uiInitialized = true
+    for _, initializer in ipairs(uiInitializers) do initializer() end
+end
+
+local function ApplySavedLocale()
+    if localeInitialized then return end
+    localeInitialized = true
+    if not ns.Locales or not ns.Locales.enUS then return end
+    local language = SagaLogDB.language
+    if language == "auto" then
+        language = GetLocale and GetLocale() == "deDE" and "deDE" or "enUS"
+    end
+    for key, value in pairs(ns.Locales.enUS) do ns.L[key] = value end
+    if language == "deDE" and ns.Locales.deDE then
+        for key, value in pairs(ns.Locales.deDE) do ns.L[key] = value end
+    end
+end
 
 -- Internal notifications keep reminder state independent from the UI.
 local callbacks = {}
@@ -130,6 +163,7 @@ end
 
 function ns:SetSetting(key, value)
     if not SagaLogDB or not accountSettingKeys[key] then return false end
+    if key == "language" and value ~= "auto" and value ~= "enUS" and value ~= "deDE" then return false end
     SagaLogDB[key] = value
     ns:FireCallback("SETTING_CHANGED", key, value)
     return true
@@ -255,6 +289,8 @@ function ns:InitDB()
     if SagaLogDB.windowVisible == nil then SagaLogDB.windowVisible = true end
     if SagaLogDB.debugLogging == nil then SagaLogDB.debugLogging = false end
     if SagaLogDB.hideMinimapButton == nil then SagaLogDB.hideMinimapButton = false end
+    if SagaLogDB.language ~= "enUS" and SagaLogDB.language ~= "deDE" then SagaLogDB.language = "auto" end
+    ApplySavedLocale()
     SagaLogDB.hud = type(SagaLogDB.hud) == "table" and SagaLogDB.hud or {}
     SagaLogDB.hud.width = tonumber(SagaLogDB.hud.width) or 360
     SagaLogDB.hud.height = tonumber(SagaLogDB.hud.height) or 248
@@ -287,6 +323,7 @@ function ns:InitDB()
     local charKey = ns:GetCurrentCharKey()
     -- The player GUID can be unavailable during ADDON_LOADED; retry on entering world.
     if not charKey then
+        ns:InitializeUI()
         ns:FireCallback("DATABASE_READY")
         return
     end
@@ -316,6 +353,7 @@ function ns:InitDB()
     if SagaLogDB.debugLogging then
         ns:DebugLog("Character:", charKey, existing and "(existing)" or "(new)", "class:", class, "level:", pDB.level)
     end
+    ns:InitializeUI()
     ns:FireCallback("DATABASE_READY")
 end
 

@@ -151,6 +151,8 @@ function hud:SetCount() end
 function hud:Refresh() end
 
 local ns = { TaskHUD = hud, L = setmetatable({}, { __index = function(_, key) return key end }) }
+function ns:RegisterUIInitializer(initializer) initializer() end
+
 function ns:StyleWindow() end
 
 local viewedDB

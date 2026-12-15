@@ -4,7 +4,7 @@ local methods = {}
 local objectMT = { __index = function(_, key) return methods[key] or function() end end }
 local function newObject(kind, name, parent)
     local object = setmetatable(
-    { kind = kind, name = name, parent = parent, shown = true, scripts = {}, checked = false }, objectMT)
+        { kind = kind, name = name, parent = parent, shown = true, scripts = {}, checked = false }, objectMT)
     if name then
         assert(not named[name], "Duplicate frame name: " .. name)
         named[name] = object
@@ -46,7 +46,12 @@ function UIDropDownMenu_SetWidth(_, _) end
 
 function UIDropDownMenu_SetText(frame, text) frame.text = text end
 
-function UIDropDownMenu_Initialize() end
+function UIDropDownMenu_Initialize(frame, initialize) frame.initialize = initialize end
+
+local menuEntries = {}
+function UIDropDownMenu_CreateInfo() return {} end
+
+function UIDropDownMenu_AddButton(info) menuEntries[#menuEntries + 1] = info end
 
 function InCombatLockdown() return combat end
 
@@ -68,6 +73,8 @@ Settings = {
     OpenToCategory = function(id) opened = id end,
 }
 local ns = { L = setmetatable({ BUFF_CONSUMABLE_SELECTED = "%d supplies" }, { __index = function(_, key) return key end }) }
+function ns:RegisterUIInitializer(initializer) initializer() end
+
 function ns:RegisterMainTab(id, _, panel)
     assert(id == "settings"); self.mainPanel = panel
 end
@@ -77,6 +84,12 @@ function ns:ResetDebugState() end
 function ns:DebugSnapshot() end
 
 function ns:DebugLog() end
+
+function ns:SetSetting(key, value)
+    SagaLogDB[key] = value; return true
+end
+
+function ns:Message(message) self.lastMessage = message end
 
 assert(loadfile("UI/Options.lua"))("SagaLog", ns)
 assert(registered == category and categoryFrame == named.SagaLogOptionsPanelBlizzard,
@@ -104,11 +117,28 @@ SagaLogDB.debugLogging = true
 ns:RefreshOptions()
 assert(named.SagaLogDebugCheck.checked and named.SagaLogDebugCheckBlizzard.checked,
     "Both visible settings views must refresh from shared settings")
+local languageMenu = named.SagaLogLanguageDropDown
+local blizzardLanguageMenu = named.SagaLogLanguageDropDownBlizzard
+assert(languageMenu and blizzardLanguageMenu, "Both options pages need a language selector")
+menuEntries = {}
+languageMenu.initialize(languageMenu, 1)
+assert(#menuEntries == 3 and menuEntries[1].checked, "Game-client language must be the default")
+menuEntries[3].func()
+assert(SagaLogDB.language == "deDE" and ns.lastMessage == ns.L.LANGUAGE_RELOAD,
+    "Selecting German must persist the choice and notify the user to reload")
+assert(languageMenu.text == ns.L.LANGUAGE_GERMAN and blizzardLanguageMenu.text == ns.L.LANGUAGE_GERMAN,
+    "Both visible dropdowns must reflect the saved selection")
+menuEntries = {}
+blizzardLanguageMenu.initialize(blizzardLanguageMenu, 1)
+menuEntries[1].func()
+assert(SagaLogDB.language == "auto", "The client language choice must remain selectable")
 
 -- Missing Settings APIs must not prevent the existing in-addon settings tab loading.
 Settings = nil
 named = {}
 local fallbackNS = { L = ns.L }
+function fallbackNS:RegisterUIInitializer(initializer) initializer() end
+
 function fallbackNS:RegisterMainTab(id, _, panel)
     assert(id == "settings"); self.mainPanel = panel
 end

@@ -64,6 +64,8 @@ local ns = {
     ActiveTagFilter = nil,
 }
 local callbacks = {}
+function ns:RegisterUIInitializer(initializer) initializer() end
+
 function ns:RegisterCallback(event, callback) callbacks[event] = callback end
 
 function ns:GetHUDSettings() return SagaLogDB.hud end

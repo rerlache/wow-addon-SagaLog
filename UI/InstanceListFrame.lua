@@ -1,111 +1,115 @@
 local _, ns = ...
 local L = ns.L
+ns:RegisterUIInitializer(function()
+    local frame = CreateFrame("Frame", nil, SagaLogMainFrame)
 
-local frame = CreateFrame("Frame", nil, SagaLogMainFrame)
+    local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    subtitle:SetPoint("TOP", frame, "TOP", 0, -8)
+    subtitle:SetText(L["INST_SUBTITLE"])
 
-local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-subtitle:SetPoint("TOP", frame, "TOP", 0, -8)
-subtitle:SetText(L["INST_SUBTITLE"])
+    local instanceSearch = ""
+    local scrollFrame
+    local _, searchLabel = ns:CreateSearchBox(frame, function(query)
+        instanceSearch = query
+        scrollFrame:SetVerticalScroll(0)
+        ns:RefreshInstanceFrame()
+    end)
+    searchLabel:ClearAllPoints()
+    searchLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -30)
 
-local instanceSearch = ""
-local scrollFrame
-local _, searchLabel = ns:CreateSearchBox(frame, function(query)
-    instanceSearch = query
-    scrollFrame:SetVerticalScroll(0)
-    ns:RefreshInstanceFrame()
-end)
-searchLabel:ClearAllPoints()
-searchLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -30)
+    scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -56)
+    scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -26, 8)
 
-scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -56)
-scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -26, 8)
+    local scrollChild = CreateFrame("Frame", nil, scrollFrame)
+    scrollChild:SetSize(286, 1)
+    scrollFrame:SetScrollChild(scrollChild)
 
-local scrollChild = CreateFrame("Frame", nil, scrollFrame)
-scrollChild:SetSize(286, 1)
-scrollFrame:SetScrollChild(scrollChild)
+    local catHeaders = {
+        ["FW_DUNG"] = "INST_CAT_FW_DUNG",
+        ["CL_DUNG"] = "INST_CAT_CL_DUNG",
+        ["CL_RAID"] = "INST_CAT_CL_RAID",
+    }
 
-local catHeaders = {
-    ["FW_DUNG"] = "INST_CAT_FW_DUNG",
-    ["CL_DUNG"] = "INST_CAT_CL_DUNG",
-    ["CL_RAID"] = "INST_CAT_CL_RAID",
-}
+    local rows = {}
+    -- Rebuilds the categorized list of supported dungeons and raids.
+    function ns:RefreshInstanceFrame()
+        for _, row in ipairs(rows) do row:Hide() end
 
-local rows = {}
--- Rebuilds the categorized list of supported dungeons and raids.
-function ns:RefreshInstanceFrame()
-    for _, row in ipairs(rows) do row:Hide() end
-
-    local displayItems = {}
-    local lastCat = nil
-    for _, entry in ipairs(ns.InstanceCatalog) do
-        local matches = ns:MatchesSearch(entry.name, instanceSearch) or ns:MatchesSearch(entry.code, instanceSearch)
-        if not matches then
-            for _, key in ipairs(entry.keys) do
-                if ns:MatchesSearch(key, instanceSearch) then matches = true; break end
+        local displayItems = {}
+        local lastCat = nil
+        for _, entry in ipairs(ns.InstanceCatalog) do
+            local matches = ns:MatchesSearch(entry.name, instanceSearch) or ns:MatchesSearch(entry.code, instanceSearch)
+            if not matches then
+                for _, key in ipairs(entry.keys) do
+                    if ns:MatchesSearch(key, instanceSearch) then
+                        matches = true; break
+                    end
+                end
+            end
+            if matches then
+                if entry.cat ~= lastCat then
+                    table.insert(displayItems, { isHeader = true, label = L[catHeaders[entry.cat]] or entry.cat })
+                    lastCat = entry.cat
+                end
+                table.insert(displayItems, { isHeader = false, data = entry })
             end
         end
-        if matches then
-            if entry.cat ~= lastCat then
-                table.insert(displayItems, { isHeader = true, label = L[catHeaders[entry.cat]] or entry.cat })
-                lastCat = entry.cat
+
+        for i, item in ipairs(displayItems) do
+            local row = rows[i]
+            if not row then
+                row = CreateFrame("Button", nil, scrollChild)
+                row:SetSize(286, 20)
+                row:SetPoint("TOPLEFT", 0, -(i - 1) * 20)
+                row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                row.label:SetPoint("LEFT")
+                row.label:SetJustifyH("LEFT")
+                rows[i] = row
             end
-            table.insert(displayItems, { isHeader = false, data = entry })
+
+            if item.isHeader then
+                row:Disable()
+                row:SetScript("OnClick", nil)
+                row.label:SetText(ns.Theme.tag .. item.label .. "|r")
+            else
+                local entry = item.data
+                row:Enable()
+                row:SetScript("OnClick", function()
+                    local db = ns:GetViewedDB()
+                    if not db then return end
+                    ns:AddActiveTask(db, {
+                        type = "boss",
+                        npcID = entry.npcID,
+                        text = string.format("[%s] %s", entry.code, entry.name),
+                        done = false
+                    }, ns.ViewedCharKey or ns.PlayerCharKey)
+                    if ns.RefreshMainFrame then ns:RefreshMainFrame() end
+                end)
+                row.label:SetText(string.format("%s[%s]|r %s%s|r %s(%s)|r", ns.Theme.accent, entry.code, ns.Theme.text,
+                    entry.name, ns.Theme.muted, entry.lvl))
+            end
+            row:Show()
         end
+
+        scrollChild:SetHeight(math.max(1, #displayItems * 20))
     end
 
-    for i, item in ipairs(displayItems) do
-        local row = rows[i]
-        if not row then
-            row = CreateFrame("Button", nil, scrollChild)
-            row:SetSize(286, 20)
-            row:SetPoint("TOPLEFT", 0, -(i - 1) * 20)
-            row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            row.label:SetPoint("LEFT")
-            row.label:SetJustifyH("LEFT")
-            rows[i] = row
-        end
-
-        if item.isHeader then
-            row:Disable()
-            row:SetScript("OnClick", nil)
-            row.label:SetText(ns.Theme.tag .. item.label .. "|r")
-        else
-            local entry = item.data
-            row:Enable()
-            row:SetScript("OnClick", function()
-                local db = ns:GetViewedDB()
-                if not db then return end
-                ns:AddActiveTask(db, {
-                    type = "boss",
-                    npcID = entry.npcID,
-                    text = string.format("[%s] %s", entry.code, entry.name),
-                    done = false
-                }, ns.ViewedCharKey or ns.PlayerCharKey)
-                if ns.RefreshMainFrame then ns:RefreshMainFrame() end
-            end)
-            row.label:SetText(string.format("%s[%s]|r %s%s|r %s(%s)|r", ns.Theme.accent, entry.code, ns.Theme.text, entry.name, ns.Theme.muted, entry.lvl))
-        end
-        row:Show()
+    function ns:ToggleInstanceFrame()
+        ns:OpenMainTab("trials")
     end
 
-    scrollChild:SetHeight(math.max(1, #displayItems * 20))
-end
+    function ns:HideInstanceFrame()
+        if ns.SelectMainTab then ns:SelectMainTab("saga") end
+    end
 
-function ns:ToggleInstanceFrame()
-    ns:OpenMainTab("trials")
-end
+    ns:RegisterMainTab("trials", L["TAB_TRIALS"] or L["INSTANCES_BTN"], frame, function()
+        ns:RefreshInstanceFrame()
+    end)
 
-function ns:HideInstanceFrame()
-    if ns.SelectMainTab then ns:SelectMainTab("saga") end
-end
-
-ns:RegisterMainTab("trials", L["TAB_TRIALS"] or L["INSTANCES_BTN"], frame, function()
-    ns:RefreshInstanceFrame()
+    SLASH_SAGALOGINSTANCES1 = "/sagainstances"
+    SLASH_SAGALOGINSTANCES2 = "/sagadungeons"
+    SlashCmdList["SAGALOGINSTANCES"] = function()
+        ns:ToggleInstanceFrame()
+    end
 end)
-
-SLASH_SAGALOGINSTANCES1 = "/sagainstances"
-SLASH_SAGALOGINSTANCES2 = "/sagadungeons"
-SlashCmdList["SAGALOGINSTANCES"] = function()
-    ns:ToggleInstanceFrame()
-end

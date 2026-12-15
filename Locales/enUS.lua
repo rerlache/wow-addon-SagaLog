@@ -16,6 +16,11 @@ L["ARCHIVE_BTN"]                     = "Archive Deeds"
 L["CLEAR_HIST_BTN"]                  = "Clear Annals"
 
 -- Options Window
+L["LANGUAGE_LABEL"]                  = "Language"
+L["LANGUAGE_AUTO"]                   = "Game client"
+L["LANGUAGE_ENGLISH"]                = "English"
+L["LANGUAGE_GERMAN"]                 = "Deutsch"
+L["LANGUAGE_RELOAD"]                 = "Language saved. Reload the UI with /reload to apply it."
 L["DEBUG_LOGGING"]                   = "Debug logging"
 L["COMPLETION_TOAST"]                = "Herald's banner (completion toast)"
 L["COMPLETION_SOUND"]                = "Herald's call (completion sound)"
@@ -165,4 +170,6 @@ L["MSG_DUPLICATE"]                   = "|cffffaa00[SagaLog]|r Warning: '%s' is a
 L["MSG_INCOMING"]                    = "|cff00ff00[SagaLog]|r The ravens bear |cffffd100%d|r new task(s) from your clan:"
 L["MSG_FROM_FORMAT"]                 = "'%s' (from %s)"
 
+ns.Locales                           = { enUS = {} }
+for key, value in pairs(L) do ns.Locales.enUS[key] = value end
 setmetatable(L, { __index = function(_, key) return key end })

@@ -1,6 +1,5 @@
-if GetLocale() ~= "deDE" then return end
 local _, ns                          = ...
-local L                              = ns.L
+local L                              = {}
 
 -- General & Buttons
 L["SEARCH_LABEL"]                    = "Suche:"
@@ -16,6 +15,11 @@ L["ARCHIVE_BTN"]                     = "Taten archivieren"
 L["CLEAR_HIST_BTN"]                  = "Annalen leeren"
 
 -- Options Window
+L["LANGUAGE_LABEL"]                  = "Sprache"
+L["LANGUAGE_AUTO"]                   = "Spielclient"
+L["LANGUAGE_ENGLISH"]                = "English"
+L["LANGUAGE_GERMAN"]                 = "Deutsch"
+L["LANGUAGE_RELOAD"]                 = "Sprache gespeichert. Mit /reload die Oberfläche neu laden, um sie anzuwenden."
 L["DEBUG_LOGGING"]                   = "Debug-Protokollierung"
 L["COMPLETION_TOAST"]                = "Banner des Herolds (Abschlussmeldung)"
 L["COMPLETION_SOUND"]                = "Ruf des Herolds (Abschlusston)"
@@ -173,3 +177,8 @@ L["MSG_DUPLICATE"]                   =
 "|cffffaa00[SagaLog]|r Warnung: '%s' steht bereits auf der aktiven Liste von %s. Trotzdem hinzugefügt."
 L["MSG_INCOMING"]                    = "|cff00ff00[SagaLog]|r Die Raben bringen |cffffd100%d|r neue Aufgabe(n) aus deiner Sippe:"
 L["MSG_FROM_FORMAT"]                 = "'%s' (von %s)"
+
+ns.Locales.deDE                      = L
+if GetLocale() == "deDE" then
+    for key, value in pairs(L) do ns.L[key] = value end
+end
