@@ -10,7 +10,7 @@ histCharBtn:SetText(L["CHARACTER_BTN"])
 
 local histCharDropdown = CreateFrame("Frame", "SagaLogHistCharDropDown", UIParent, "UIDropDownMenuTemplate")
 UIDropDownMenu_Initialize(histCharDropdown, function(self, level)
-    if not SagaLogDB.chars then return end
+    if not SagaLogDB or not SagaLogDB.chars then return end
 
     local info = UIDropDownMenu_CreateInfo()
     info.isTitle = true
@@ -82,7 +82,7 @@ clearHistoryBtn:SetText(L["CLEAR_HIST_BTN"])
 
 -- Refreshes the selected character's completed-task history.
 function ns:RefreshHistoryFrame()
-    if not SagaLogDB.chars then return end
+    if not SagaLogDB or not SagaLogDB.chars then return end
 
     local histKey = ns.HistoryCharKey or ns.PlayerCharKey
     ns.HistoryCharKey = histKey

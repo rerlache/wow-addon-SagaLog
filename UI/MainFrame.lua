@@ -372,7 +372,7 @@ switchCharBtn:SetText(L["CHARACTER_BTN"])
 
 local viewDropdown = CreateFrame("Frame", "SagaLogViewCharDropDown", UIParent, "UIDropDownMenuTemplate")
 UIDropDownMenu_Initialize(viewDropdown, function(self, level)
-    if not SagaLogDB.chars then return end
+    if not SagaLogDB or not SagaLogDB.chars then return end
 
     local info = UIDropDownMenu_CreateInfo()
     info.isTitle = true
@@ -511,7 +511,7 @@ local sendDropdown = CreateFrame("Frame", "SagaLogSendCharDropDown", UIParent, "
 local taskToTransfer = nil
 
 UIDropDownMenu_Initialize(sendDropdown, function(self, level)
-    if not taskToTransfer or not SagaLogDB.chars then return end
+    if not taskToTransfer or not SagaLogDB or not SagaLogDB.chars then return end
 
     local info = UIDropDownMenu_CreateInfo()
     info.isTitle = true

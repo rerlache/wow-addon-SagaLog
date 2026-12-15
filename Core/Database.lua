@@ -107,7 +107,7 @@ end
 
 -- Keep display names separate from storage keys, including pre-GUID saved data.
 function ns:GetCharacterLabel(charKey, includeRealm)
-    local db = SagaLogDB.chars and SagaLogDB.chars[charKey]
+    local db = SagaLogDB and SagaLogDB.chars and SagaLogDB.chars[charKey]
     if not db then return ns.L["CHARACTER_BTN"] end
     local oldName, oldRealm = charKey:match("^([^-]+)%-(.+)$")
     local label = db.name or oldName or charKey
@@ -122,8 +122,9 @@ end
 
 -- Returns the database for the selected character, or the player by default.
 function ns:GetViewedDB()
-    if not SagaLogDB.chars then return nil end
+    if not SagaLogDB or not SagaLogDB.chars then return nil end
     local key = ns.ViewedCharKey or ns.PlayerCharKey
+    if not key then return nil end
     return SagaLogDB.chars[key]
 end
 

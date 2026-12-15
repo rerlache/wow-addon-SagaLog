@@ -26,6 +26,9 @@ local function loadAddon(path)
 end
 loadAddon("Locales/enUS.lua")
 loadAddon("Core/Database.lua")
+equal(ns:GetViewedDB(), nil, "Viewed database is unavailable before SavedVariables load")
+equal(ns:GetCharacterLabel("unknown"), ns.L.CHARACTER_BTN, "Character label tolerates missing SavedVariables")
+equal(SagaLogDB, nil, "Early lookups do not create or overwrite SavedVariables")
 SagaLogDB = { debugLogging = false, minimapAngle = 220 }
 
 ns:InitDB()
@@ -160,7 +163,11 @@ function CreateFrame(kind, name, parent)
 end
 
 local menuEntries
-function UIDropDownMenu_Initialize(menu, initialize) menu.initialize = initialize end
+function UIDropDownMenu_Initialize(menu, initialize)
+    menu.initialize = initialize
+    menuEntries = {}
+    initialize(menu, 1)
+end
 
 function UIDropDownMenu_CreateInfo() return {} end
 
@@ -192,7 +199,12 @@ function ns.TaskHUD:Refresh() end
 function ns.TaskHUD:SetButtonHandlers(onExpand, onClose) self.expand, self.close = onExpand, onClose end
 
 SlashCmdList = {}
+local loadedSavedVariables = SagaLogDB
+SagaLogDB = nil
 loadAddon("UI/MainFrame.lua")
+loadAddon("UI/HistoryFrame.lua")
+equal(SagaLogDB, nil, "Early dropdown initialization must not create SavedVariables")
+SagaLogDB = loadedSavedVariables
 ns:FireCallback("DATABASE_READY")
 
 ToggleDropDownMenu(1, nil, named.SagaLogViewCharDropDown)
@@ -207,7 +219,10 @@ equal(ns:GetViewedDB(), hunterDB, "Dropdown selection uses the full GUID")
 
 local taskScroll, importButton, compactButton, characterButton
 for _, object in ipairs(objects) do
-    if object.kind == "ScrollFrame" then taskScroll = object end
+    if object.kind == "ScrollFrame" and object.points.BOTTOMRIGHT
+        and object.points.BOTTOMRIGHT[1] == SagaLogMainFrame then
+        taskScroll = object
+    end
     if object.text == ns.L.IMPORT_BTN then importButton = object end
     if object.text == "−" then compactButton = object end
     if object.text == "Isolver (Hunter) v" then characterButton = object end
@@ -224,7 +239,6 @@ ns.TaskHUD.expand()
 equal(taskScroll.points.BOTTOMRIGHT[4], 118, "Expanded layout restores the corrected list anchors")
 equal(SagaLogMainFrame:IsShown(), true, "Expanded layout shows the main window")
 
-loadAddon("UI/HistoryFrame.lua")
 ToggleDropDownMenu(1, nil, named.SagaLogHistCharDropDown)
 equal(#menuEntries, 4, "History dropdown retains both GUIDs and legacy data")
 local characterCount = 0

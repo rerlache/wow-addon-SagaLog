@@ -8,6 +8,9 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ## Unreleased
 
+### Fixed
+- Avoid nil SavedVariables errors when dropdowns are initialized before SagaLog's database is loaded.
+
 ### Added
 - Add a SavedVariables schema version and migrate the minimap position from degrees to radians while preserving existing character data.
 - Add an option to hide the draggable minimap button; left-click now toggles the SagaLog window and right-click opens Blizzard's SagaLog options.
