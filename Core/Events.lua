@@ -157,6 +157,7 @@ end
 
 eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+eventFrame:RegisterEvent("PLAYER_LOGOUT")
 eventFrame:RegisterEvent("PLAYER_LEVEL_UP")
 eventFrame:RegisterEvent("QUEST_TURNED_IN")
 eventFrame:RegisterEvent("BAG_UPDATE_DELAYED")
@@ -194,7 +195,10 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     if event == "ADDON_LOADED" and arg1 == addonName then
         TraceStartupStep("ADDON_LOADED InitDB", function() ns:InitDB() end)
         TraceStartupStep("ADDON_LOADED BuildReputationStandings", function() ns:BuildReputationStandings() end)
+        if ns.ImportSyncInbox then ns:ImportSyncInbox() end
         TraceStartupStep("ADDON_LOADED ArchiveCompletedTasks", ArchiveLoginTasks)
+    elseif event == "PLAYER_LOGOUT" then
+        ns:EnsureTaskGUIDs()
     elseif event == "PLAYER_ENTERING_WORLD" then
         TraceStartupStep("PLAYER_ENTERING_WORLD InitDB", function() ns:InitDB() end)
         TraceStartupStep("PLAYER_ENTERING_WORLD ArchiveCompletedTasks", ArchiveLoginTasks)

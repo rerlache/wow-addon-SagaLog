@@ -32,7 +32,7 @@ equal(SagaLogDB, nil, "Early lookups do not create or overwrite SavedVariables")
 SagaLogDB = { debugLogging = false, minimapAngle = 220 }
 
 ns:InitDB()
-equal(SagaLogDB.schemaVersion, 1, "SavedVariables receive a schema version")
+equal(SagaLogDB.schemaVersion, 2, "SavedVariables receive a schema version")
 equal(math.floor(SagaLogDB.minimapAngle * 1000 + 0.5), math.floor(math.rad(220) * 1000 + 0.5),
     "Legacy minimap degrees migrate to radians")
 equal(SagaLogDB.debugLogging, false, "Initialization preserves the user's disabled debug setting")

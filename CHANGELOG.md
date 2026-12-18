@@ -6,6 +6,16 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
+## Unreleased
+
+### Added
+- Give regular tasks stable GUID-shaped `syncId` identities without changing quest/item IDs; copies receive new identities.
+- Add opt-in, account-bound web imports with compare-and-swap protection, persisted receipts, and explicit deletion tombstones.
+- Add the optional Python Windows tray companion, durable v2 API queue, Windows-protected device token storage, and standalone EXE build.
+- Build and test the companion in a separate path-filtered Windows workflow; do not include it in the addon ZIP.
+- Use the SagaLog image for the companion's executable, window, and tray icons while retaining the colored sync status indicator.
+- Provide a PowerShell script to build and check the Windows companion locally.
+
 ## 1.15.0 - 2026-12-15
 
 ### Fixed

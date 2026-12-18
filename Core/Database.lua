@@ -1,7 +1,7 @@
 local _, ns = ...
 
 local debugState = {}
-local SCHEMA_VERSION = 1
+local SCHEMA_VERSION = 2
 local HISTORY_RETENTION_LIMIT = 2000
 local accountSettingKeys = {
     debugLogging = true,
@@ -22,6 +22,39 @@ local accountSettingKeys = {
 local uiInitializers = {}
 local uiInitialized = false
 local localeInitialized = false
+local taskGUIDs = {}
+
+function ns:NewTaskGUID()
+    local guid
+    repeat
+        guid = ("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"):gsub("[xy]", function(char)
+            return string.format("%x", math.random(char == "y" and 8 or 0, char == "y" and 11 or 15))
+        end)
+    until not taskGUIDs[guid]
+    taskGUIDs[guid] = true
+    return guid
+end
+
+function ns:IsTaskGUID(value)
+    return type(value) == "string" and value:match(
+        "^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$") ~= nil
+end
+
+function ns:EnsureTaskGUIDs()
+    local seen = {}
+    for _, character in pairs(SagaLogDB.chars) do
+        for _, location in ipairs({ "active", "history" }) do
+            for _, task in ipairs(character[location] or {}) do
+                if self:IsTaskGUID(task.syncId) and not seen[task.syncId] then
+                    seen[task.syncId], taskGUIDs[task.syncId] = true, true
+                else
+                    task.syncId = self:NewTaskGUID()
+                    seen[task.syncId] = true
+                end
+            end
+        end
+    end
+end
 
 function ns:RegisterUIInitializer(initializer)
     if uiInitialized then
@@ -233,6 +266,7 @@ end
 
 function ns:RemoveActiveTask(db, index)
     if not db or not db.active or not db.active[index] then return false end
+    self:RecordTaskDeletion(db.active[index])
     table.remove(db.active, index)
     return true
 end
@@ -261,14 +295,22 @@ end
 
 function ns:RemoveHistoryTask(db, index)
     if not db or not db.history or not db.history[index] then return false end
+    self:RecordTaskDeletion(db.history[index])
     table.remove(db.history, index)
     return true
 end
 
 function ns:ClearHistory(db)
     if not db or type(db.history) ~= "table" then return false end
+    for _, task in ipairs(db.history) do self:RecordTaskDeletion(task) end
     wipe(db.history)
     return true
+end
+
+function ns:RecordTaskDeletion(task)
+    if not SagaLogDB or not self:IsTaskGUID(task.syncId) or task.type == "auto_buff" then return end
+    SagaLogDB.syncDeleted = SagaLogDB.syncDeleted or {}
+    SagaLogDB.syncDeleted[task.syncId] = true
 end
 
 -- Initializes saved variables and character databases.
@@ -276,12 +318,12 @@ function ns:InitDB()
     if type(SagaLogDB) ~= "table" then SagaLogDB = {} end
 
     local schemaVersion = tonumber(SagaLogDB.schemaVersion) or 0
-    if schemaVersion < SCHEMA_VERSION then
+    if schemaVersion < 1 then
         -- Earlier SagaLog versions persisted minimapAngle in degrees.
         local oldAngle = tonumber(SagaLogDB.minimapAngle)
         if oldAngle then SagaLogDB.minimapAngle = math.rad(oldAngle) end
-        SagaLogDB.schemaVersion = SCHEMA_VERSION
     end
+    if schemaVersion < SCHEMA_VERSION then SagaLogDB.schemaVersion = SCHEMA_VERSION end
 
     SagaLogDB.chars = type(SagaLogDB.chars) == "table" and SagaLogDB.chars or {}
     SagaLogDB.minimapAngle = tonumber(SagaLogDB.minimapAngle) or math.rad(220)
@@ -319,6 +361,8 @@ function ns:InitDB()
             end
         end
     end
+    self:EnsureTaskGUIDs()
+    if not self:IsTaskGUID(SagaLogDB.syncAccountId) then SagaLogDB.syncAccountId = self:NewTaskGUID() end
 
     local charKey = ns:GetCurrentCharKey()
     -- The player GUID can be unavailable during ADDON_LOADED; retry on entering world.
@@ -358,6 +402,7 @@ function ns:InitDB()
 end
 
 function ns:AddActiveTask(db, task, charKey)
+    if not self:IsTaskGUID(task.syncId) then task.syncId = self:NewTaskGUID() end
     local text = string.lower(task.text:match("^%s*(.-)%s*$"))
     for _, existing in ipairs(db.active) do
         if string.lower(existing.text:match("^%s*(.-)%s*$")) == text then
@@ -397,6 +442,7 @@ function ns:CopyTaskToChar(task, targetCharKey)
     end
     copy.done = false
     copy.completedAt = nil
+    copy.syncId = self:NewTaskGUID()
 
     -- Records the sender when the task is sent to another character
     if targetCharKey ~= ns.PlayerCharKey then

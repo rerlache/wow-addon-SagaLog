@@ -3,6 +3,13 @@ local L                              = {}
 ns.L                                 = L
 
 -- General & Buttons
+L["SYNC_WRONG_ACCOUNT"]              = "Sync inbox belongs to another account or connection; nothing imported."
+L["SYNC_IMPORT_CHANGED"]             = "Sync import stopped: local tasks changed or the inbox is invalid. The companion must reconcile again."
+L["SYNC_IMPORTED"]                   = "Web changes imported. Use /reload again or log out to persist the confirmation."
+L["SYNC_ENABLED"]                    = "Sync enabled for this connection. Use /reload to save your choice."
+L["SYNC_DISABLED"]                   = "Sync disabled. Use /reload to save your choice."
+L["SYNC_CONNECTION_LOCKED"]          = "This SavedVariables database is bound to another sync connection. Restore the matching companion configuration."
+L["SYNC_HELP"]                       = "Usage: /sagalogsync <connection GUID> to enable, or /sagalogsync off to disable."
 L["SEARCH_LABEL"]                    = "Search:"
 L["DEED_LABEL"]                      = "Task:"
 L["LEGACY_BTN"]                      = "Legacy"

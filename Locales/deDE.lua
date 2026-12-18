@@ -2,6 +2,13 @@ local _, ns                          = ...
 local L                              = {}
 
 -- General & Buttons
+L["SYNC_WRONG_ACCOUNT"]              = "Sync-Import gehoert zu einem anderen Account oder einer anderen Verbindung; nichts importiert."
+L["SYNC_IMPORT_CHANGED"]             = "Sync-Import gestoppt: Lokale Aufgaben wurden geaendert oder die Importdatei ist ungueltig. Das Tool muss erneut abgleichen."
+L["SYNC_IMPORTED"]                   = "Webaenderungen importiert. Mit einem weiteren /reload oder Logout die Bestaetigung speichern."
+L["SYNC_ENABLED"]                    = "Sync fuer diese Verbindung aktiviert. Mit /reload die Auswahl speichern."
+L["SYNC_DISABLED"]                   = "Sync deaktiviert. Mit /reload die Auswahl speichern."
+L["SYNC_CONNECTION_LOCKED"]          = "Diese Datenbank ist an eine andere Sync-Verbindung gebunden. Die passende Tool-Konfiguration wiederherstellen."
+L["SYNC_HELP"]                       = "Aufruf: /sagalogsync <Verbindungs-GUID> zum Aktivieren oder /sagalogsync off zum Deaktivieren."
 L["SEARCH_LABEL"]                    = "Suche:"
 L["DEED_LABEL"]                      = "Aufgabe:"
 L["LEGACY_BTN"]                      = "Legacy"
