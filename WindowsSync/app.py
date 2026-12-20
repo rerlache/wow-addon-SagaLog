@@ -23,7 +23,7 @@ from lua_data import read_saved
 from sync import GUID, Api, Engine, Store, SyncError, atomic_write
 from windows import Instance, protect, wow_is_running
 
-VERSION = "0.1.0"
+VERSION = "1.0.0"
 LOGGER = logging.getLogger("SagaLogSync")
 ICON_PATH = Path(__file__).resolve().parent / "SagaLog.jpg"
 WINDOW_ICON_PATH = Path(__file__).resolve().parent / "SagaLog.ico"

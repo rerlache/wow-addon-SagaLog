@@ -1,4 +1,4 @@
-# SagaLogSync for Windows
+# SagaLogSync 1.0.0 for Windows
 
 Optional Python tray companion for bidirectional synchronization of regular
 SagaLog tasks, history, completion and explicit deletions. Buff/pet/profession
@@ -13,7 +13,7 @@ work without this tool or an internet connection.
    the migration adding `delivered_sequence`, `006_sagalog_character_faction_race.sql`,
    and `007_sagalog_character_deletion.sql`). Migration 006 removes stored
    rulesets; back them up if needed. Use a separate HTTPS test installation first.
-2. Install this addon version. **Fully exit and restart WoW** after the TOC
+2. Install SagaLog 2.0.0. **Fully exit and restart WoW** after the TOC
    changes. Log in and `/reload` once to save task GUIDs and the account ID.
 3. Start `SagaLogSync.exe`. Select the exact account file
    `WTF\Account\<ACCOUNT>\SavedVariables\SagaLog.lua` and that same client's

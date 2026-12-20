@@ -6,12 +6,14 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
-## Unreleased
+## 2.0.0 - 2026-12-20
 
 ### Added
 - Give regular tasks stable GUID-shaped `syncId` identities without changing quest/item IDs; copies receive new identities.
 - Add opt-in, account-bound web imports with compare-and-swap protection, persisted receipts, and explicit deletion tombstones.
-- Add the optional Python Windows tray companion, durable v2 API queue, Windows-protected device token storage, and standalone EXE build.
+- Add the optional SagaLogSync 1.0.0 Windows tray companion, durable v2 API queue, Windows-protected device token storage, and standalone EXE build.
+- Synchronize character first and last names, class, level, faction, and race when available.
+- Coordinate website-requested character deletion across devices, preserving unsent edits and backing up SavedVariables before removing a character while WoW is closed.
 - Build and test the companion in a separate path-filtered Windows workflow; do not include it in the addon ZIP.
 - Use the SagaLog image for the companion's executable, window, and tray icons while retaining the colored sync status indicator.
 - Provide a PowerShell script to build and check the Windows companion locally.
