@@ -1,4 +1,4 @@
-"""Durable, single-device SagaLog v2 sync. SavedVariables are read-only."""
+"""Durable SagaLog v2 sync with coordinated, offline character deletion."""
 
 import hashlib
 import http.client
@@ -14,7 +14,7 @@ import urllib.request
 import uuid
 from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from lua_data import LuaDataError, array, json_data, literal, read_saved
 
@@ -113,7 +113,9 @@ class Store:
         self.state = json.loads(row[0]) if row else {
             "binding": binding, "base": {}, "outbox": None, "pending": None,
             "charactersHash": None, "conflict": None, "ackThrough": 0,
+            "deletionActions": {},
         }
+        self.state.setdefault("deletionActions", {})
         if self.state["binding"] != binding:
             self.db.close()
             raise SyncError("Local queue belongs to another account, device or installation")
@@ -212,10 +214,11 @@ def local_snapshot(db: dict, character_ids: dict[str, str]) -> tuple[dict, dict]
 
 class Engine:
     def __init__(self, api: Api, store: Store, saved: Path, inbox: Path, account_id: str,
-                 stop: threading.Event | None = None):
+                 stop: threading.Event | None = None, wow_running: Callable[[], bool] | None = None):
         self.api, self.store = api, store
         self.saved, self.inbox, self.account_id = saved, inbox, account_id
         self.stop = stop
+        self.wow_running = wow_running
 
     def check_stopping(self) -> None:
         if self.stop and self.stop.is_set():
@@ -224,7 +227,57 @@ class Engine:
     def write_inbox(self, inbox: dict) -> None:
         atomic_write(self.inbox, "local _, ns = ...\nns.SyncInbox = " + literal(inbox) + "\n")
 
-    def characters(self, db: dict) -> dict[str, str]:
+    def character_deletions(self) -> list[dict]:
+        result, cursor = [], None
+        seen = set()
+        while True:
+            self.check_stopping()
+            response = self.api.call("GET", "character-deletions" + (f"?cursor={cursor}" if cursor else ""))
+            if not isinstance(response.get("deletions"), list):
+                raise SyncError("Invalid API character deletion list")
+            for deletion in response["deletions"]:
+                if not isinstance(deletion, dict):
+                    raise SyncError("Invalid API character deletion entry")
+                deletion_id, character_id = deletion.get("id"), deletion.get("characterId")
+                guid, legacy_key = deletion.get("guid"), deletion.get("legacyKey")
+                if (not isinstance(deletion_id, str) or not GUID.fullmatch(deletion_id)
+                        or deletion_id in seen or not isinstance(character_id, str) or not GUID.fullmatch(character_id)
+                        or (guid is None) == (legacy_key is None)
+                        or (guid is not None and (not isinstance(guid, str) or not guid or len(guid) > 128))
+                        or (legacy_key is not None and (not isinstance(legacy_key, str) or not legacy_key
+                                                       or len(legacy_key) > 191))
+                        or type(deletion.get("barrierSequence")) is not int or deletion["barrierSequence"] < 0
+                        or any(deletion.get(field) is not None and not isinstance(deletion[field], str)
+                               for field in ("applyingAt", "preparedAt", "completedAt"))):
+                    raise SyncError("Invalid API character deletion data")
+                seen.add(deletion_id)
+                result.append(deletion)
+            following = response.get("nextCursor")
+            if following is None:
+                break
+            if not isinstance(following, str) or not GUID.fullmatch(following) or following == cursor:
+                raise SyncError("Invalid API character deletion cursor")
+            cursor = following
+        return result
+
+    @staticmethod
+    def deletion_character_key(deletion: dict, db: dict) -> str | None:
+        matches = []
+        for key, character in db["chars"].items():
+            if not isinstance(key, str) or not isinstance(character, dict):
+                raise SyncError("Invalid character data")
+            if deletion["guid"] is not None:
+                matched = character.get("guid") == deletion["guid"]
+            else:
+                matched = not character.get("guid") and key == deletion["legacyKey"]
+            if matched:
+                matches.append(key)
+        if len(matches) > 1:
+            raise SyncError("Character deletion identity is ambiguous; no character was changed")
+        return matches[0] if matches else None
+
+    def characters(self, db: dict, excluded_keys: set[str] | None = None) -> dict[str, str]:
+        excluded_keys = excluded_keys or set()
         entries = []
         for key, char in db["chars"].items():
             if not isinstance(key, str) or not isinstance(char, dict):
@@ -253,6 +306,8 @@ class Engine:
                 if value is not None and (
                         not isinstance(value, str) or not value.strip() or len(value.strip()) > 80):
                     raise SyncError(f"Invalid character {field} in SavedVariables")
+            if key in excluded_keys:
+                continue
             entries.append({
                 "guid": char.get("guid"),
                 "legacyKey": None if char.get("guid") else key,
@@ -294,6 +349,234 @@ class Engine:
             cursor = following
         # An explicitly selected account may not import another installation's characters.
         return {key: value for key, value in result.items() if key in db["chars"]}
+
+    @staticmethod
+    def character_fingerprint(db: dict, char_key: str, character_id: str, base: dict) -> str:
+        deleted = db.get("syncDeleted", {})
+        if not isinstance(deleted, dict):
+            raise SyncError("Invalid addon deletion records")
+        tombstones = sorted(
+            (sync_id, value) for sync_id, value in deleted.items()
+            if sync_id in base and base[sync_id].get("characterId") == character_id
+        )
+        snapshot = {"character": db["chars"].get(char_key), "tombstones": tombstones}
+        encoded = json.dumps(snapshot, ensure_ascii=False, sort_keys=True, allow_nan=False).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
+
+    def check_character_deletion_edits(self, deletion: dict, char_key: str, character_id: str,
+                                       local: dict, db: dict) -> None:
+        state = self.store.state
+        action = state["deletionActions"].get(deletion["id"])
+        if action and action.get("characterId") != character_id:
+            raise SyncError("Character deletion no longer matches its saved identity")
+        if char_key is None:
+            if not action or action.get("phase") not in ("removing", "removed"):
+                raise SyncError("Character deletion mapping is unavailable; stop and verify the character manually")
+            return
+        base = state["base"]
+        deleted = db.get("syncDeleted", {})
+        if not isinstance(deleted, dict):
+            raise SyncError("Invalid addon deletion records")
+        if any(sync_id not in base for sync_id, marked in deleted.items() if marked is True):
+            raise SyncError("Unattributed local task deletions exist; synchronize or resolve them before character deletion")
+        for sync_id, task in local.items():
+            if task["characterId"] != character_id:
+                continue
+            previous = base.get(sync_id)
+            if previous is None or previous["deleted"] or content(previous) != task:
+                raise SyncError("Character has unsent task edits; cancel deletion, synchronize them, then retry")
+        for sync_id, previous in base.items():
+            if (previous["characterId"] == character_id and not previous["deleted"]
+                    and sync_id not in local and deleted.get(sync_id) is True):
+                raise SyncError("Character has unsent task deletions; cancel deletion, synchronize them, then retry")
+        outbox = state.get("outbox")
+        if outbox:
+            previous = base.get(outbox["taskId"])
+            task = outbox.get("task")
+            if ((previous and previous["characterId"] == character_id)
+                    or (task and task["characterId"] == character_id)):
+                raise SyncError("Character has a queued task write; cancel deletion and synchronize it first")
+        conflict = state.get("conflict")
+        if conflict:
+            previous = base.get(conflict["taskId"])
+            request_task = conflict.get("request", {}).get("task")
+            if ((previous and previous["characterId"] == character_id)
+                    or (request_task and request_task["characterId"] == character_id)):
+                raise SyncError("Character has an unresolved task conflict; resolve it before deletion")
+
+    def apply_character_deletion(self, deletion: dict, char_key: str, action: dict) -> str:
+        if self.wow_running is None:
+            raise SyncError("Character deletion requires a verified WoW process check")
+        if self.wow_running():
+            return "Charakterloeschung wartet: WoW vollstaendig schliessen; SavedVariables bleiben unveraendert."
+
+        source_bytes = self.saved.read_bytes()
+        db = read_saved(self.saved)
+        if self.saved.read_bytes() != source_bytes:
+            raise SyncError("SavedVariables changed during character deletion; backup was not created")
+        current_key = self.deletion_character_key(deletion, db)
+        if current_key is None:
+            if action.get("phase") == "removing" and action.get("resultHash"):
+                if hashlib.sha256(source_bytes).hexdigest() != action["resultHash"]:
+                    raise SyncError("Character deletion recovery found unexpected SavedVariables; backup preserved")
+                action["phase"] = "removed"
+                self.store.save()
+                return "Charakter lokal entfernt; Bestaetigung wird gesendet."
+            if action.get("phase") == "removed":
+                return "Charakter lokal entfernt; Bestaetigung wird gesendet."
+            raise SyncError("Character deletion target disappeared before removal; backup preserved")
+        if current_key != char_key:
+            raise SyncError("Character deletion identity changed; no character was modified")
+        expected = action.get("snapshotHash")
+        if not expected or self.character_fingerprint(db, char_key, deletion["characterId"],
+                                                       self.store.state["base"]) != expected:
+            raise SyncError("Character changed after deletion preparation; local data was preserved")
+
+        backup = self.saved.with_name(self.saved.name + f".character-deletion-{deletion['id']}.bak")
+        if backup.exists():
+            if backup.read_bytes() != source_bytes:
+                raise SyncError("Character deletion backup already exists with different contents")
+        else:
+            with backup.open("xb") as stream:
+                stream.write(source_bytes)
+                stream.flush()
+                os.fsync(stream.fileno())
+
+        updated = deepcopy(db)
+        character = updated["chars"].pop(char_key)
+        task_ids = set()
+        for location in ("active", "history"):
+            for task in array(character[location]):
+                sync_id = task.get("syncId") if isinstance(task, dict) else None
+                if isinstance(sync_id, str):
+                    task_ids.add(sync_id)
+        task_ids.update(
+            sync_id for sync_id, task in self.store.state["base"].items()
+            if task["characterId"] == deletion["characterId"]
+        )
+        if isinstance(updated.get("syncDeleted"), dict):
+            for sync_id in task_ids:
+                updated["syncDeleted"].pop(sync_id, None)
+
+        source = "SagaLogDB = " + literal(updated) + "\n"
+        result_hash = hashlib.sha256(source.encode("ascii")).hexdigest()
+        action.update(phase="removing", resultHash=result_hash, backup=str(backup))
+        self.store.save()
+        if self.wow_running() or self.saved.read_bytes() != source_bytes:
+            raise SyncError("WoW or SavedVariables changed during deletion; no file was replaced")
+        atomic_write(self.saved, source)
+        if self.deletion_character_key(deletion, read_saved(self.saved)) is not None:
+            raise SyncError("Character deletion did not persist; backup preserved")
+        if self.wow_running():
+            raise SyncError("WoW started while character deletion was being saved; completion is deferred")
+        for sync_id, task in list(self.store.state["base"].items()):
+            if task["characterId"] == deletion["characterId"]:
+                del self.store.state["base"][sync_id]
+        action["phase"] = "removed"
+        self.store.save()
+        return f"Charakter entfernt; Sicherung: {backup}"
+
+    def process_character_deletions(self, deletions: list[dict], deletion_keys: dict[str, str | None],
+                                    db: dict, local: dict, characters: dict[str, str]) -> str | None:
+        state = self.store.state
+        actions = state["deletionActions"]
+        active_ids = {deletion["id"] for deletion in deletions}
+        for deletion_id in list(actions):
+            if deletion_id in active_ids:
+                continue
+            action = actions[deletion_id]
+            if action.get("phase") in ("removing", "removed"):
+                if self.deletion_character_key(action, db) is not None:
+                    raise SyncError("Completed character deletion is present again locally; stop and inspect the backup")
+            del actions[deletion_id]
+            state["base"] = {
+                sync_id: task for sync_id, task in state["base"].items()
+                if task["characterId"] != action.get("characterId")
+            } if action.get("phase") in ("removing", "removed") else state["base"]
+            self.store.save()
+
+        for deletion in deletions:
+            self.check_stopping()
+            deletion_id = deletion["id"]
+            action = actions.get(deletion_id)
+            char_key = deletion_keys[deletion_id]
+            if deletion["completedAt"] is not None:
+                if (not action or action.get("phase") not in ("removing", "removed")
+                        or char_key is not None):
+                    raise SyncError("Server reports character deletion complete before local persistence")
+                continue
+            if char_key is None and (not action or action.get("phase") not in ("removing", "removed")):
+                raise SyncError("Character deletion mapping is unavailable; stop and verify the character manually")
+            if action is None:
+                if deletion["preparedAt"] is not None or deletion["applyingAt"] is not None:
+                    raise SyncError("Deletion was prepared without a local safety checkpoint; preserve the queue and ask for help")
+                action = actions[deletion_id] = {
+                    "characterId": deletion["characterId"], "charKey": char_key,
+                    "guid": deletion["guid"], "legacyKey": deletion["legacyKey"], "phase": "new",
+                }
+                state["deletionActions"] = actions
+                self.store.save()
+            if action.get("characterId") != deletion["characterId"] or (
+                    action.get("guid") != deletion["guid"] or action.get("legacyKey") != deletion["legacyKey"]
+                    or (char_key is not None and action.get("charKey") != char_key)):
+                raise SyncError("Character deletion identity changed; no character was modified")
+            if action.get("phase") == "removed" and char_key is not None:
+                raise SyncError("Character reappeared after deletion; preserve the backup and inspect SavedVariables")
+            self.check_character_deletion_edits(deletion, char_key, deletion["characterId"], local, db)
+
+            if deletion["applyingAt"] is None:
+                if action.get("phase") in ("removing", "removed"):
+                    raise SyncError("Character deletion was cancelled after local removal; preserve the backup")
+                if char_key is None or characters.get(char_key) != deletion["characterId"]:
+                    raise SyncError("Character deletion identity could not be verified against the server")
+                fingerprint = self.character_fingerprint(db, char_key, deletion["characterId"], state["base"])
+                if action.get("snapshotHash") and action["snapshotHash"] != fingerprint:
+                    raise SyncError("Character changed after deletion preparation; local data was preserved")
+                if "prepareRequestId" not in action:
+                    action.update(snapshotHash=fingerprint, prepareRequestId=str(uuid.uuid4()))
+                    self.store.save()
+                if deletion["preparedAt"] is None:
+                    try:
+                        response = self.api.call(
+                            "POST", f"character-deletions/{deletion_id}/prepare",
+                            {"requestId": action["prepareRequestId"], "prepared": True},
+                        )
+                    except ApiError as error:
+                        if error.status == 409 and error.code == "DELETION_SYNC_REQUIRED":
+                            return "Charakterloeschung wartet: fruehere Webaenderungen werden zuerst synchronisiert."
+                        raise
+                    if type(response.get("finalized")) is not bool:
+                        raise SyncError("Invalid character deletion preparation response")
+                return "Charakterloeschung vorbereitet; warte auf die uebrigen Geraete."
+
+            if not action.get("snapshotHash") or not action.get("prepareRequestId"):
+                raise SyncError("Deletion is applying without a local safety checkpoint; no data was changed")
+            if action.get("phase") not in ("removing", "removed"):
+                result = self.apply_character_deletion(deletion, char_key, action)
+                if action.get("phase") != "removed":
+                    return result
+            if not action.get("completeRequestId"):
+                action["completeRequestId"] = str(uuid.uuid4())
+                self.store.save()
+            try:
+                response = self.api.call(
+                    "POST", f"character-deletions/{deletion_id}/complete",
+                    {"requestId": action["completeRequestId"], "persisted": True},
+                )
+            except ApiError as error:
+                if error.status == 404 and error.code == "DELETION_NOT_FOUND":
+                    del actions[deletion_id]
+                    self.store.save()
+                    return "Charakterlöschung serverseitig abgeschlossen."
+                raise
+            if type(response.get("finalized")) is not bool:
+                raise SyncError("Invalid character deletion completion response")
+            action["phase"] = "removed"
+            action["completed"] = True
+            self.store.save()
+            return ("Charakterloeschung abgeschlossen."
+                    if response["finalized"] else "Charakter lokal entfernt; warte auf Bestaetigung der uebrigen Geraete.")
+        return None
 
     def flush_outbox(self) -> None:
         state = self.store.state
@@ -353,12 +636,30 @@ class Engine:
             state["pending"] = None
             self.store.save()
             self.write_inbox({})
-        self.flush_outbox()
-        characters = self.characters(db)
+        deletions = self.character_deletions()
+        deletion_keys = {}
+        excluded_keys = set()
+        for deletion in deletions:
+            char_key = self.deletion_character_key(deletion, db)
+            action = state["deletionActions"].get(deletion["id"])
+            if char_key is None and (not action or action.get("phase") not in ("removing", "removed")):
+                raise SyncError("Character deletion mapping is unavailable; stop and verify the character manually")
+            deletion_keys[deletion["id"]] = char_key
+            if char_key is not None:
+                excluded_keys.add(char_key)
+        characters = self.characters(db, excluded_keys)
         local, raw = local_snapshot(db, characters)
         deleted = db.get("syncDeleted", {})
         if not isinstance(deleted, dict):
             raise SyncError("Invalid addon deletion records")
+        for deletion in deletions:
+            char_key = deletion_keys[deletion["id"]]
+            if char_key is not None and characters.get(char_key) != deletion["characterId"]:
+                raise SyncError("Character deletion identity could not be verified against the server")
+            self.check_character_deletion_edits(
+                deletion, char_key, deletion["characterId"], local, db,
+            )
+        self.flush_outbox()
         conflict = state["conflict"]
         if conflict and conflict.get("resolution") and state["ackThrough"] >= conflict["sequence"]:
             state["conflict"] = conflict = None
@@ -420,7 +721,8 @@ class Engine:
             if latest[task_id]["revision"] < conflict["resolution"]["revision"]:
                 latest[task_id] = conflict["resolution"]
         if not latest:
-            return "Synchronisiert. Warte auf gespeicherte Addon- oder Webaenderungen."
+            message = self.process_character_deletions(deletions, deletion_keys, db, local, characters)
+            return message or "Synchronisiert. Warte auf gespeicherte Addon- oder Webaenderungen."
         reverse = {value: key for key, value in characters.items()}
         entries = []
         for sync_id, task in latest.items():
@@ -446,6 +748,7 @@ class Engine:
             state["ackThrough"] = through
             state["pending"] = None
             self.store.save()
-            return "Addon-Aenderungen uebertragen und bestaetigt."
+            message = self.process_character_deletions(deletions, deletion_keys, db, local, characters)
+            return message or "Addon-Aenderungen uebertragen und bestaetigt."
         self.write_inbox(inbox)
         return "Webaenderungen bereit: /reload, danach nochmals /reload oder ausloggen."

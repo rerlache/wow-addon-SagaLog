@@ -10,9 +10,9 @@ work without this tool or an internet connection.
 1. Deploy the v2 PHP device API, including the companion conflict-status
    endpoint and the `connectionId` pairing response in the neighbouring
    `web-interface` repository. Apply its documented SQL migrations (including
-   the migration adding `delivered_sequence` and `006_sagalog_character_faction_race.sql`).
-   Migration 006 removes stored rulesets; back them up if needed. Use a separate
-   HTTPS test installation first.
+   the migration adding `delivered_sequence`, `006_sagalog_character_faction_race.sql`,
+   and `007_sagalog_character_deletion.sql`). Migration 006 removes stored
+   rulesets; back them up if needed. Use a separate HTTPS test installation first.
 2. Install this addon version. **Fully exit and restart WoW** after the TOC
    changes. Log in and `/reload` once to save task GUIDs and the account ID.
 3. Start `SagaLogSync.exe`. Select the exact account file
@@ -41,8 +41,9 @@ The EXE is unsigned; Windows SmartScreen may show a warning.
 - Faction and race use the saved client identifiers, such as `Alliance` and
   `Gnome`. Missing values are sent as null and do not clear known website data.
   Log in on each character and save again to populate newly added metadata.
-- Web changes are polled every 30 seconds. The companion atomically replaces
-  only `Core\SyncInbox.lua`; it **never writes SavedVariables**.
+- Web changes are polled every 30 seconds. Ordinary synchronization atomically
+  replaces only `Core\SyncInbox.lua` and does not edit SavedVariables. The
+  coordinated character-deletion workflow below is the sole exception.
 - When web changes are ready, manually `/reload` to load the inbox. The addon
   applies it only if the expected local tasks still match. A second `/reload`
   or logout persists its receipt, after which the companion acknowledges the
@@ -58,6 +59,17 @@ The EXE is unsigned; Windows SmartScreen may show a warning.
 - Concurrent web/addon edits or deletion conflicts pause sync and are resolved
   on the website. The device reads the immutable resolution and safely drains
   the paginated change stream before resuming uploads.
+- Web-requested character deletion is coordinated with every active device.
+  The companion checks for the request before registration or task uploads,
+  resolves only an exact GUID/legacy-key match, imports and acknowledges earlier
+  task changes, and refuses to prepare while local task edits are unsent. After
+  every device has prepared and the server marks deletion as applying, the
+  companion waits until the matching WoW client is closed, rechecks that the
+  character has not changed, writes a non-overwriting backup beside
+  `SagaLog.lua`, removes that character and its tasks, then confirms durable
+  persistence. Keep the `.character-deletion-<id>.bak` file until you have
+  verified the deletion. If the character changed after preparation or its
+  identity cannot be verified, synchronization stops without deleting it.
 - A persistent SQLite queue retains requests, baselines and inboxes across
   restarts, offline periods and lost HTTP responses. If an addon update replaces
   the inbox, the pending batch is restored. Never delete this queue to fix an

@@ -32,6 +32,7 @@ class FakeApi:
         self.tasks, self.requests, self.changes = {}, {}, []
         self.acked, self.writes = 0, []
         self.character_posts = []
+        self.deletions, self.deletion_prepares, self.deletion_completions = [], [], []
         self.fail_after_write = False
         self.resolution = None
 
@@ -40,6 +41,20 @@ class FakeApi:
         self.changes.append({"sequence": len(self.changes) + 1, "task": deepcopy(value)})
 
     def call(self, method, route, body=None):
+        if route == "character-deletions":
+            return {"deletions": deepcopy(self.deletions), "nextCursor": None}
+        if route.startswith("character-deletions/"):
+            deletion_id, action = route.removeprefix("character-deletions/").split("/")
+            deletion = next(item for item in self.deletions if item["id"] == deletion_id)
+            if action == "prepare":
+                self.deletion_prepares.append(deepcopy(body))
+                deletion["preparedAt"] = "prepared"
+                deletion["applyingAt"] = "applying"
+                return {"finalized": False}
+            if action == "complete":
+                self.deletion_completions.append(deepcopy(body))
+                self.deletions.remove(deletion)
+                return {"finalized": True}
         if route == "characters":
             if method == "POST":
                 self.character_posts.append(deepcopy(body))
@@ -216,6 +231,96 @@ class EngineTests(unittest.TestCase):
                         self.engine.characters(self.db)
                     del character[field]
         self.assertEqual(self.api.character_posts, [])
+
+    def test_character_deletion_prepares_only_after_mapping_and_preserves_task_sync(self):
+        self.api.deletions = [dict(
+            id="60000000-0000-4000-8000-000000000001", characterId=CHARACTER,
+            guid=CHAR_KEY, legacyKey=None, barrierSequence=0,
+            applyingAt=None, preparedAt=None, completedAt=None,
+        )]
+        self.engine.cycle()
+        self.assertEqual(self.api.deletion_prepares[0]["prepared"], True)
+        self.assertEqual(self.api.writes, [])
+        self.assertEqual(self.api.character_posts, [])
+        action = self.store.state["deletionActions"][self.api.deletions[0]["id"]]
+        self.assertEqual(action["phase"], "new")
+        self.assertTrue(action["snapshotHash"])
+
+    def test_character_deletion_drains_web_changes_before_preparing(self):
+        self.api.deletions = [dict(
+            id="60000000-0000-4000-8000-000000000005", characterId=CHARACTER,
+            guid=CHAR_KEY, legacyKey=None, barrierSequence=1,
+            applyingAt=None, preparedAt=None, completedAt=None,
+        )]
+        self.api.change(task(WEB_TASK))
+        self.engine.cycle()
+        self.assertEqual(self.api.deletion_prepares, [])
+        self.assertIsNotNone(self.store.state["pending"])
+        self.persist_inbox()
+        self.engine.cycle()
+        self.assertEqual(self.api.acked, 1)
+        self.assertEqual(len(self.api.deletion_prepares), 1)
+
+    def test_character_deletion_waits_for_wow_then_backs_up_removes_and_completes(self):
+        self.db["chars"][CHAR_KEY]["active"] = [addon_task(task())]
+        self.store.state["base"][TASK] = task()
+        self.store.save()
+        self.save()
+        self.api.deletions = [dict(
+            id="60000000-0000-4000-8000-000000000002", characterId=CHARACTER,
+            guid=CHAR_KEY, legacyKey=None, barrierSequence=0,
+            applyingAt=None, preparedAt=None, completedAt=None,
+        )]
+        running = [False]
+        self.engine.wow_running = lambda: running[0]
+        self.engine.cycle()
+        self.api.deletions[0]["applyingAt"] = "applying"
+        running[0] = True
+        original = self.saved.read_bytes()
+        self.assertIn("vollstaendig schliessen", self.engine.cycle())
+        self.assertEqual(self.saved.read_bytes(), original)
+        self.assertEqual(self.api.deletion_completions, [])
+        running[0] = False
+        self.engine.cycle()
+        deleted = read_saved(self.saved)
+        self.assertNotIn(CHAR_KEY, deleted["chars"])
+        backup = self.saved.with_name(
+            self.saved.name + ".character-deletion-" + "60000000-0000-4000-8000-000000000002" + ".bak")
+        self.assertEqual(backup.read_bytes(), original)
+        self.assertFalse(self.store.state["base"])
+        self.assertEqual(len(self.api.deletion_completions), 1)
+        self.assertEqual(self.api.deletions, [])
+
+    def test_character_deletion_preserves_character_changed_after_preparation(self):
+        self.api.deletions = [dict(
+            id="60000000-0000-4000-8000-000000000003", characterId=CHARACTER,
+            guid=CHAR_KEY, legacyKey=None, barrierSequence=0,
+            applyingAt=None, preparedAt=None, completedAt=None,
+        )]
+        self.engine.wow_running = lambda: False
+        self.engine.cycle()
+        self.api.deletions[0]["applyingAt"] = "applying"
+        self.db["chars"][CHAR_KEY]["name"] = "Changed after prepare"
+        self.save()
+        original = self.saved.read_bytes()
+        with self.assertRaisesRegex(SyncError, "changed after deletion preparation"):
+            self.engine.cycle()
+        self.assertEqual(self.saved.read_bytes(), original)
+        self.assertEqual(self.api.deletion_completions, [])
+
+    def test_character_deletion_refuses_unsent_task_edits(self):
+        raw = addon_task(task())
+        self.db["chars"][CHAR_KEY]["active"] = [raw]
+        self.save()
+        self.api.deletions = [dict(
+            id="60000000-0000-4000-8000-000000000004", characterId=CHARACTER,
+            guid=CHAR_KEY, legacyKey=None, barrierSequence=0,
+            applyingAt=None, preparedAt=None, completedAt=None,
+        )]
+        with self.assertRaisesRegex(SyncError, "unsent task edits"):
+            self.engine.cycle()
+        self.assertEqual(self.api.deletion_prepares, [])
+        self.assertEqual(self.api.writes, [])
 
     def test_upload_preserves_game_id_and_does_not_reupload_unchanged_file(self):
         self.db["chars"][CHAR_KEY]["active"] = [addon_task(task())]

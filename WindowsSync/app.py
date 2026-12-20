@@ -21,7 +21,7 @@ from PIL import Image, ImageDraw
 
 from lua_data import read_saved
 from sync import GUID, Api, Engine, Store, SyncError, atomic_write
-from windows import Instance, protect
+from windows import Instance, protect, wow_is_running
 
 VERSION = "0.1.0"
 LOGGER = logging.getLogger("SagaLogSync")
@@ -102,7 +102,9 @@ class Application:
                 "Synchronisiert Charakterdaten einschliesslich Fraktion und Volk sowie Aufgaben.\n\n"
                 "Gruen: abgeglichen. Gelb: wartet/pausiert. Rot: Fehler.\n"
                 "Gespeicherte Datei wird alle 2 Sekunden geprueft; Webaenderungen alle 30 Sekunden.\n"
-                "Das Tool schreibt niemals in SavedVariables.\n\n"
+                "Normale Synchronisierung schreibt nie in SavedVariables. Eine serverseitig angeforderte "
+                "Charakterloeschung wird erst nach Vorbereitung aller Geraete und bei geschlossenem WoW "
+                "ausgefuehrt; davor wird eine Sicherung angelegt.\n\n"
                 "Zum Deaktivieren: /sagalogsync off, /reload und Tool beenden.\n"
                 "Geraet bei Bedarf auf der Website widerrufen.\n\n"
                 f"Lokale Konfiguration, Warteschlange und Log: {self.directory}"
@@ -187,7 +189,8 @@ class Application:
             api = Api(config["api"], config["connection"], token)
             binding = {key: config[key] for key in ("api", "connection", "account", "device", "saved", "toc")}
             store = Store(self.directory / "queue.sqlite3", binding)
-            engine = Engine(api, store, saved, inbox, config["account"], self.stop)
+            engine = Engine(api, store, saved, inbox, config["account"], self.stop,
+                            wow_running=lambda: wow_is_running(saved.parents[4]))
             next_web, signature = 0.0, None
             while not self.stop.is_set():
                 if not self.paused.is_set():
@@ -199,7 +202,7 @@ class Application:
                             self.wake.clear()
                             message = engine.cycle()
                             signature, next_web = current, time.monotonic() + 30
-                            color = "#e0a020" if store.state["pending"] else "#30b060"
+                            color = "#e0a020" if store.state["pending"] or "warte" in message.casefold() else "#30b060"
                             self.events.put(("status", (message, color)))
                     except (ValueError, KeyError, TypeError, OSError, sqlite3.Error) as error:
                         LOGGER.error("Synchronization stopped/retrying: %s", error)
