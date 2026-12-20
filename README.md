@@ -120,6 +120,8 @@ Send a task to another character and it follows them across the realm:
 
 Characters are stored by their unique GUID, not their first name. Character selectors show the name provided by the client and the class, so characters sharing a first name remain distinguishable. Each character must log in once after updating to register its new identity. If the client provides a full name, SagaLog uses it.
 
+The current character's SavedVariables store the client-provided `firstName` and `lastName` separately; the existing `name` field remains as their combined display name for compatibility. SagaLog does not guess a ruleset from the realm or client version.
+
 Older name-based lists remain available as **previous data** (**Altbestand** in German). Because these lists may already contain tasks from multiple same-name characters, SagaLog does not automatically assign them to one character. Select the old list and use `>` to copy tasks to the appropriate newly registered character; old history remains accessible in Annals.
 
 ### The Hall of Deeds

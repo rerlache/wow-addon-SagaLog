@@ -20,8 +20,9 @@ work without this tool or an internet connection.
    sensitive). Never select the `.bak` file.
 4. On the website create/select the matching WoW-account connection and generate
    a six-digit device-pairing code. Enter it and the HTTPS API base URL in the
-   tool. Consent explicitly to syncing all known characters in the selected
-   account. No website password is stored by the companion.
+   tool. Consent explicitly to syncing the first name, last name, class, level
+   and tasks of all known characters in the selected account. No website
+   password is stored by the companion.
 5. Copy the `/sagalogsync <connection GUID>` command shown in the tool's status
    window into WoW and `/reload` to persist your choice.
 

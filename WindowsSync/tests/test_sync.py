@@ -31,6 +31,7 @@ class FakeApi:
     def __init__(self):
         self.tasks, self.requests, self.changes = {}, {}, []
         self.acked, self.writes = 0, []
+        self.character_posts = []
         self.fail_after_write = False
         self.resolution = None
 
@@ -40,6 +41,9 @@ class FakeApi:
 
     def call(self, method, route, body=None):
         if route == "characters":
+            if method == "POST":
+                self.character_posts.append(deepcopy(body))
+                return {"characters": []}
             return {"characters": [dict(id=CHARACTER, guid=CHAR_KEY, legacyKey=None, name="Test")],
                     "nextCursor": None}
         if route == "tasks":
@@ -162,6 +166,27 @@ class EngineTests(unittest.TestCase):
                 character[entry["location"]].append(entry["task"])
         self.db["syncReceipt"] = dict(batchId=inbox["batchId"], accepted=True, through=inbox["through"])
         self.save()
+
+    def test_character_registration_sends_name_class_and_level_metadata(self):
+        self.db["chars"][CHAR_KEY].update(
+            guid=CHAR_KEY, name="Stale Name", firstName="First", lastName="Last",
+            className="Magier", level=60,
+        )
+        self.db["chars"][CHAR_KEY]["class"] = "MAGE"
+        self.engine.characters(self.db)
+        self.assertEqual(self.api.character_posts[0]["characters"], [{
+            "guid": CHAR_KEY, "legacyKey": None, "name": "First Last",
+            "firstname": "First", "lastname": "Last", "class": "Magier", "level": 60,
+            "ruleset": None, "consented": True,
+        }])
+
+    def test_character_registration_omits_incomplete_legacy_name_pair(self):
+        self.db["chars"][CHAR_KEY].update(guid=CHAR_KEY, name="Saved Name", firstName="First")
+        self.engine.characters(self.db)
+        entry = self.api.character_posts[0]["characters"][0]
+        self.assertEqual(entry["name"], "Saved Name")
+        self.assertIsNone(entry["firstname"])
+        self.assertIsNone(entry["lastname"])
 
     def test_upload_preserves_game_id_and_does_not_reupload_unchanged_file(self):
         self.db["chars"][CHAR_KEY]["active"] = [addon_task(task())]

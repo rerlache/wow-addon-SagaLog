@@ -130,7 +130,7 @@ class Application:
                 )).pack(side="right")
         consent = tk.BooleanVar(value=False)
         ttk.Checkbutton(panel, variable=consent, text=(
-            "Alle bekannten Charaktere dieses WoW-Accounts und ihre Aufgaben synchronisieren."
+            "Vor- und Nachname, Klasse, Stufe und Aufgaben aller bekannten Charaktere dieses WoW-Accounts synchronisieren."
         )).pack(anchor="w", pady=8)
 
         def pair() -> None:

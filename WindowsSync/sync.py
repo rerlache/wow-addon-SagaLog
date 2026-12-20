@@ -229,10 +229,36 @@ class Engine:
         for key, char in db["chars"].items():
             if not isinstance(key, str) or not isinstance(char, dict):
                 raise SyncError("Invalid character data")
-            entries.append(dict(
-                guid=char.get("guid"), legacyKey=None if char.get("guid") else key,
-                name=char.get("name", key), ruleset=None, consented=True,
-            ))
+            first_name, last_name = char.get("firstName"), char.get("lastName")
+            if first_name is not None and last_name is not None:
+                if (not isinstance(first_name, str) or not first_name.strip() or len(first_name) > 80
+                        or not isinstance(last_name, str) or not last_name.strip() or len(last_name) > 80):
+                    raise SyncError("Invalid first or last name in SavedVariables")
+                first_name, last_name = first_name.strip(), last_name.strip()
+                name = f"{first_name} {last_name}"
+            else:
+                first_name = last_name = None
+                name = char.get("name", key)
+            if not isinstance(name, str) or not name.strip() or len(name) > 160:
+                raise SyncError("Invalid character name in SavedVariables")
+            class_name = char.get("className") or char.get("class")
+            if class_name is not None and (
+                    not isinstance(class_name, str) or not class_name.strip() or len(class_name) > 80):
+                raise SyncError("Invalid character class in SavedVariables")
+            level = char.get("level")
+            if level is not None and (type(level) is not int or not 1 <= level <= 65535):
+                raise SyncError("Invalid character level in SavedVariables")
+            entries.append({
+                "guid": char.get("guid"),
+                "legacyKey": None if char.get("guid") else key,
+                "name": name.strip(),
+                "firstname": first_name,
+                "lastname": last_name,
+                "class": class_name.strip() if class_name is not None else None,
+                "level": level,
+                "ruleset": None,
+                "consented": True,
+            })
         digest = hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
         if digest != self.store.state["charactersHash"]:
             for offset in range(0, len(entries), 100):
