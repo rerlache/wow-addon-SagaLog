@@ -10,8 +10,9 @@ work without this tool or an internet connection.
 1. Deploy the v2 PHP device API, including the companion conflict-status
    endpoint and the `connectionId` pairing response in the neighbouring
    `web-interface` repository. Apply its documented SQL migrations (including
-   the migration adding `delivered_sequence`). Use a separate HTTPS test
-   installation first.
+   the migration adding `delivered_sequence` and `006_sagalog_character_faction_race.sql`).
+   Migration 006 removes stored rulesets; back them up if needed. Use a separate
+   HTTPS test installation first.
 2. Install this addon version. **Fully exit and restart WoW** after the TOC
    changes. Log in and `/reload` once to save task GUIDs and the account ID.
 3. Start `SagaLogSync.exe`. Select the exact account file
@@ -20,9 +21,9 @@ work without this tool or an internet connection.
    sensitive). Never select the `.bak` file.
 4. On the website create/select the matching WoW-account connection and generate
    a six-digit device-pairing code. Enter it and the HTTPS API base URL in the
-   tool. Consent explicitly to syncing the first name, last name, class, level
-   and tasks of all known characters in the selected account. No website
-   password is stored by the companion.
+   tool. Consent explicitly to syncing the first name, last name, class, level,
+   faction, race and tasks of all known characters in the selected account.
+   No website password is stored by the companion.
 5. Copy the `/sagalogsync <connection GUID>` command shown in the tool's status
    window into WoW and `/reload` to persist your choice.
 
@@ -37,6 +38,9 @@ The EXE is unsigned; Windows SmartScreen may show a warning.
 - The file is checked every two seconds; detected saves trigger API uploads.
   WoW normally saves on `/reload`, logout or clean exit, **not on every click**.
   The website therefore displays the last saved state, not live game memory.
+- Faction and race use the saved client identifiers, such as `Alliance` and
+  `Gnome`. Missing values are sent as null and do not clear known website data.
+  Log in on each character and save again to populate newly added metadata.
 - Web changes are polled every 30 seconds. The companion atomically replaces
   only `Core\SyncInbox.lua`; it **never writes SavedVariables**.
 - When web changes are ready, manually `/reload` to load the inbox. The addon

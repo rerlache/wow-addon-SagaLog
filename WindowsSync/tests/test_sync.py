@@ -177,6 +177,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(self.api.character_posts[0]["characters"], [{
             "guid": CHAR_KEY, "legacyKey": None, "name": "First Last",
             "firstname": "First", "lastname": "Last", "class": "Magier", "level": 60,
+            "faction": None, "race": None,
             "ruleset": None, "consented": True,
         }])
 
@@ -187,6 +188,34 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(entry["name"], "Saved Name")
         self.assertIsNone(entry["firstname"])
         self.assertIsNone(entry["lastname"])
+
+    def test_character_registration_syncs_faction_and_race_and_resends_changes(self):
+        character = self.db["chars"][CHAR_KEY]
+        self.engine.characters(self.db)
+        self.assertIsNone(self.api.character_posts[-1]["characters"][0]["faction"])
+        self.assertIsNone(self.api.character_posts[-1]["characters"][0]["race"])
+        character.update(faction="Alliance", factionName="Allianz", race="Dwarf", raceName="Zwerg")
+        self.engine.characters(self.db)
+        entry = self.api.character_posts[-1]["characters"][0]
+        self.assertEqual((entry["faction"], entry["race"]), ("Alliance", "Dwarf"))
+        self.assertEqual(len(self.api.character_posts), 2)
+        self.engine.characters(self.db)
+        self.assertEqual(len(self.api.character_posts), 2)
+        character["race"] = "Gnome"
+        self.engine.characters(self.db)
+        self.assertEqual(self.api.character_posts[-1]["characters"][0]["race"], "Gnome")
+        self.assertEqual(len(self.api.character_posts), 3)
+
+    def test_character_registration_rejects_invalid_faction_or_race(self):
+        character = self.db["chars"][CHAR_KEY]
+        for field in ("faction", "race"):
+            for value in ("", "  ", 42, False, "x" * 81):
+                with self.subTest(field=field, value=value):
+                    character[field] = value
+                    with self.assertRaises(SyncError):
+                        self.engine.characters(self.db)
+                    del character[field]
+        self.assertEqual(self.api.character_posts, [])
 
     def test_upload_preserves_game_id_and_does_not_reupload_unchanged_file(self):
         self.db["chars"][CHAR_KEY]["active"] = [addon_task(task())]

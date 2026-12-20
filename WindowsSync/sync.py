@@ -248,6 +248,11 @@ class Engine:
             level = char.get("level")
             if level is not None and (type(level) is not int or not 1 <= level <= 65535):
                 raise SyncError("Invalid character level in SavedVariables")
+            faction, race = char.get("faction"), char.get("race")
+            for field, value in (("faction", faction), ("race", race)):
+                if value is not None and (
+                        not isinstance(value, str) or not value.strip() or len(value.strip()) > 80):
+                    raise SyncError(f"Invalid character {field} in SavedVariables")
             entries.append({
                 "guid": char.get("guid"),
                 "legacyKey": None if char.get("guid") else key,
@@ -256,6 +261,8 @@ class Engine:
                 "lastname": last_name,
                 "class": class_name.strip() if class_name is not None else None,
                 "level": level,
+                "faction": faction.strip() if faction is not None else None,
+                "race": race.strip() if race is not None else None,
                 "ruleset": None,
                 "consented": True,
             })

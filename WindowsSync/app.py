@@ -99,6 +99,7 @@ class Application:
                 "Im Spiel aktivieren:\n/sagalogsync " + self.config["connection"] +
                 "\nDanach /reload. Webaenderungen brauchen einen Import-/reload und einen weiteren "
                 "Speichervorgang fuer die Bestaetigung.\n\n"
+                "Synchronisiert Charakterdaten einschliesslich Fraktion und Volk sowie Aufgaben.\n\n"
                 "Gruen: abgeglichen. Gelb: wartet/pausiert. Rot: Fehler.\n"
                 "Gespeicherte Datei wird alle 2 Sekunden geprueft; Webaenderungen alle 30 Sekunden.\n"
                 "Das Tool schreibt niemals in SavedVariables.\n\n"
@@ -130,7 +131,7 @@ class Application:
                 )).pack(side="right")
         consent = tk.BooleanVar(value=False)
         ttk.Checkbutton(panel, variable=consent, text=(
-            "Vor- und Nachname, Klasse, Stufe und Aufgaben aller bekannten Charaktere dieses WoW-Accounts synchronisieren."
+            "Namen, Klasse, Stufe, Fraktion, Volk und Aufgaben aller bekannten Charaktere synchronisieren."
         )).pack(anchor="w", pady=8)
 
         def pair() -> None:
