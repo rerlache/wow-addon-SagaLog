@@ -1,29 +1,31 @@
 # SagaLogSync 1.0.0 for Windows
 
-Optional Python tray companion for bidirectional synchronization of regular
+Optional Windows tray companion for bidirectional synchronization of regular
 SagaLog tasks, history, completion and explicit deletions. Buff/pet/profession
 cooldown reminders and UI/account settings stay local. The addon continues to
-work without this tool or an internet connection.
+work without this tool or an internet connection. The downloadable EXE does
+not require Python or a server installation.
 
 ## Setup
 
-1. Deploy the v2 PHP device API, including the companion conflict-status
-   endpoint and the `connectionId` pairing response in the neighbouring
-   `web-interface` repository. Apply its documented SQL migrations (including
-   the migration adding `delivered_sequence`, `006_sagalog_character_faction_race.sql`,
-   and `007_sagalog_character_deletion.sql`). Migration 006 removes stored
-   rulesets; back them up if needed. Use a separate HTTPS test installation first.
-2. Install SagaLog 2.0.0. **Fully exit and restart WoW** after the TOC
+1. Install SagaLog 2.0.0. **Fully exit and restart WoW** after the TOC
    changes. Log in and `/reload` once to save task GUIDs and the account ID.
-3. Start `SagaLogSync.exe`. Select the exact account file
+2. Download the SagaLogSync Windows ZIP from the
+   [releases page](https://github.com/rerlache/wow-addon-SagaLog/releases),
+   extract it, and run `SagaLogSync.exe`. The setup window opens on first start.
+   To reopen it, right-click the SagaLogSync icon in the Windows notification
+   area and choose **Status / Einrichtung**.
+3. Visit [WoWAddons](https://robin.fam-handle.at/WoWAddons/) and sign up or
+   sign in. Open the SagaLog page, create a connection for your WoW account,
+   and request a six-digit connection code.
+4. In the SagaLogSync setup window, enter the code. Leave the prefilled HTTPS
+   API address unchanged when using the website above. Select the account file
    `WTF\Account\<ACCOUNT>\SavedVariables\SagaLog.lua` and that same client's
    `Interface\AddOns\SagaLog\SagaLog.toc`. The file contains `SagaLogDB` (case
-   sensitive). Never select the `.bak` file.
-4. On the website create/select the matching WoW-account connection and generate
-   a six-digit device-pairing code. Enter it and the HTTPS API base URL in the
-   tool. Consent explicitly to syncing the first name, last name, class, level,
-   faction, race and tasks of all known characters in the selected account.
-   No website password is stored by the companion.
+   sensitive). Never select the `.bak` file. Consent to syncing the first name,
+   last name, class, level, faction, race and tasks of all known characters in
+   the selected account, then click **Verknuepfen und starten**. No website
+   password is stored by the companion.
 5. Copy the `/sagalogsync <connection GUID>` command shown in the tool's status
    window into WoW and `/reload` to persist your choice.
 
@@ -87,7 +89,7 @@ on the website when no longer needed. Re-enabling the same connection uses the
 same command shown by the tool. No other WoW-account directory is selected
 automatically, and unknown rulesets are never inferred from old realm data.
 
-## Run and build from source
+## Run and build from source (developers)
 
 Python 3.12 on Windows:
 
