@@ -5,12 +5,19 @@ local function equal(actual, expected, message)
     assert(actual == expected, message .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual))
 end
 
-local player = { name = "Isolver", realm = "Forever", class = "HUNTER", className = "Hunter" }
+local player = {
+    name = "Isolver", realm = "Forever", class = "HUNTER", className = "Hunter",
+    faction = "Alliance", factionName = "Allianz", race = "Dwarf", raceName = "Zwerg",
+}
 function UnitGUID() return player.guid end
 
 function UnitName() return player.name end
 
 function UnitClass() return player.className, player.class end
+
+function UnitFactionGroup() return player.faction, player.factionName end
+
+function UnitRace() return player.raceName, player.race end
 
 function UnitLevel() return 60 end
 
@@ -46,7 +53,13 @@ ns:InitDB()
 local hunterKey, hunterDB = ns.PlayerCharKey, ns:GetViewedDB()
 equal(hunterKey, player.guid, "Character key uses GUID")
 equal(hunterDB.name, "Isolver", "Name is stored as display metadata")
+equal(hunterDB.firstName, "Isolver", "First name is stored separately")
+equal(hunterDB.lastName, nil, "Missing surname stays empty")
 equal(hunterDB.class, "HUNTER", "Class is stored as display metadata")
+equal(hunterDB.faction, "Alliance", "Faction token is stored")
+equal(hunterDB.factionName, "Allianz", "Localized faction name is stored")
+equal(hunterDB.race, "Dwarf", "Race token is stored")
+equal(hunterDB.raceName, "Zwerg", "Localized race name is stored")
 equal(ns:GetCharacterLabel(hunterKey), "Isolver (Hunter)", "Class disambiguates first names")
 equal(SagaLogDB.chars["Isolver-Forever"], legacy, "Ambiguous legacy data remains intact")
 equal(#legacy.active, 1, "Legacy tasks are not removed")
@@ -84,11 +97,14 @@ equal(#retentionDB.history, 2000, "Archiving respects the 2,000-entry history li
 equal(retentionDB.history[1].text, "Newest", "Archiving keeps the latest completion")
 SagaLogDB.chars.retention = nil
 
-function UnitFullName() return "Isolver Banker", player.realm end
+function UnitFullName() return player.name, player.lastName end
+player.lastName = "Banker"
 
 ns:InitDB()
 equal(ns:GetViewedDB(), warlockDB, "Repeated initialization preserves the database")
 equal(ns:GetCharacterLabel(warlockKey), "Isolver Banker (Warlock)", "Full name is used when the client provides it")
+equal(warlockDB.firstName, "Isolver", "Full name's first part is stored separately")
+equal(warlockDB.lastName, "Banker", "Full name's remaining part is stored as surname")
 
 -- Exercise real dropdown callbacks and layout transitions without a running game.
 local objects, named = {}, {}

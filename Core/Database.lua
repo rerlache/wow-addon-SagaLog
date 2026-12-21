@@ -237,6 +237,18 @@ function ns:SetMinimapAngle(angle)
     if SagaLogDB and type(angle) == "number" then SagaLogDB.minimapAngle = angle end
 end
 
+local function SplitCharacterName(name)
+    if type(name) ~= "string" then return nil, nil end
+    local firstName, lastName = name:match("^%s*(%S+)%s*(.-)%s*$")
+    if lastName == "" then lastName = nil end
+    return firstName, lastName
+end
+
+local function AccessibleIdentityValue(value)
+    if issecretvalue and issecretvalue(value) then return nil end
+    return value
+end
+
 function ns:SetConsumableSelected(itemID, selected)
     if not SagaLogDB or type(itemID) ~= "number" then return false end
     SagaLogDB.selectedConsumableIDs = type(SagaLogDB.selectedConsumableIDs) == "table"
@@ -371,10 +383,38 @@ function ns:InitDB()
         ns:FireCallback("DATABASE_READY")
         return
     end
-    local name = UnitName("player")
-    if UnitFullName then name = UnitFullName("player") or name end
     local realm = GetRealmName() or "Forever"
+    local firstName, lastName = UnitName("player")
+    local parsedFirstName, parsedLastName = SplitCharacterName(firstName)
+    if parsedFirstName then
+        firstName = parsedFirstName
+        if parsedLastName then lastName = parsedLastName end
+    end
+    if UnitFullName then
+        local fullName, fullNameLastName = UnitFullName("player")
+        if type(fullName) == "string" and fullName ~= "" then
+            local fullFirstName, fullLastName = SplitCharacterName(fullName)
+            if fullFirstName then firstName = fullFirstName end
+            if fullLastName then lastName = fullLastName end
+        end
+        if type(fullNameLastName) == "string" and fullNameLastName ~= ""
+            and fullNameLastName ~= realm then
+            lastName = fullNameLastName
+        end
+    end
+    if type(lastName) == "string" then
+        lastName = lastName:match("^%s*(.-)%s*$")
+        if lastName == "" or lastName == realm then lastName = nil end
+    else
+        lastName = nil
+    end
+    local name = firstName
+    if name and lastName then name = name .. " " .. lastName end
     local className, class = UnitClass("player")
+    local faction, factionName = UnitFactionGroup("player")
+    local raceName, race = UnitRace("player")
+    faction, factionName = AccessibleIdentityValue(faction), AccessibleIdentityValue(factionName)
+    raceName, race = AccessibleIdentityValue(raceName), AccessibleIdentityValue(race)
     local existing = SagaLogDB.chars[charKey] ~= nil
     ns.PlayerCharKey = charKey
     ns.ViewedCharKey = ns.ViewedCharKey or charKey
@@ -390,7 +430,16 @@ function ns:InitDB()
     pDB.active = pDB.active or {}
     pDB.history = pDB.history or {}
     pDB.guid, pDB.name, pDB.realm = charKey, name, realm
+    pDB.firstName, pDB.lastName = firstName, lastName
     pDB.class, pDB.className = class, className
+    if faction or factionName then
+        pDB.faction = faction or factionName
+        pDB.factionName = factionName or pDB.faction
+    end
+    if race or raceName then
+        pDB.race = race or raceName
+        pDB.raceName = raceName or pDB.raceName
+    end
     pDB.level = UnitLevel("player")
     -- Do not assign an old Name-Realm record to the first character that logs in:
     -- its tasks may already belong to multiple same-name characters. Leave it selectable.

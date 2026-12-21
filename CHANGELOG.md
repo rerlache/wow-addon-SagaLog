@@ -6,7 +6,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
-## Unreleased
+## 2.0.0 - 2026-12-20
 
 ### Added
 - Give regular tasks stable GUID-shaped `syncId` identities without changing quest/item IDs; copies receive new identities.
