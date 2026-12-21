@@ -84,7 +84,26 @@ function ns:ImportSyncInbox()
 end
 
 SLASH_SAGALOGSYNC1 = "/sagalogsync"
+SLASH_RHADDONADDON1 = "/rhaddonSync"
 SlashCmdList["SAGALOGSYNC"] = function(message)
+    local command = message:match("^%s*(.-)%s*$"):lower()
+    if not SagaLogDB then return end
+    if command == "off" then
+        SagaLogDB.syncConnectionId = nil
+        ns:Message(ns.L["SYNC_DISABLED"])
+    elseif ns:IsTaskGUID(command) then
+        if SagaLogDB.syncLastConnectionId and SagaLogDB.syncLastConnectionId ~= command then
+            ns:Message(ns.L["SYNC_CONNECTION_LOCKED"])
+            return
+        end
+        SagaLogDB.syncConnectionId, SagaLogDB.syncLastConnectionId = command, command
+        ns:Message(ns.L["SYNC_ENABLED"])
+    else
+        ns:Message(ns.L["SYNC_HELP"])
+    end
+end
+
+SlashCmdList["RHADDONADDON"] = function(message)
     local command = message:match("^%s*(.-)%s*$"):lower()
     if not SagaLogDB then return end
     if command == "off" then
