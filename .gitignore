@@ -41,14 +41,3 @@ luac.out
 
 # tests
 test*/
-
-# Windows companion
-.venv/
-WindowsSync/.venv/
-WindowsSync/build/
-WindowsSync/dist/
-WindowsSync/*.spec
-!WindowsSync/tests/
-!WindowsSync/tests/**
-__pycache__/
-*.pyc

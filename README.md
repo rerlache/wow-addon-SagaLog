@@ -20,10 +20,6 @@ No hunt through menus is needed. Speak a goal in plain words, **Shift-click** an
 
 Before a deed is carved twice, SagaLog's scribe warns in chat when the same text already appears on the destination character's active scroll. Matching ignores ASCII capitalization and surrounding whitespace; duplicates are still added.
 
-### Optional Windows Web Sync
-
-The separate [SagaLogSync tray companion](WindowsSync/README.md) synchronizes regular tasks, completion, history, and explicit deletions with the PHP web API. It uploads saved changes automatically and delivers web changes through a guarded addon inbox, never by overwriting SavedVariables. Enable the chosen connection with `/sagalogsync <connection GUID>`; `/sagalogsync off` disables it. Web imports require a manual reload/start and a later save to confirm persistence. Fully restart WoW after installing this version's TOC changes. Real Forever-client and deployed-API end-to-end verification is still required; see the companion guide.
-
 ### Ordering Your Deeds
 
 Use the four icon tabs on the right edge of SagaLog to move between **Saga**, **Annals**, **Trials**, and **Legacy**. The Settings gear opens SagaLog's options inside the same window; the same options are also registered under **Escape → Options → AddOns**. `/sagahistory`, `/sagainstances`, and `/sagalegacy` open the main frame on the matching tab.
