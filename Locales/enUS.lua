@@ -70,27 +70,10 @@ L["PET_HAPPINESS_TASK"]              = "Feed your hunting companion"
 L["PET_REVIVE_TASK"]                 = "Revive your fallen companion"
 L["PET_CALL_TASK"]                   = "Call your hunting companion"
 L["WARLOCK_PET_TASK"]                = "Summon your demonic ally: %s"
-L["PET_ACTION_TIP"]                  = "Left-click: Cast the indicated pet spell (out of combat)\nRight-click: Remove reminder"
-L["PET_HAPPINESS_TIP"]               =
-"Left-click: Open bags and activate Feed Pet (out of combat), then select food\nRight-click: Remove reminder"
-L["PET_HAPPINESS_ALT"]               = "|cffffaa00[SagaLog]|r Pet actions are only available for your logged-in character."
-L["PET_HAPPINESS_COMBAT"]            = "|cffffaa00[SagaLog]|r Leave the fray before tending your companion through SagaLog."
-L["PET_HAPPINESS_UNAVAILABLE"]       =
-"|cffffaa00[SagaLog]|r The pet spell must be learned and match your pet's current state."
 L["BUFF_WELL_FED"]                   = "Share the feast: Well Fed"
 L["BUFF_WELL_FED_FOOD"]              = "Share the feast: Well Fed (%s)"
 L["BUFF_SLEEPING_BAG"]               = "Rest by the campfire: Sleeping Bag"
 L["BUFF_WEAPON_TASK"]                = "%s: %s"
-L["BUFF_CONSUMABLE_APPLY_TIP"]       = "Left-click: Use on yourself (out of combat)\nRight-click: Remove reminder"
-L["BUFF_CONSUMABLE_ALT"]             = "|cffffaa00[SagaLog]|r Consumables can only be used on your logged-in character."
-L["BUFF_CONSUMABLE_COMBAT"]          = "|cffffaa00[SagaLog]|r Leave combat before using a consumable from SagaLog."
-L["BUFF_CONSUMABLE_UNAVAILABLE"]     = "|cffffaa00[SagaLog]|r Your supplies run dry: this consumable is not in your bags."
-L["BUFF_WEAPON_APPLY_TIP"]           = "Left-click: Apply to this weapon (out of combat)\nRight-click: Remove reminder"
-L["BUFF_WEAPON_ALT"]                 = "|cffffaa00[SagaLog]|r Weapon buffs can only be applied to your logged-in character."
-L["BUFF_WEAPON_COMBAT"]              = "|cffffaa00[SagaLog]|r Leave combat before applying a weapon buff from SagaLog."
-L["BUFF_WEAPON_UNAVAILABLE"]         =
-"|cffffaa00[SagaLog]|r No available source for this weapon reminder. Check your bags and weapon-buff settings."
-
 -- Main Window
 L["TAB_SAGA"]                        = "The Saga"
 L["TAB_ANNALS"]                      = "Annals of Deeds"

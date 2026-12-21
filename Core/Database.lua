@@ -1,7 +1,7 @@
 local _, ns = ...
 
 local debugState = {}
-local SCHEMA_VERSION = 2
+local SCHEMA_VERSION = 3
 local HISTORY_RETENTION_LIMIT = 2000
 local accountSettingKeys = {
     debugLogging = true,
@@ -368,6 +368,14 @@ function ns:InitDB()
         if type(characterDB) == "table" then
             characterDB.active = type(characterDB.active) == "table" and characterDB.active or {}
             characterDB.history = type(characterDB.history) == "table" and characterDB.history or {}
+            if schemaVersion < 3 then
+                for i = #characterDB.active, 1, -1 do
+                    local task = characterDB.active[i]
+                    if task.type == "auto_buff" and task.done then
+                        table.remove(characterDB.active, i)
+                    end
+                end
+            end
             while #characterDB.history > HISTORY_RETENTION_LIMIT do
                 table.remove(characterDB.history)
             end

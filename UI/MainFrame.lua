@@ -706,86 +706,6 @@ ns:RegisterUIInitializer(function()
     end)
 
     local dragState
-    local pendingMainRefresh = false
-    local pendingSecureRefresh = false
-    local function UpdateWeaponAction(row)
-        if InCombatLockdown() then
-            if row.weaponAction or (row.task and row.task.type == "auto_buff") then
-                pendingSecureRefresh = true
-            end
-            return
-        end
-        local action = row.weaponAction
-        local macro = row.task and row.isOwnChar and ns:GetBuffTaskMacro(row.task)
-        local top, bottom = row:GetTop(), row:GetBottom()
-        local visible = macro and row:IsVisible() and top and bottom
-            and top <= scrollFrame:GetTop() and bottom >= scrollFrame:GetBottom()
-        if not visible then
-            if action and action:IsShown() then
-                ns:DebugLog("Secure reminder hide:", row.task and row.task.buffType or "unknown",
-                    "not visible or no macro")
-                action:Hide()
-                ns:DebugLog("Secure reminder hidden")
-            end
-            return
-        end
-        if not action then
-            -- An independent overlay avoids making the movable ledger a protected ancestor.
-            ns:DebugLog("Secure reminder CreateFrame begin:", row.task.buffType, row.task.text)
-            action = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate,SecureHandlerStateTemplate")
-            row.weaponAction = action
-            ns:DebugLog("Secure reminder CreateFrame complete")
-            action:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-            ns:DebugLog("Secure reminder RegisterForClicks complete")
-            action:SetAttribute("type1", "macro")
-            ns:DebugLog("Secure reminder type attribute complete")
-            action:SetAttribute("_onstate-combat", "if newstate == '1' then self:Hide() end")
-            ns:DebugLog("Secure reminder combat handler attribute complete")
-            RegisterStateDriver(action, "combat", "[combat] 1; 0")
-            ns:DebugLog("Secure reminder RegisterStateDriver complete")
-            action:SetScript("PreClick", function(_, button)
-                if ns.DebugLog then ns:DebugLog("Secure reminder click:", button, row.task.text) end
-                if button == "LeftButton" and row.task.buffType == "pet_happiness" and row.task.petSpellID == 6991 and not InCombatLockdown() then
-                    OpenAllBags()
-                end
-            end)
-            action:SetScript("PostClick", function(_, button)
-                if button == "RightButton" then row.clickTask(button) end
-            end)
-            action:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L[row.task.buffType == "warlock_pet" and "PET_ACTION_TIP"
-                or row.task.buffType == "pet_happiness" and (row.task.petSpellID == 6991 and "PET_HAPPINESS_TIP" or "PET_ACTION_TIP")
-                or row.task.buffType == "consumable" and "BUFF_CONSUMABLE_APPLY_TIP" or "BUFF_WEAPON_APPLY_TIP"])
-                GameTooltip:Show()
-            end)
-            action:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        end
-        local scale = row.btn:GetEffectiveScale() / UIParent:GetEffectiveScale()
-        local firstPlacement = not action.sagaLogPlacementInitialized
-        if firstPlacement then ns:DebugLog("Secure reminder placement begin") end
-        action:SetFrameStrata(frame:GetFrameStrata())
-        action:SetFrameLevel(row.btn:GetFrameLevel() + 1)
-        action:ClearAllPoints()
-        action:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", row.btn:GetLeft() * scale, row.btn:GetBottom() * scale)
-        action:SetSize(row.btn:GetWidth() * scale, row.btn:GetHeight() * scale)
-        if firstPlacement then
-            action.sagaLogPlacementInitialized = true
-            ns:DebugLog("Secure reminder placement complete")
-        end
-        if action.sagaLogMacro ~= macro then
-            ns:DebugLog("Secure reminder macro attribute begin; length:", #macro)
-            action:SetAttribute("macrotext1", macro)
-            action.sagaLogMacro = macro
-            ns:DebugLog("Secure reminder macro attribute complete")
-        end
-        if not action:IsShown() then
-            ns:DebugLog("Secure reminder Show begin")
-            action:Show()
-            ns:DebugLog("Secure reminder Show complete")
-        end
-    end
-
     local dropMarker = scrollChild:CreateTexture(nil, "OVERLAY")
     dropMarker:SetColorTexture(1, 0.82, 0, 1)
     dropMarker:SetHeight(2)
@@ -860,13 +780,6 @@ ns:RegisterUIInitializer(function()
     end)
 
     function ns:RefreshMainFrame()
-        -- Row recycling could invalidate the independent secure overlays in combat.
-        if InCombatLockdown() then
-            pendingMainRefresh = true
-            pendingSecureRefresh = true
-            return
-        end
-        pendingMainRefresh = false
         if ns.DebugSnapshot then ns:DebugSnapshot() end
         local db = ns:GetViewedDB()
         if not db or not db.active then return end
@@ -929,17 +842,6 @@ ns:RegisterUIInitializer(function()
                 if not row then
                     row = CreateFrame("Frame", nil, scrollChild)
                     row:SetSize(286, 20)
-                    row:SetScript("OnUpdate", UpdateWeaponAction)
-                    row:SetScript("OnHide", function(self)
-                        if self.weaponAction then
-                            if InCombatLockdown() then
-                                pendingSecureRefresh = true
-                            else
-                                self.weaponAction:Hide()
-                            end
-                        end
-                    end)
-
                     row.dragBtn = CreateFrame("Button", nil, row)
                     row.dragBtn:SetSize(20, 20)
                     row.dragBtn:SetPoint("LEFT", 0, 0)
@@ -1012,19 +914,7 @@ ns:RegisterUIInitializer(function()
                         return
                     end
                     if button == "LeftButton" then
-                        if task.type == "auto_buff" and (task.buffType == "weapon_main" or task.buffType == "weapon_off" or task.buffType == "consumable" or task.buffType == "pet_happiness" or task.buffType == "warlock_pet") then
-                            if task.buffType == "pet_happiness" or task.buffType == "warlock_pet" then
-                                ns:Message(L
-                                    [not isOwnChar and "PET_HAPPINESS_ALT" or InCombatLockdown() and "PET_HAPPINESS_COMBAT" or "PET_HAPPINESS_UNAVAILABLE"])
-                            elseif task.buffType == "consumable" then
-                                ns:Message(L
-                                    [not isOwnChar and "BUFF_CONSUMABLE_ALT" or InCombatLockdown() and "BUFF_CONSUMABLE_COMBAT" or "BUFF_CONSUMABLE_UNAVAILABLE"])
-                            else
-                                ns:Message(L
-                                    [not isOwnChar and "BUFF_WEAPON_ALT" or InCombatLockdown() and "BUFF_WEAPON_COMBAT" or "BUFF_WEAPON_UNAVAILABLE"])
-                            end
-                            return
-                        end
+                        if task.type == "auto_buff" then return end
                         ns:SetActiveTaskDone(db, i)
                     elseif button == "RightButton" then
                         ns:RemoveActiveTask(db, i)
@@ -1056,15 +946,6 @@ ns:RegisterUIInitializer(function()
 
     ns:RegisterCallback("REFRESH_MAIN_FRAME", function()
         ns:RefreshMainFrame()
-    end)
-
-    ns:RegisterCallback("COMBAT_ENDED", function()
-        if InCombatLockdown() then return end
-        if pendingMainRefresh then ns:RefreshMainFrame() end
-        if pendingSecureRefresh then
-            pendingSecureRefresh = false
-            for _, row in ipairs(rowFrames) do UpdateWeaponAction(row) end
-        end
     end)
 
     mainReady = true

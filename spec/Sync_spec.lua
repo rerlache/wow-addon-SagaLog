@@ -20,7 +20,7 @@ local character = {
 SagaLogDB = { schemaVersion = 1, minimapAngle = 2, chars = { Player = character } }
 ns:InitDB()
 equal(SagaLogDB.minimapAngle, 2, "GUID migration must not repeat the degree migration")
-equal(SagaLogDB.schemaVersion, 2, "Schema advances")
+equal(SagaLogDB.schemaVersion, 3, "Schema advances")
 local task = character.active[1]
 assert(ns:IsTaskGUID(task.syncId) and ns:IsTaskGUID(character.history[1].syncId))
 equal(task.id, 123, "Quest ID is unchanged")

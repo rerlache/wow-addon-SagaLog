@@ -110,21 +110,100 @@ C_Item.GetItemSpell = function(id)
     return "Modern spell", 700
 end
 ns:CheckConsumableReminders()
-assert(modernCalls == 1 and legacyCalls == 0 and SagaLogDB.chars.player.active[1].done,
+assert(modernCalls == 1 and legacyCalls == 0 and #SagaLogDB.chars.player.active == 0,
     "Modern item-spell lookup must take priority and preserve both return values")
+ns:CheckConsumableReminders()
+assert(#SagaLogDB.chars.player.active == 0, "An active consumable buff must not create a task")
 C_Item.GetItemSpell = function()
     modernCalls = modernCalls + 1; return nil
 end
 ns:CheckConsumableReminders()
-assert(modernCalls == 2 and legacyCalls == 0, "A nil modern result must not trigger the legacy API")
+assert(modernCalls == 3 and legacyCalls == 0 and #SagaLogDB.chars.player.active == 1,
+    "A nil modern result must not trigger the legacy API and must restore the missing-buff reminder")
 C_Item.GetItemSpell = nil
 auraID = 701
 ns:CheckConsumableReminders()
-assert(legacyCalls == 1 and SagaLogDB.chars.player.active[1].done,
+assert(legacyCalls == 1 and #SagaLogDB.chars.player.active == 0,
     "Legacy item-spell lookup must be used only when the modern API is unavailable")
 GetItemSpell = nil
 ns:CheckConsumableReminders()
 assert(not SagaLogDB.chars.player.active[1].done, "Missing item-spell APIs must not raise an error")
+
+-- Existing completed reminders are removed when the buff is active and reopened when missing.
+local active = SagaLogDB.chars.player.active
+active[1].done = true
+C_Item.GetItemSpell = function() return "Modern spell", 700 end
+auraID = 700
+ns:CheckConsumableReminders()
+assert(#active == 0, "Previously completed consumable reminders must be removed when buffed")
+auraID = 999
+ns:CheckConsumableReminders()
+assert(#active == 1 and not active[1].done, "Missing buffs must create open reminders")
+SagaLogDB.buffRemindSeconds = 100
+auraID = 700
+ns:CheckConsumableReminders()
+assert(#active == 1 and not active[1].done, "Buffs at the expiry threshold must remain reminders")
+SagaLogDB.buffRemindSeconds = 0
+
+-- Camp and weapon reminders are also removed rather than stored as completed.
+SagaLogDB.autoBuffs, SagaLogDB.autoWeaponBuffs = true, true
+ns.L.BUFF_WELL_FED, ns.L.BUFF_SLEEPING_BAG = "Well Fed", "Sleeping Bag"
+ns.L.BUFF_WEAPON_TASK = "%s: %s"
+function ns:GetBagConsumables() return { { id = 1 } }, true end
+function ns:GetWeaponBuffChoices() return { { key = "item:1", name = "Oil" } } end
+function GetInventoryItemLink(_, slot) if slot == 16 then return "weapon" end end
+C_Item.GetItemInfo = function(item)
+    if item == "weapon" then return "Sword", nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 2 end
+    return "Flask"
+end
+local enchanted = false
+function GetWeaponEnchantInfo() return enchanted, 200000, nil, nil, false, 0 end
+local campBuffs = false
+C_UnitAuras.GetAuraDataByIndex = function(_, index)
+    if campBuffs and index == 1 then return { name = "Well Fed", spellId = 19705, expirationTime = 200 } end
+    if campBuffs and index == 2 then return { name = "Sleeping Bag", spellId = 428748, expirationTime = 200 } end
+end
+SagaLogDB.selectedConsumableIDs = {}
+ns:CheckBuffReminders()
+assert(#active == 3, "Missing camp and weapon buffs must create three reminders")
+for _, task in ipairs(active) do assert(not task.done) end
+campBuffs, enchanted = true, true
+ns:CheckBuffReminders()
+assert(#active == 0, "Resolved camp and weapon reminders must be removed")
+ns:CheckBuffReminders()
+assert(#active == 0, "Active camp and weapon buffs must not create reminders")
+campBuffs, enchanted = false, false
+ns:CheckBuffReminders()
+assert(#active == 3, "Reminders must return when camp and weapon buffs expire")
+for _, task in ipairs(active) do task.done = true end
+function ns:GetBagConsumables() return {}, false end
+ns:CheckBuffReminders()
+for _, task in ipairs(active) do
+    assert(not task.done, "Missing buffs must reopen old completed reminders even when supplies are depleted")
+end
+
+-- Pet reminders disappear when the companion is present, and return when missing.
+SagaLogDB.chars.player.active = {}
+active = SagaLogDB.chars.player.active
+local petPresent = false
+function UnitClass() return "Warlock", "WARLOCK" end
+function IsInInstance() return false, "none" end
+function IsInRaid() return false end
+function IsInGroup() return false end
+function UnitExists(unit) return unit == "pet" and petPresent end
+function UnitGUID() return "Creature-0-0-0-0-416-1" end
+SagaLogDB.chars.player.warlockDemons = { solo = 688 }
+ns.L.WARLOCK_PET_TASK = "Summon %s"
+C_Spell = { GetSpellInfo = function() return { name = "Imp" } end }
+ns:CheckWarlockPetReminder()
+assert(#active == 1 and not active[1].done, "Missing companion must create an open reminder")
+petPresent = true
+ns:CheckWarlockPetReminder()
+assert(#active == 0, "A present companion must remove the reminder without completing it")
+petPresent = false
+ns:CheckWarlockPetReminder()
+assert(#active == 1 and not active[1].done, "A missing companion must restore the reminder")
+C_Spell = nil
 
 -- Shared spell-name lookups retain the rank and prefer C_Spell over old globals.
 local legacySpellCalls = 0

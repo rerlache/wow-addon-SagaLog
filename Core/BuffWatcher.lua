@@ -278,6 +278,17 @@ local function FindAutoBuffTask(db, buffType)
     return nil
 end
 
+local function RemoveReminderTask(db, task)
+    if not task then return false end
+    for i, existing in ipairs(db.active) do
+        if existing == task then
+            table.remove(db.active, i)
+            return true
+        end
+    end
+    return false
+end
+
 -- Compare localized spell names so every learned rank of a shaman imbue is recognized.
 local WEAPON_IMBUE_SPELL_IDS = { 8017, 8024, 8033, 8232 }
 local POISON_ITEM_IDS = {
@@ -307,21 +318,6 @@ function ns:GetWeaponBuffSpellLabel(id)
     local name, rank = GetSpellInfoCompat(id)
     if not name then return nil end
     return rank and rank ~= "" and (name .. " (" .. rank .. ")") or name
-end
-
-function ns:GetWeaponBuffMacro(task)
-    if task.type ~= "auto_buff" or not task.weaponBuffSource then return nil end
-    local slot = task.buffType == "weapon_main" and 16 or task.buffType == "weapon_off" and 17
-    if not slot then return nil end
-    local kind, id = task.weaponBuffSource:match("^(%a+):(%d+)$")
-    if kind == "item" then
-        return "/use item:" .. id .. "\n/use " .. slot .. "\n/stopspelltarget"
-    elseif kind == "spell" then
-        local name, rank = GetSpellInfoCompat(tonumber(id))
-        if not name then return nil end
-        local spell = rank and rank ~= "" and (name .. "(" .. rank .. ")") or name
-        return "/cast " .. spell .. "\n/use " .. slot .. "\n/stopspelltarget"
-    end
 end
 
 function ns:GetWeaponBuffChoices()
@@ -435,17 +431,18 @@ function ns:CheckWeaponBuffReminders()
                 end
             end
             local done = hand.enchanted and (hand.ms or 0) / 1000 > threshold or false
-            if not task and selected and not done then
+            if done then
+                if RemoveReminderTask(db, task) then changed = true end
+            elseif not task and selected then
                 task = { type = "auto_buff", buffType = hand.buffType, tag = "Buff", done = false }
                 table.insert(db.active, task)
                 changed = true
             end
-            if task then
+            if task and not done then
                 local text = selected and string.format(ns.L["BUFF_WEAPON_TASK"], hand.label, selected.name) or task
                 .text
-                local source = selected and selected.key or nil
-                if task.done ~= done or task.text ~= text or task.weaponBuffSource ~= source then
-                    task.done, task.text, task.weaponBuffSource = done, text, source
+                if task.done or task.text ~= text or task.weaponBuffSource ~= nil then
+                    task.done, task.text, task.weaponBuffSource = false, text, nil
                     changed = true
                 end
             end
@@ -478,15 +475,15 @@ local function GetPetReminderSpell()
     local _, class = UnitClass("player")
     if class ~= "HUNTER" then return nil end
     if IsSpellKnownCompat(415370) then return nil end
-    if UnitIsDeadOrGhost("pet") then return 982, GetSpellInfoCompat(982), false end
+    if UnitIsDeadOrGhost("pet") then return 982, GetSpellInfoCompat(982) end
     if not UnitExists("pet") then
         local callSpellID, callSpellName = FindHunterCallPetSpell()
-        if callSpellID then return callSpellID, callSpellName, true end
-        if IsSpellKnownCompat(883) then return 883, GetSpellInfoCompat(883), false end
+        if callSpellID then return callSpellID, callSpellName end
+        if IsSpellKnownCompat(883) then return 883, GetSpellInfoCompat(883) end
         return nil
     end
     local happiness = type(_G.GetPetHappiness) == "function" and _G.GetPetHappiness()
-    if happiness and happiness < 3 then return 6991, GetSpellInfoCompat(6991), false end
+    if happiness and happiness < 3 then return 6991, GetSpellInfoCompat(6991) end
 end
 
 local WARLOCK_DEMONS = {
@@ -536,29 +533,6 @@ local function GetWarlockPetReminder()
     end
 end
 
-function ns:GetBuffTaskMacro(task)
-    if task.type == "auto_buff" and task.buffType == "pet_happiness" then
-        local spellID, spellName, foundInSpellbook = GetPetReminderSpell()
-        if spellID and spellID == task.petSpellID and (foundInSpellbook or IsSpellKnownCompat(spellID)) then
-            local name = spellName or GetSpellInfoCompat(spellID)
-            if name then return "/cast " .. name end
-        end
-        return nil
-    end
-    if task.type == "auto_buff" and task.buffType == "warlock_pet" then
-        local spellID = GetWarlockPetReminder()
-        if spellID and spellID == task.petSpellID and IsSpellKnownCompat(spellID) then
-            local name = GetSpellInfoCompat(spellID)
-            if name then return "/cast " .. name end
-        end
-        return nil
-    end
-    if task.type == "auto_buff" and task.buffType == "consumable" and task.consumableAvailable then
-        return "/use [@player] item:" .. task.itemID
-    end
-    return ns:GetWeaponBuffMacro(task)
-end
-
 function ns:CheckConsumableReminders()
     if DeferReminderCheck() then return end
     local db = ns.PlayerCharKey and SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
@@ -598,13 +572,15 @@ function ns:CheckConsumableReminders()
         end
         local available = ns:GetItemCountCompat(id, false) > 0
         local done = remaining ~= nil and remaining > (tonumber(SagaLogDB.buffRemindSeconds) or 0)
-        if not task and name and (available or remaining) then
+        if done then
+            if RemoveReminderTask(db, task) then changed = true end
+        elseif not task and name and available then
             task = { type = "auto_buff", buffType = "consumable", itemID = id, text = name, tag = "Buff" }
             table.insert(db.active, task)
             changed = true
         end
-        if task and (task.done ~= done or task.consumableAvailable ~= available or (name and task.text ~= name)) then
-            task.done, task.consumableAvailable = done, available
+        if task and not done and (task.done or task.consumableAvailable ~= nil or (name and task.text ~= name)) then
+            task.done, task.consumableAvailable = false, nil
             task.text = name or task.text
             changed = true
         end
@@ -721,11 +697,8 @@ function ns:CheckBuffReminders()
     local wfTask = FindAutoBuffTask(playerDB, "well_fed")
 
     if hasWF and wfRem > threshold then
-        if wfTask and not wfTask.done then
-            wfTask.done = true
-            changed = true
-        end
-    elseif hasRequiredFood then
+        if RemoveReminderTask(playerDB, wfTask) then changed = true end
+    elseif hasRequiredFood or wfTask then
         if not wfTask then
             table.insert(playerDB.active, {
                 type = "auto_buff",
@@ -747,11 +720,8 @@ function ns:CheckBuffReminders()
     local sbTask = FindAutoBuffTask(playerDB, "sleeping_bag")
 
     if hasSB and sbRem > threshold then
-        if sbTask and not sbTask.done then
-            sbTask.done = true
-            changed = true
-        end
-    elseif hasSleepingBagItem then
+        if RemoveReminderTask(playerDB, sbTask) then changed = true end
+    elseif hasSleepingBagItem or sbTask then
         if not sbTask then
             table.insert(playerDB.active, {
                 type = "auto_buff",

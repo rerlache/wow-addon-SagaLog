@@ -6,6 +6,13 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
+## 2.1.0 - 2026-12-21
+
+### Changed
+- Buff, weapon, consumable, and companion reminders no longer cast spells or use items. Resolve them manually in game.
+- Remove resolved reminders instead of saving them as completed tasks; migrate previously completed active reminders without changing regular tasks or history.
+- Remove the optional WindowsSync companion and its separate build workflow from this repository.
+
 ## 2.0.0 - 2026-12-20
 
 ### Added

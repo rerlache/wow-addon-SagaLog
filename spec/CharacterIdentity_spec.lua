@@ -36,10 +36,20 @@ loadAddon("Core/Database.lua")
 equal(ns:GetViewedDB(), nil, "Viewed database is unavailable before SavedVariables load")
 equal(ns:GetCharacterLabel("unknown"), ns.L.CHARACTER_BTN, "Character label tolerates missing SavedVariables")
 equal(SagaLogDB, nil, "Early lookups do not create or overwrite SavedVariables")
-SagaLogDB = { debugLogging = false, minimapAngle = 220 }
+SagaLogDB = { debugLogging = false, minimapAngle = 220, chars = {
+    old = { active = {
+        { type = "auto_buff", buffType = "well_fed", done = true },
+        { type = "auto_buff", buffType = "warlock_pet", done = false },
+        { type = "text", text = "Completed deed", done = true },
+    }, history = {} }
+} }
 
 ns:InitDB()
-equal(SagaLogDB.schemaVersion, 2, "SavedVariables receive a schema version")
+equal(SagaLogDB.schemaVersion, 3, "SavedVariables receive a schema version")
+equal(#SagaLogDB.chars.old.active, 2, "Migration removes only completed reminder tasks")
+equal(SagaLogDB.chars.old.active[1].buffType, "warlock_pet", "Open reminders survive migration")
+equal(SagaLogDB.chars.old.active[2].text, "Completed deed", "Completed regular tasks survive migration")
+SagaLogDB.chars.old = nil
 equal(math.floor(SagaLogDB.minimapAngle * 1000 + 0.5), math.floor(math.rad(220) * 1000 + 0.5),
     "Legacy minimap degrees migrate to radians")
 equal(SagaLogDB.debugLogging, false, "Initialization preserves the user's disabled debug setting")

@@ -69,35 +69,10 @@ L["PET_HAPPINESS_TASK"]              = "Jagdgefährten füttern"
 L["PET_REVIVE_TASK"]                 = "Gefallenen Gefährten wiederbeleben"
 L["PET_CALL_TASK"]                   = "Jagdgefährten rufen"
 L["WARLOCK_PET_TASK"]                = "Dämonischen Verbündeten beschwören: %s"
-L["PET_ACTION_TIP"]                  =
-"Linksklick: Angezeigten Begleiterzauber wirken (außerhalb des Kampfes)\nRechtsklick: Erinnerung entfernen"
-L["PET_HAPPINESS_TIP"]               =
-"Linksklick: Taschen öffnen und Begleiter füttern aktivieren (außerhalb des Kampfes), dann Futter auswählen\nRechtsklick: Erinnerung entfernen"
-L["PET_HAPPINESS_ALT"]               = "|cffffaa00[SagaLog]|r Begleiteraktionen sind nur für deinen angemeldeten Charakter verfügbar."
-L["PET_HAPPINESS_COMBAT"]            =
-"|cffffaa00[SagaLog]|r Verlasse das Schlachtgetümmel, bevor du dich über SagaLog um deinen Gefährten kümmerst."
-L["PET_HAPPINESS_UNAVAILABLE"]       =
-"|cffffaa00[SagaLog]|r Der Begleiterzauber muss erlernt sein und zum aktuellen Zustand deines Begleiters passen."
 L["BUFF_WELL_FED"]                   = "Ans Festmahl: Satt"
 L["BUFF_WELL_FED_FOOD"]              = "Ans Festmahl: Satt (%s)"
 L["BUFF_SLEEPING_BAG"]               = "Rast am Lagerfeuer: Schlafsack"
 L["BUFF_WEAPON_TASK"]                = "%s: %s"
-L["BUFF_CONSUMABLE_APPLY_TIP"]       =
-"Linksklick: Auf dich selbst anwenden (außerhalb des Kampfes)\nRechtsklick: Erinnerung entfernen"
-L["BUFF_CONSUMABLE_ALT"]             =
-"|cffffaa00[SagaLog]|r Verbrauchsgüter können nur auf deinen angemeldeten Charakter angewendet werden."
-L["BUFF_CONSUMABLE_COMBAT"]          =
-"|cffffaa00[SagaLog]|r Verlasse den Kampf, bevor du Verbrauchsgüter über SagaLog verwendest."
-L["BUFF_CONSUMABLE_UNAVAILABLE"]     =
-"|cffffaa00[SagaLog]|r Die Vorräte schwinden: Dieses Verbrauchsgut ist nicht in deinen Taschen."
-L["BUFF_WEAPON_APPLY_TIP"]           =
-"Linksklick: Auf diese Waffe anwenden (außerhalb des Kampfes)\nRechtsklick: Erinnerung entfernen"
-L["BUFF_WEAPON_ALT"]                 =
-"|cffffaa00[SagaLog]|r Waffen-Buffs können nur auf deinen angemeldeten Charakter angewendet werden."
-L["BUFF_WEAPON_COMBAT"]              = "|cffffaa00[SagaLog]|r Verlasse den Kampf, bevor du einen Waffen-Buff über SagaLog anwendest."
-L["BUFF_WEAPON_UNAVAILABLE"]         =
-"|cffffaa00[SagaLog]|r Keine verfügbare Quelle für diese Waffen-Erinnerung. Prüfe Taschen und Waffen-Buff-Einstellungen."
-
 -- Main Window
 L["TAB_SAGA"]                        = "Die Saga"
 L["TAB_ANNALS"]                      = "Annalen der Taten"

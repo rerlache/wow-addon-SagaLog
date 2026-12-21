@@ -64,19 +64,19 @@ SagaLog understands your goals and updates them as the world responds:
 
 ### Provisions for the Long Road
 
-No warrior should march on an empty stomach. Open the **Settings** side tab and, under **Supplies for the Journey**, enable **Camp reminders: Well Fed and Sleeping Bag** to watch the logged-in character's buffs. Reminders are off by default. SagaLog adds a task when a watched buff is missing or nearing expiry and the corresponding food or sleeping bag is in your bags; it marks the task complete when the buff has enough time remaining. Checks pause in combat and while dead.
+No warrior should march on an empty stomach. Open the **Settings** side tab and, under **Supplies for the Journey**, enable **Camp reminders: Well Fed and Sleeping Bag** to watch the logged-in character's buffs. Reminders are off by default. SagaLog adds a task when a watched buff is missing or nearing expiry and the corresponding food or sleeping bag is in your bags; it removes the task when the buff has enough time remaining. Checks pause in combat and while dead.
 
-Buff reminder tasks are pinned above regular tasks and marked with `*` instead of a drag handle. They still respect the tag filter and complete silently, without a completion toast or sound.
+Buff reminder tasks are pinned above regular tasks and marked with `*` instead of a drag handle. They respect the tag filter and disappear silently when resolved, without a completion toast or sound. SagaLog does not apply buffs or use items for you.
 
 **Ready the steel.** The **Battle readiness: temporary weapon buffs** checkbox reveals main-hand and off-hand dropdowns listing weapon-enhancement consumables in your bags (such as stones, oils, and poisons) and learned shaman imbues (Rockbiter, Flametongue, Frostbrand, and Windfury). Each learned spell rank is listed separately, and each hand remembers its selected spell and rank. Choose a source for each hand or leave it on **Any available weapon buff**. A reminder is created only when a source is available and a weapon is equipped; shields and other non-weapons are ignored.
 
-Weapon reminders use the same check interval and expiry threshold, stay pinned, and complete silently. Left-click a weapon reminder outside combat to apply its selected item or spell rank to that hand on your logged-in character. Right-click still removes the reminder. Rogue poisons in your bags are included alongside other weapon consumables. Application may require the game's replacement confirmation; the reminder completes only when the weapon enchant is detected.
+Weapon reminders use the same check interval and expiry threshold and stay pinned. Apply the buff yourself; SagaLog removes the reminder when the weapon enchant is detected. Right-click removes a reminder manually. Rogue poisons in your bags are included alongside other weapon consumables.
 
 Any active temporary enchant counts as buffed, even if it differs from the selected source; permanent enchants do not count. Disabling weapon reminders removes their tasks.
 
-**Stock the war chest.** Consumables are separate from the single buff-food selection. In the **Settings** side tab, select multiple bag items from **Battle supplies (flasks, elixirs, scrolls)**. Each selection carves its own pinned, silent reminder; left-click it outside combat to use the item on yourself. The task completes when the item's use-spell buff is detected and reopens when it expires or reaches the shared expiry threshold. Some custom items whose use spell differs from their applied aura may not be detected.
+**Stock the war chest.** Consumables are separate from the single buff-food selection. In the **Settings** side tab, select multiple bag items from **Battle supplies (flasks, elixirs, scrolls)**. Each selection carves its own pinned, silent reminder when its buff is missing or nearing expiry. Use the item yourself; the reminder disappears when its use-spell buff is detected and returns when it expires or reaches the shared expiry threshold. Some custom items whose use spell differs from their applied aura may not be detected.
 
-Selections persist across sessions. Depleted items remain selectable for removal and existing tasks remain visible, but cannot be used until restocked. Deselecting an item removes its reminder. Conflicting consumables are not prevented; choose combinations supported by your client.
+Selections persist across sessions. Depleted items remain selectable for removal and existing tasks remain visible. Deselecting an item removes its reminder. Conflicting consumables are not prevented; choose combinations supported by your client.
 
 Choose any eligible food or a specific food from your bags, set the check interval (default: 5 seconds), and choose how many seconds before expiry to reactivate the reminder (default: 0). The food list includes Food & Drink items with a required level greater than zero; this does not guarantee every listed item grants Well Fed. Settings are shared across characters. Disabling reminders stops checks but leaves existing reminder tasks on the scroll.
 
@@ -84,13 +84,13 @@ Choose any eligible food or a specific food from your bags, set the check interv
 
 Hunters who have **Lone Wolf** learned receive no Feed Pet, Revive Pet, or Call Pet reminders; existing pet reminders are removed when the talent is learned.
 
-No hunter walks the wilds alone. A pinned reminder can bid you **Revive your fallen companion** when dead, or **Call your hunting companion** when dismissed; SagaLog finds the learned Call spell by scanning the spellbook, including clients that display a pet-specific name such as `Call <pet name>`. Left-click outside combat to cast the corresponding spell. On clients that still expose pet happiness, SagaLog can also remind you to **Feed your hunting companion** below maximum happiness; current Interface 16001 clients may not expose that API, so Feed Pet detection can be unavailable there. Reminder checks continue without crashing, and Call/Revive remain available.
+No hunter walks the wilds alone. A pinned reminder can bid you **Revive your fallen companion** when dead, or **Call your hunting companion** when dismissed; SagaLog finds the learned Call spell by scanning the spellbook, including clients that display a pet-specific name such as `Call <pet name>`. Cast the spell yourself; SagaLog removes the reminder when the companion is present. On clients that still expose pet happiness, SagaLog can also remind you to **Feed your hunting companion** below maximum happiness; current Interface 16001 clients may not expose that API, so Feed Pet detection can be unavailable there.
 
 ### The Warlock & the Demonic Pact
 
 Warlocks can choose a learned demon separately for solo travel, a group outside instances, dungeons, and raids under **Demonic companions** in the **Settings** side tab. Each choice is saved per character and defaults to **No reminder**. Dungeon and raid instances take precedence over group membership; outside an instance a raid group uses the raid choice.
 
-When the chosen demon is missing, dead, or different from the active pet, a pinned, silent reminder appears. Left-click it outside combat to cast the selected summoning spell; summoning still requires the spell's normal reagents and conditions. The reminder vanishes once the chosen demon is active. If a previously selected spell is no longer learned, it remains visible in options and its reminder cannot be cast until relearned or changed. Standard imp, voidwalker, succubus, felhunter, and felguard summons are supported when learned.
+When the chosen demon is missing, dead, or different from the active pet, a pinned, silent reminder appears. Summon the demon yourself; the reminder vanishes once the chosen demon is active. If a previously selected spell is no longer learned, it remains visible in options until relearned or changed. Standard imp, voidwalker, succubus, felhunter, and felguard summons are supported when learned.
 
 ### The Artisan's Hour
 

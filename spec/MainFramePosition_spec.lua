@@ -9,7 +9,6 @@ local function newObject()
         shown = true,
         x = 400,
         y = 300,
-        weaponAction = false,
         task = false,
         Bg = false,
         TitleText = false,
@@ -173,8 +172,6 @@ function ns:SetMainFrameSize(width, height) SagaLogDB.mainFrameSize = { width = 
 
 function ns:GetCharacterLabel() return "Tester" end
 
-function ns:GetBuffTaskMacro() return "/use item:123" end
-
 function ns:GetTaskTags() return {} end
 
 ns.Theme = { accent = "", green = "", red = "", text = "", muted = "", tag = "" }
@@ -224,40 +221,30 @@ assert(SagaLogDB.mainFramePosition.x == 310 and SagaLogDB.mainFramePosition.y ==
 hud.expand()
 assert(main.x == 310 and main.y == 420, "Saved main position must survive restore while HUD is active")
 
-viewedDB = { active = { { type = "auto_buff", buffType = "consumable", text = "Flask", done = false } } }
+viewedDB = { active = {
+    { type = "auto_buff", buffType = "consumable", text = "Flask", done = false },
+    { type = "auto_buff", buffType = "pet_happiness", text = "Call pet", done = false },
+    { type = "auto_buff", buffType = "warlock_pet", text = "Summon pet", done = false },
+    { type = "auto_buff", buffType = "weapon_main", text = "Weapon", done = false },
+} }
 SagaLogDB.chars = { player = viewedDB }
 ns.PlayerCharKey, ns.ViewedCharKey = "player", "player"
+function ns:SetActiveTaskDone() error("Reminder must not be manually completed") end
 combat = true
 ns:RefreshMainFrame()
-assert(secureCreates == 0 and secureMutations == 0, "Combat refresh must not create secure controls")
-combat = false
-ns:RefreshMainFrame()
-local taskRow
+local taskRows = {}
 for _, object in ipairs(objects) do
-    if object.scripts.OnUpdate then
-        taskRow = object; break
+    if type(rawget(object, "task")) == "table" and type(rawget(object, "btn")) == "table" then
+        table.insert(taskRows, object)
     end
 end
-assert(taskRow, "Deferred refresh should create the reminder row")
-assert(type(taskRow.btn) == "table", "Reminder row has an action body")
-local btnScale, parentScale = taskRow.btn:GetEffectiveScale(), UIParent:GetEffectiveScale()
-local btnLeft, btnWidth = taskRow.btn:GetLeft(), taskRow.btn:GetWidth()
-assert(type(btnScale) == "number", "Button scale must be numeric, got " .. type(btnScale))
-assert(type(parentScale) == "number", "Parent scale must be numeric, got " .. type(parentScale))
-assert(type(btnLeft) == "number", "Button left must be numeric, got " .. type(btnLeft))
-assert(type(btnWidth) == "number", "Button width must be numeric, got " .. type(btnWidth)
-    .. " (field " .. type(rawget(taskRow.btn, "width")) .. ")")
-callbacks.COMBAT_ENDED()
-assert(secureCreates == 1 and secureMutations > 0, "Combat end should construct and place the deferred secure button")
-local before = secureMutations
-combat = true
-taskRow.scripts.OnUpdate(taskRow)
-ns:RefreshMainFrame()
-taskRow:Hide()
-assert(secureMutations == before, "Combat refresh and row hide must not mutate the secure button")
+assert(#taskRows == 4, "Combat refresh must display all reminder types")
+for _, row in ipairs(taskRows) do row.btn.scripts.OnClick(row.btn, "LeftButton") end
+assert(secureCreates == 0 and secureMutations == 0, "Reminders must not create secure action buttons")
 combat = false
-callbacks.COMBAT_ENDED()
-assert(secureMutations > before, "Deferred secure changes should be applied after combat")
+ns:RefreshMainFrame()
+for _, row in ipairs(taskRows) do row.btn.scripts.OnClick(row.btn, "LeftButton") end
+assert(secureCreates == 0, "Reminder clicks must not create secure actions outside combat")
 
 main:SetSize(520, 460)
 assert(SagaLogDB.mainFrameSize.width == 520 and SagaLogDB.mainFrameSize.height == 460,
