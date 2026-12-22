@@ -1,4 +1,4 @@
--- Run with: npx --yes --package fengari-node-cli fengari spec/OptionsRegistration_spec.lua
+-- Run with: npx --yes --package fengari-node-cli fengari tests/OptionsRegistration_spec.lua
 local named, nextAnonymous, combat = {}, 0, false
 local methods = {}
 local objectMT = { __index = function(_, key) return methods[key] or function() end end }

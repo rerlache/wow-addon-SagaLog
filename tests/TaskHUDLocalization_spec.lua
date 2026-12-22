@@ -1,4 +1,4 @@
--- Run with: npx --yes --package fengari-node-cli fengari spec/TaskHUDLocalization_spec.lua
+-- Run with: npx --yes --package fengari-node-cli fengari tests/TaskHUDLocalization_spec.lua
 local ns = {}
 local locale = "enUS"
 function GetLocale() return locale end

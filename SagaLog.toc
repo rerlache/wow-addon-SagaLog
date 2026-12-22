@@ -14,9 +14,9 @@ Core\Database.lua
 Core\RHToolsCoreIntegration.lua
 Core\SyncInbox.lua
 Core\Sync.lua
-Core\Parser.lua
-Core\BuffWatcher.lua
-Core\ProfessionCooldowns.lua
+Modules\Tasks\Parser.lua
+Modules\Buffs\BuffWatcher.lua
+Modules\Buffs\ProfessionCooldowns.lua
 Core\Events.lua
 UI\Theme.lua
 UI\MinimapButton.lua

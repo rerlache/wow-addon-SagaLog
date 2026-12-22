@@ -1,4 +1,4 @@
--- Run with: npx --yes --package fengari-node-cli fengari spec/ReminderCombat_spec.lua
+-- Run with: npx --yes --package fengari-node-cli fengari tests/ReminderCombat_spec.lua
 local combat, dead, itemChecks, weaponChecks, changes = false, false, 0, 0, 0
 function InCombatLockdown() return combat end
 
@@ -27,7 +27,7 @@ SagaLogDB.autoWeaponBuffs = true
 function ns:GetItemCountCompat() return 1 end
 
 ns:RegisterCallback("REMINDERS_CHANGED", function() changes = changes + 1 end)
-assert(loadfile("Core/BuffWatcher.lua"))("SagaLog", ns)
+assert(loadfile("Modules/Buffs/BuffWatcher.lua"))("SagaLog", ns)
 
 local checks = { "CheckBuffReminders", "CheckConsumableReminders", "CheckWeaponBuffReminders",
     "CheckPetHappinessReminder", "CheckWarlockPetReminder" }

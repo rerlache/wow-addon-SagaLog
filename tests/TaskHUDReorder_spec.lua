@@ -1,4 +1,4 @@
--- Run with: npx --yes --package fengari-node-cli fengari spec/TaskHUDReorder_spec.lua
+-- Run with: npx --yes --package fengari-node-cli fengari tests/TaskHUDReorder_spec.lua
 local objects = {}
 local cursorX, cursorY = 100, 191
 local methods = {}

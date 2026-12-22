@@ -9,6 +9,7 @@ on:
       - 'SagaLog.tga'
       - 'Locales/**'
       - 'Core/**'
+      - 'Modules/**'
       - 'UI/**'
       - 'Assets/HUDIcons.tga'
 
@@ -47,7 +48,7 @@ jobs:
           mkdir -p build/SagaLog/Assets
           cp SagaLog.toc SagaLog.tga LICENSE CHANGELOG.md build/SagaLog/
           cp Assets/HUDIcons.tga build/SagaLog/Assets/
-          cp -r Locales Core UI build/SagaLog/
+          cp -r Locales Core Modules UI build/SagaLog/
           cd build
           zip -r "../SagaLog-${{ steps.version.outputs.ver }}.zip" SagaLog/
 

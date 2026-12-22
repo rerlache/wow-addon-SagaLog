@@ -277,29 +277,36 @@ ach:62031:Novice Spelunker
 
 ```text
 SagaLog/
+├── .github/                  # Contribution templates and release workflow
+├── Assets/                   # Documentation media and HUD icon atlas
+├── Core/                     # Database, event dispatch, integration, and sync compatibility files
+├── Modules/
+│   ├── Tasks/                # Task parsing and instance catalog
+│   └── Buffs/                # Buff reminders and profession cooldown tracking
+├── UI/                       # Windows, HUD, options, minimap, theme, and notifications
+├── Locales/                  # English base and German translations
+├── tests/                    # Standalone Lua regression specs
 ├── SagaLog.toc               # Addon manifest and SavedVariables
-├── SagaLog.tga               # Custom 128x128 addon and minimap icon
-├── README.md                 # The saga
-├── LICENSE                   # MIT License
-├── Assets/
-│   └── SagaLog.jpg           # README icon
-├── Locales/
-│   ├── enUS.lua              # English base strings and fallback
-│   └── deDE.lua              # German localization
-├── Core/
-│   ├── Database.lua          # Character storage, history, and cross-character tasks
-│   ├── Parser.lua            # Smart detection and instance catalog
-│   ├── BuffWatcher.lua       # Camp supplies, weapon buffs, consumables, and pet reminders
-│   └── Events.lua            # Progress and login event handlers
-└── UI/
-    ├── MinimapButton.lua     # Draggable minimap raven
-    ├── MainFrame.lua         # Main ledger, task ordering, tag filter, and character switcher
-    ├── HistoryFrame.lua      # Archived deeds and milestone reuse
-    ├── LegacyListFrame.lua   # Legacy Challenge catalog
-    ├── InstanceListFrame.lua # Dungeon and raid codex
-    ├── ToastFrame.lua        # Auto-fading completion banner and sound alert
-    └── Options.lua           # In-game notification and buff reminder settings
+├── SagaLog.tga               # Addon and minimap icon
+├── README.md
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+└── LICENSE
 ```
+
+The TOC is the authoritative load order: English and German locales; `Core/Database.lua` and
+`Core/RHToolsCoreIntegration.lua`; `Core/SyncInbox.lua` and `Core/Sync.lua`;
+`Modules/Tasks/Parser.lua`; `Modules/Buffs/BuffWatcher.lua` and
+`Modules/Buffs/ProfessionCooldowns.lua`; `Core/Events.lua`; then the UI files in the exact order
+listed in the TOC. In particular, the database supplies namespace helpers, the inbox precedes the
+sync importer, and the parser and reminder modules precede event handling.
+
+The sync files remain in `Core/` for compatibility: the existing RHWoWSync/SyncTool checks for
+both `Core\SyncInbox.lua` and `Core\Sync.lua` in the TOC and writes the inbox at the former path.
+Moving either file requires a coordinated SyncTool update to its TOC validation, inbox discovery,
+documentation, and tests; no external repository was changed here.
+
+For development guidelines and the test command, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Language of the Skalds
 

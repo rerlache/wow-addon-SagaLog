@@ -1,4 +1,4 @@
--- Run with: npx --yes --package fengari-node-cli fengari spec/MainFramePosition_spec.lua
+-- Run with: npx --yes --package fengari-node-cli fengari tests/MainFramePosition_spec.lua
 local methods = {}
 local objects, callbacks = {}, {}
 local combat, secureCreates, secureMutations = false, 0, 0
