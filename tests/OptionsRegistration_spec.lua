@@ -44,6 +44,10 @@ function methods:GetBottom() return 400 end
 
 function methods:SetHeight(height) self.height = height end
 
+function methods:GetName() return self.name end
+
+function methods:IsShown() return self.shown end
+
 function CreateFrame(kind, name, parent) return newObject(kind, name, parent) end
 
 function UIDropDownMenu_SetWidth(_, _) end
@@ -66,6 +70,9 @@ UIParent = newObject("Frame", "UIParent")
 SagaLogDB = { chars = {}, selectedConsumableIDs = {}, autoWeaponBuffs = false }
 
 local registered, opened, categoryFrame, subcategories = nil, nil, nil, {}
+local escapeHandler
+RegisterGameMenuEscHandler = function(_, handler) escapeHandler = handler end
+GameMenuEscPriority = { AddOn = 4 }
 local category = { GetID = function() return 42 end }
 Settings = {
     RegisterCanvasLayoutCategory = function(frame, name)
@@ -85,8 +92,8 @@ function ns:RegisterUIInitializer(initializer) initializer() end
 
 function ns:RegisterCallback(event, callback) self.callbacks = self.callbacks or {}; self.callbacks[event] = callback end
 
-function ns:RegisterMainTab(id, _, panel)
-    assert(id == "settings"); self.mainPanel = panel
+function ns:RegisterMainTab(id, _, panel, _, onSelect)
+    assert(id == "settings"); self.settingsTabPanel, self.settingsTabAction = panel, onSelect
 end
 
 function ns:ResetDebugState() end
@@ -135,21 +142,32 @@ assert(subcategories[1].frame == named.SagaLogOptionsPageRemindersBlizzard
     and subcategories[2].frame == named.SagaLogOptionsPageCompanionsBlizzard
     and subcategories[3].frame == named.SagaLogOptionsPageSyncBlizzard,
     "Blizzard settings must use Reminders, Companions, and Web Synchronization pages")
-assert(ns.mainPanel == named.SagaLogOptionsPanel and ns.mainPanel ~= categoryFrame,
-    "Main tab and Blizzard Settings must have different parent frames")
-assert(type(ns.mainPanel.scripts.OnShow) == "function" and type(categoryFrame.scripts.OnShow) == "function",
-    "Both options shells must install lazy first-show handlers")
+assert(ns.settingsTabPanel == named.SagaLogSettingsTabPanel,
+    "The main-window Settings gear must remain registered as a direct action")
+assert(type(categoryFrame.scripts.OnShow) == "function",
+    "Blizzard options pages must remain lazy")
 assert(not named.SagaLogDebugCheck and not named.SagaLogDebugCheckBlizzard,
     "Page controls should remain unbuilt until a page is first shown")
-assert(ns.UI:OpenOptions() and opened == 42, "Opening options must select the category ID")
+assert(ns.UI:OpenOptions() and named.SagaLogSettingsWindow.shown,
+    "Opening options must show the standalone Settings window")
+assert(not opened, "The standalone Settings window must not open the WoW Game Menu")
+assert(named.SagaLogSettingsWindow.RefreshOptions and #named.SagaLogSettingsWindow.pages == 4,
+    "Standalone Settings must expose all four category pages")
+assert(type(escapeHandler) == "function", "Standalone Settings must register an ESC handler")
+named.SagaLogSettingsWindow.closeButton.scripts.OnClick()
+assert(not named.SagaLogSettingsWindow.shown, "The Close button must hide standalone Settings")
+ns.UI:OpenOptions()
+assert(escapeHandler(), "ESC must consume while standalone Settings is visible")
+assert(not named.SagaLogSettingsWindow.shown, "ESC must hide standalone Settings")
+assert(ns.UI:OpenGameOptions() and opened == 42, "Blizzard Settings remains an additional entry point")
 combat = true
 opened = nil
-assert(not ns.UI:OpenOptions() and not opened, "Opening Blizzard Settings must be blocked in combat")
+assert(not ns.UI:OpenOptions() and not opened and ns.lastMessage == ns.L.SETTINGS_COMBAT,
+    "Opening Settings must be blocked in combat without opening the Game Menu")
 combat = false
-ns.mainPanel:Show()
-assert(type(rawget(ns.mainPanel, "RefreshOptions")) == "function"
-    and #ns.mainPanel.pages == 4,
-    "First show must build navigated SagaLog Settings pages")
+ns.settingsTabAction()
+assert(named.SagaLogSettingsWindow.shown,
+    "The main-window Settings gear must open the standalone Settings window")
 assert(named.SagaLogDebugCheck and not named.SagaLogDebugCheckBlizzard,
     "The selected General page builds lazily")
 assert(named.SagaLogSettingsPageGeneralButton and named.SagaLogSettingsPageRemindersButton
@@ -208,18 +226,18 @@ named.SagaLogSyncConfirmResetButton.scripts.OnClick()
 assert(not SagaLogDB.syncConnectionId and not SagaLogDB.syncLastConnectionId,
     "Confirmed reset clears the active connection and lock")
 
--- Missing Settings APIs must not prevent the existing in-addon settings tab loading.
+-- Missing Settings APIs must not prevent the standalone Settings window loading.
 Settings = nil
 named = {}
 local fallbackNS = { L = ns.L }
 function fallbackNS:RegisterUIInitializer(initializer) initializer() end
 function fallbackNS:RegisterCallback() end
 
-function fallbackNS:RegisterMainTab(id, _, panel)
-    assert(id == "settings"); self.mainPanel = panel
+function fallbackNS:RegisterMainTab(id, _, panel, _, onSelect)
+    assert(id == "settings"); self.settingsTabPanel, self.settingsTabAction = panel, onSelect
 end
 
 assert(loadfile("UI/Options.lua"))("SagaLog", fallbackNS)
-assert(fallbackNS.mainPanel and not fallbackNS.UI:OpenOptions(),
-    "The in-addon tab must remain available if Blizzard Settings is unavailable")
-print("Blizzard options registration checks passed")
+assert(fallbackNS.settingsTabPanel and fallbackNS.UI:OpenOptions(),
+    "Standalone Settings must remain available if Blizzard Settings is unavailable")
+print("Standalone and Blizzard options registration checks passed")

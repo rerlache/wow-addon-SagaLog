@@ -47,6 +47,8 @@ L["SETTINGS_BATTLE_READINESS"]       = "BATTLE READINESS"
 L["SETTINGS_COMPANIONS_HINT"]        =
 "Choose a different demon for solo travel, groups, dungeons, and raids."
 L["SETTINGS_COMPANIONS_UNAVAILABLE"]  = "Companion preferences are available while playing a Warlock."
+L["SETTINGS_CLOSE"]                  = "Close"
+L["SETTINGS_COMBAT"]                 = "Settings cannot be opened in combat."
 L["DEBUG_LOGGING"]                   = "Debug logging"
 L["COMPLETION_TOAST"]                = "Herald's banner (completion toast)"
 L["COMPLETION_SOUND"]                = "Herald's call (completion sound)"

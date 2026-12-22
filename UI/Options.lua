@@ -585,7 +585,7 @@ ns:RegisterUIInitializer(function()
         return page
     end
 
-    local function BuildNavigatedOptions(parent, suffix)
+    local function BuildNavigatedOptions(parent, suffix, standalone)
         local title = Label(parent, "SagaLog", "GameFontNormalLarge")
         title:SetPoint("TOPLEFT", 16, -14)
         local pages, buttons = {}, {}
@@ -603,16 +603,18 @@ ns:RegisterUIInitializer(function()
         end
         for index, definition in ipairs(pageDefinitions) do
             local page = MakePage(parent, definition, suffix)
-            page:SetPoint("TOPLEFT", 88, -42)
-            page:SetPoint("BOTTOMRIGHT", -8, 8)
+            page:SetPoint("TOPLEFT", standalone and 150 or 88, -42)
+            page:SetPoint("BOTTOMRIGHT", -8, standalone and 40 or 8)
             pages[index] = page
             local buttonName = "SagaLogSettingsPage" .. definition.kind:gsub("^%l", string.upper) .. "Button"
-            local button = Button(parent, L[definition.navigation], 68, function() SelectPage(index) end,
+            local button = Button(parent, L[definition.navigation], standalone and 125 or 68,
+                function() SelectPage(index) end,
                 buttonName .. suffix)
-            button:SetPoint("TOPLEFT", 10, -48 - (index - 1) * 34)
+            button:SetPoint("TOPLEFT", standalone and 14 or 10, -48 - (index - 1) * 34)
             buttons[index] = button
         end
         parent.pages = pages
+        parent.tabs = buttons
         parent.SelectOptionsPage = SelectPage
         SelectPage(1)
         return function()
@@ -634,7 +636,41 @@ ns:RegisterUIInitializer(function()
         return panel
     end
 
-    local mainPanel = CreateOptionsPanel("")
+    local settingsWindow
+    local function CreateSettingsWindow()
+        local frame = CreateFrame("Frame", "SagaLogSettingsWindow", UIParent, "BackdropTemplate")
+        frame:Hide()
+        frame:SetSize(720, 650)
+        frame:SetPoint("CENTER")
+        frame:SetFrameStrata("DIALOG")
+        frame:SetClampedToScreen(true)
+        frame:SetMovable(true)
+        frame:EnableMouse(true)
+        frame:RegisterForDrag("LeftButton")
+        frame:SetScript("OnDragStart", frame.StartMoving)
+        frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+        frame:SetBackdrop({
+            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            edgeSize = 12,
+            insets = { left = 4, right = 4, top = 4, bottom = 4 },
+        })
+        frame:SetBackdropColor(0.06, 0.07, 0.10, 0.98)
+        frame.RefreshOptions = BuildNavigatedOptions(frame, "", true)
+        frame.closeButton = Button(frame, L["SETTINGS_CLOSE"], 100, function() frame:Hide() end)
+        frame.closeButton:SetPoint("BOTTOMRIGHT", -18, 14)
+        if RegisterGameMenuEscHandler and GameMenuEscPriority then
+            RegisterGameMenuEscHandler(GameMenuEscPriority.AddOn, function()
+                if not frame:IsShown() then return false end
+                frame:Hide()
+                return true
+            end)
+        elseif UISpecialFrames then
+            table.insert(UISpecialFrames, frame:GetName())
+        end
+        return frame
+    end
+
     local blizzardPages = {}
     local blizzardGeneral = MakePage(UIParent, pageDefinitions[1], "Blizzard")
     blizzardPages[#blizzardPages + 1] = blizzardGeneral
@@ -643,8 +679,10 @@ ns:RegisterUIInitializer(function()
     end
 
     optionSets[#optionSets + 1] = {
-        visible = function() return mainPanel:IsVisible() end,
-        refresh = function() if mainPanel.RefreshOptions then mainPanel.RefreshOptions() end end,
+        visible = function() return settingsWindow and settingsWindow:IsVisible() end,
+        refresh = function()
+            if settingsWindow and settingsWindow.RefreshOptions then settingsWindow.RefreshOptions() end
+        end,
     }
 
     function ns:RefreshOptions()
@@ -654,7 +692,10 @@ ns:RegisterUIInitializer(function()
     end
 
     ns:RegisterCallback("SYNC_CONNECTION_CHANGED", function() ns:RefreshOptions() end)
-    ns:RegisterMainTab("settings", L["TAB_SETTINGS"], mainPanel)
+    local settingsTabPanel = CreateFrame("Frame", "SagaLogSettingsTabPanel", UIParent)
+    ns:RegisterMainTab("settings", L["TAB_SETTINGS"], settingsTabPanel, nil, function()
+        if ns.UI and ns.UI.OpenOptions then ns.UI:OpenOptions() end
+    end)
 
     local settingsCategory
     if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
@@ -692,8 +733,30 @@ ns:RegisterUIInitializer(function()
 
     ns.UI = ns.UI or {}
     function ns.UI:OpenOptions()
+        if InCombatLockdown() then
+            ns:Message(L["SETTINGS_COMBAT"])
+            return false
+        end
+        if not settingsWindow then
+            settingsWindow = CreateSettingsWindow()
+            self.optionsWindow = settingsWindow
+        end
+        settingsWindow:Show()
+        settingsWindow.RefreshOptions()
+        return true
+    end
+
+    function ns.UI:OpenGameOptions()
         if InCombatLockdown() or not settingsCategory or not Settings.OpenToCategory then return false end
         Settings.OpenToCategory(settingsCategory:GetID())
         return true
+    end
+
+    function ns.UI:ToggleOptions()
+        if settingsWindow and settingsWindow:IsShown() then
+            settingsWindow:Hide()
+            return false
+        end
+        return self:OpenOptions()
     end
 end)

@@ -22,7 +22,7 @@ Before a deed is carved twice, SagaLog's scribe warns in chat when the same text
 
 ### Ordering Your Deeds
 
-Use the four icon tabs on the right edge of SagaLog to move between **Saga**, **Annals**, **Trials**, and **Legacy**. The Settings gear opens SagaLog's options inside the same window; the same options are also registered under **Escape → Options → AddOns**. `/sagahistory`, `/sagainstances`, and `/sagalegacy` open the main frame on the matching tab.
+Use the four icon tabs on the right edge of SagaLog to move between **Saga**, **Annals**, **Trials**, and **Legacy**. The Settings gear opens a dedicated, movable SagaLog Settings window without opening the WoW Game Menu; the same options are also registered under **Escape → Options → AddOns**. `/sagahistory`, `/sagainstances`, and `/sagalegacy` open the main frame on the matching tab.
 
 Use **Search** in Saga, Annals, Trials, or Legacy to narrow the visible list as you type. Search matches literal text without distinguishing ASCII uppercase and lowercase; Trials also searches abbreviations and Legacy searches achievement IDs. Press Escape in the search field to clear it.
 
@@ -59,7 +59,7 @@ SagaLog understands your goals and updates them as the world responds:
 - Completes relevant tasks in real time, or lets you toggle any entry manually with a Left-Click.
 - Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
 - Choose whether the herald raises a banner or sounds a call: **Herald's banner (completion toast)** and **Herald's call (completion sound)** in the **Settings** tab work independently. Both settings are shared across characters and saved between sessions.
-- The **Settings** tab organizes controls into **General**, **Reminders**, **Companions**, and **Web Sync** pages. Its contents scroll within the main window, and the same categories are available under **Escape → Options → AddOns**.
+- The standalone **Settings** window organizes controls into **General**, **Reminders**, **Companions**, and **Web Sync** pages. It can be closed with its **Close** button or Escape, and the same categories are available under **Escape → Options → AddOns**.
 - **Debug logging** is disabled by default and can be enabled in settings for troubleshooting. It prints SagaLog events and database changes to chat; logs may contain character names and task text.
 
 ### Provisions for the Long Road

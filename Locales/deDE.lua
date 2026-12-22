@@ -46,6 +46,8 @@ L["SETTINGS_BATTLE_READINESS"]       = "SCHLACHTBEREITSCHAFT"
 L["SETTINGS_COMPANIONS_HINT"]        =
 "Wähle einen eigenen Dämon für Solo, Gruppe, Dungeon und Schlachtzug."
 L["SETTINGS_COMPANIONS_UNAVAILABLE"]  = "Begleiter-Einstellungen sind für Hexenmeister verfügbar."
+L["SETTINGS_CLOSE"]                  = "Schließen"
+L["SETTINGS_COMBAT"]                 = "Einstellungen können im Kampf nicht geöffnet werden."
 L["DEBUG_LOGGING"]                   = "Debug-Protokollierung"
 L["COMPLETION_TOAST"]                = "Banner des Herolds (Abschlussmeldung)"
 L["COMPLETION_SOUND"]                = "Ruf des Herolds (Abschlusston)"

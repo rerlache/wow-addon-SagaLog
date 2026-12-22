@@ -215,7 +215,7 @@ ns:RegisterUIInitializer(function()
         end
     end
 
-    function ns:RegisterMainTab(id, label, panel, refresh)
+    function ns:RegisterMainTab(id, label, panel, refresh, onSelect)
         tabOrder = tabOrder + 1
         panel:SetParent(frame)
         panel:ClearAllPoints()
@@ -252,7 +252,13 @@ ns:RegisterUIInitializer(function()
             GameTooltip:Show()
         end)
         button:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        button:SetScript("OnClick", function() ns:SelectMainTab(id) end)
+        button:SetScript("OnClick", function()
+            if onSelect then
+                onSelect()
+                return
+            end
+            ns:SelectMainTab(id)
+        end)
         table.insert(mainTabs, { id = id, panel = panel, button = button, refresh = refresh })
         if mainReady then RefreshTabSelection() end
     end
@@ -651,8 +657,7 @@ ns:RegisterUIInitializer(function()
 
     compactBtn:SetScript("OnClick", function() ns:ShowTaskHUD() end)
     taskHud:SetButtonHandlers(function() ns:ShowMainFrame() end, function() ns:HideMainWindows() end, function()
-        if ns.UI and ns.UI.OpenOptions and ns.UI:OpenOptions() then return end
-        ns:OpenMainTab("settings")
+        if ns.UI and ns.UI.OpenOptions then ns.UI:OpenOptions() end
     end)
 
     local function SubmitSingle(input)
