@@ -119,8 +119,109 @@ ns:RegisterUIInitializer(function()
         minimapLabel:SetPoint("LEFT", minimapCheck, "RIGHT", 2, 0)
         minimapLabel:SetText(L["HIDE_MINIMAP_BUTTON"])
 
+        local syncTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        syncTitle:SetPoint("TOPLEFT", minimapCheck, "BOTTOMLEFT", 0, -20)
+        syncTitle:SetText(L["SYNC_OPTIONS_TITLE"])
+
+        local syncStatus = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+        syncStatus:SetPoint("TOPLEFT", syncTitle, "BOTTOMLEFT", 0, -6)
+        syncStatus:SetPoint("RIGHT", panel, "RIGHT", -20, 0)
+        syncStatus:SetJustifyH("LEFT")
+        syncStatus:SetWordWrap(true)
+        syncStatus:SetHeight(28)
+
+        local syncIdLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        syncIdLabel:SetPoint("TOPLEFT", syncStatus, "BOTTOMLEFT", 0, -8)
+        syncIdLabel:SetText(L["SYNC_CONNECTION_ID"])
+
+        local syncInput = CreateFrame("EditBox", "SagaLogSyncConnectionInput" .. suffix, panel, "InputBoxTemplate")
+        syncInput:SetSize(260, 24)
+        syncInput:SetPoint("TOPLEFT", syncIdLabel, "BOTTOMLEFT", 4, -6)
+        syncInput:SetAutoFocus(false)
+        syncInput:SetMaxLetters(36)
+        local syncInputDirty = false
+        syncInput:SetScript("OnEditFocusGained", function() syncInputDirty = true end)
+        syncInput:SetScript("OnEnterPressed", function(self)
+            self:ClearFocus()
+            local success, messageKey = ns:ConnectSync(self:GetText())
+            ns:Message(L[messageKey])
+            if success then syncInputDirty = false end
+            ns:RefreshOptions()
+        end)
+        syncInput:SetScript("OnEscapePressed", function(self)
+            local connectionId, lockedId = ns:GetSyncConnection()
+            self:SetText(connectionId or lockedId or "")
+            syncInputDirty = false
+            self:ClearFocus()
+        end)
+
+        local connectButton = CreateFrame("Button", "SagaLogSyncConnectButton" .. suffix, panel,
+            "UIPanelButtonTemplate")
+        connectButton:SetPoint("TOPLEFT", syncInput, "BOTTOMLEFT", -4, -6)
+        connectButton:SetSize(76, 22)
+        connectButton:SetText(L["SYNC_CONNECT"])
+
+        local disconnectButton = CreateFrame("Button", "SagaLogSyncDisconnectButton" .. suffix, panel,
+            "UIPanelButtonTemplate")
+        disconnectButton:SetPoint("LEFT", connectButton, "RIGHT", 6, 0)
+        disconnectButton:SetSize(90, 22)
+        disconnectButton:SetText(L["SYNC_DISCONNECT"])
+
+        local resetButton = CreateFrame("Button", "SagaLogSyncResetButton" .. suffix, panel,
+            "UIPanelButtonTemplate")
+        resetButton:SetPoint("LEFT", disconnectButton, "RIGHT", 6, 0)
+        resetButton:SetSize(122, 22)
+        resetButton:SetText(L["SYNC_RESET_BUTTON"])
+
+        local syncConfirmation = CreateFrame("Frame", "SagaLogSyncResetConfirmation" .. suffix, panel)
+        syncConfirmation:SetPoint("TOPLEFT", connectButton, "BOTTOMLEFT", 4, -8)
+        syncConfirmation:SetPoint("RIGHT", panel, "RIGHT", -20, 0)
+        syncConfirmation:SetHeight(58)
+        syncConfirmation:Hide()
+
+        local syncConfirmationText = syncConfirmation:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+        syncConfirmationText:SetPoint("TOPLEFT")
+        syncConfirmationText:SetPoint("RIGHT", syncConfirmation, "RIGHT")
+        syncConfirmationText:SetJustifyH("LEFT")
+        syncConfirmationText:SetWordWrap(true)
+        syncConfirmationText:SetText(L["SYNC_RESET_CONFIRM"])
+
+        local confirmResetButton = CreateFrame("Button", "SagaLogSyncConfirmResetButton" .. suffix, syncConfirmation,
+            "UIPanelButtonTemplate")
+        confirmResetButton:SetPoint("TOPLEFT", syncConfirmationText, "BOTTOMLEFT", 0, -6)
+        confirmResetButton:SetSize(122, 22)
+        confirmResetButton:SetText(L["SYNC_CONFIRM_RESET"])
+
+        local cancelResetButton = CreateFrame("Button", "SagaLogSyncCancelResetButton" .. suffix, syncConfirmation,
+            "UIPanelButtonTemplate")
+        cancelResetButton:SetPoint("LEFT", confirmResetButton, "RIGHT", 6, 0)
+        cancelResetButton:SetSize(80, 22)
+        cancelResetButton:SetText(L["SYNC_CANCEL_RESET"])
+
+        connectButton:SetScript("OnClick", function()
+            local success, messageKey = ns:ConnectSync(syncInput:GetText())
+            ns:Message(L[messageKey])
+            if success then syncInputDirty = false end
+            ns:RefreshOptions()
+        end)
+        disconnectButton:SetScript("OnClick", function()
+            local _, messageKey = ns:DisconnectSync()
+            ns:Message(L[messageKey])
+            syncConfirmation:Hide()
+            ns:RefreshOptions()
+        end)
+        resetButton:SetScript("OnClick", function() syncConfirmation:Show() end)
+        cancelResetButton:SetScript("OnClick", function() syncConfirmation:Hide() end)
+        confirmResetButton:SetScript("OnClick", function()
+            local _, messageKey = ns:ResetSyncConnection()
+            ns:Message(L[messageKey])
+            syncInputDirty = false
+            syncConfirmation:Hide()
+            ns:RefreshOptions()
+        end)
+
         local buffTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        buffTitle:SetPoint("TOPLEFT", minimapCheck, "BOTTOMLEFT", 0, -20)
+        buffTitle:SetPoint("TOPLEFT", syncConfirmation, "BOTTOMLEFT", -4, -18)
         buffTitle:SetText(L["BUFF_OPTIONS_TITLE"])
 
         local buffCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
@@ -420,6 +521,15 @@ ns:RegisterUIInitializer(function()
             minimapCheck:SetChecked(SagaLogDB.hideMinimapButton == true)
             toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
             soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
+            local connectionId, lockedId = ns:GetSyncConnection()
+            if connectionId then
+                syncStatus:SetText(string.format(L["SYNC_STATUS_CONNECTED"], connectionId))
+            elseif lockedId then
+                syncStatus:SetText(string.format(L["SYNC_STATUS_DISCONNECTED_LOCKED"], lockedId))
+            else
+                syncStatus:SetText(L["SYNC_STATUS_DISCONNECTED"])
+            end
+            if not syncInputDirty then syncInput:SetText(connectionId or lockedId or "") end
             buffCheck:SetChecked(SagaLogDB.autoBuffs == true)
             intervalInput:SetText(tostring(SagaLogDB.buffCheckInterval or 5))
             thresholdInput:SetText(tostring(SagaLogDB.buffRemindSeconds or 0))
@@ -458,6 +568,8 @@ ns:RegisterUIInitializer(function()
         if categoryPanel:IsVisible() and categoryPanel.RefreshOptions then categoryPanel.RefreshOptions() end
         if blizzardPanel:IsVisible() and blizzardPanel.RefreshOptions then blizzardPanel.RefreshOptions() end
     end
+
+    ns:RegisterCallback("SYNC_CONNECTION_CHANGED", function() ns:RefreshOptions() end)
 
     ns:RegisterMainTab("settings", L["TAB_SETTINGS"], categoryPanel)
 

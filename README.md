@@ -145,6 +145,25 @@ The draggable minimap button keeps SagaLog close at hand:
 - **Drag** — choose a place around the minimap.
 - The button can be hidden in SagaLog's settings or Blizzard's **Options → AddOns** panel.
 
+### Web Synchronization
+
+Web synchronization is opt-in and SagaLog remains fully standalone. The optional **RHWoWSync / SyncTool**
+companion can prepare inboxes from the web service, but SagaLog does not require it and runs normally without
+it. The companion is not bundled as a dependency.
+
+Open **Settings → Web Synchronization** to see the connection status, enter a UUID connection ID, connect,
+disconnect, or reset the connection. The same controls are available in Blizzard's **Options → AddOns →
+SagaLog** panel.
+
+The first valid UUID locks the SavedVariables database to that connection. **Disconnect** disables imports but
+keeps the lock, so reconnecting with the same UUID remains possible. A different UUID is rejected until
+**Reset Connection** is explicitly confirmed. Reset clears only `syncConnectionId` and
+`syncLastConnectionId`; the sync account identity, characters, tasks, and other sync state are preserved.
+
+The connection choice is stored in `SagaLogDB` and persists through `/reload`, logout, and game restarts.
+Imported tasks still require the existing SagaLog sync protocol and do not change normal task or character
+behavior.
+
 ## The Mead Hall
 
 ### Installation
@@ -174,6 +193,10 @@ The draggable minimap button keeps SagaLog close at hand:
 | `/sagahistory` | Open SagaLog on Annals |
 | `/sagainstances` or `/sagadungeons` | Open SagaLog on Trials |
 | `/sagalegacy` | Open SagaLog on Legacy |
+| `/sagalogsync <UUID>` | Validate and connect to a web synchronization connection |
+| `/sagalogsync off` | Disconnect while preserving the existing connection lock |
+| `/sagalogsync status` | Show the active or locked synchronization connection |
+| `/sagalogsync reset` | Clear the connection and lock without deleting characters or tasks |
 
 ## The Rune Grammar
 

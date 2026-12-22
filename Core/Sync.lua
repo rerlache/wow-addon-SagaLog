@@ -83,40 +83,82 @@ function ns:ImportSyncInbox()
     self:FireCallback("REFRESH_MAIN_FRAME")
 end
 
-SLASH_SAGALOGSYNC1 = "/sagalogsync"
-SLASH_RHADDONADDON1 = "/rhaddonSync"
-SlashCmdList["SAGALOGSYNC"] = function(message)
-    local command = message:match("^%s*(.-)%s*$"):lower()
-    if not SagaLogDB then return end
-    if command == "off" then
-        SagaLogDB.syncConnectionId = nil
-        ns:Message(ns.L["SYNC_DISABLED"])
-    elseif ns:IsTaskGUID(command) then
-        if SagaLogDB.syncLastConnectionId and SagaLogDB.syncLastConnectionId ~= command then
-            ns:Message(ns.L["SYNC_CONNECTION_LOCKED"])
-            return
-        end
-        SagaLogDB.syncConnectionId, SagaLogDB.syncLastConnectionId = command, command
-        ns:Message(ns.L["SYNC_ENABLED"])
-    else
-        ns:Message(ns.L["SYNC_HELP"])
-    end
+function ns:NormalizeSyncConnectionId(value)
+    if type(value) ~= "string" then return nil end
+    local connectionId = value:match("^%s*(.-)%s*$"):lower()
+    if not self:IsTaskGUID(connectionId) then return nil end
+    return connectionId
 end
 
-SlashCmdList["RHADDONADDON"] = function(message)
-    local command = message:match("^%s*(.-)%s*$"):lower()
-    if not SagaLogDB then return end
-    if command == "off" then
-        SagaLogDB.syncConnectionId = nil
-        ns:Message(ns.L["SYNC_DISABLED"])
-    elseif ns:IsTaskGUID(command) then
-        if SagaLogDB.syncLastConnectionId and SagaLogDB.syncLastConnectionId ~= command then
-            ns:Message(ns.L["SYNC_CONNECTION_LOCKED"])
-            return
-        end
-        SagaLogDB.syncConnectionId, SagaLogDB.syncLastConnectionId = command, command
-        ns:Message(ns.L["SYNC_ENABLED"])
-    else
-        ns:Message(ns.L["SYNC_HELP"])
-    end
+function ns:GetSyncConnection()
+    if not SagaLogDB then return nil, nil end
+    return SagaLogDB.syncConnectionId, SagaLogDB.syncLastConnectionId
 end
+
+function ns:ConnectSync(connectionId)
+    if not SagaLogDB then return false, "SYNC_UNAVAILABLE" end
+    connectionId = self:NormalizeSyncConnectionId(connectionId)
+    if not connectionId then return false, "SYNC_INVALID_CONNECTION_ID" end
+    local lockedId = self:NormalizeSyncConnectionId(SagaLogDB.syncLastConnectionId)
+    if SagaLogDB.syncLastConnectionId and lockedId ~= connectionId then
+        return false, "SYNC_CONNECTION_LOCKED"
+    end
+    SagaLogDB.syncConnectionId = connectionId
+    SagaLogDB.syncLastConnectionId = connectionId
+    self:FireCallback("SYNC_CONNECTION_CHANGED")
+    return true, "SYNC_ENABLED"
+end
+
+function ns:DisconnectSync()
+    if not SagaLogDB then return false, "SYNC_UNAVAILABLE" end
+    local changed = SagaLogDB.syncConnectionId ~= nil
+    SagaLogDB.syncConnectionId = nil
+    if changed then self:FireCallback("SYNC_CONNECTION_CHANGED") end
+    return true, "SYNC_DISABLED"
+end
+
+function ns:ResetSyncConnection()
+    if not SagaLogDB then return false, "SYNC_UNAVAILABLE" end
+    local changed = SagaLogDB.syncConnectionId ~= nil or SagaLogDB.syncLastConnectionId ~= nil
+    SagaLogDB.syncConnectionId = nil
+    SagaLogDB.syncLastConnectionId = nil
+    if changed then self:FireCallback("SYNC_CONNECTION_CHANGED") end
+    return true, "SYNC_RESET"
+end
+
+function ns:HandleSyncCommand(message)
+    if not SagaLogDB then
+        self:Message(self.L["SYNC_UNAVAILABLE"])
+        return false
+    end
+    local command = type(message) == "string" and message:match("^%s*(.-)%s*$"):lower() or ""
+    local success, messageKey
+    if command == "off" then
+        success, messageKey = self:DisconnectSync()
+    elseif command == "reset" then
+        success, messageKey = self:ResetSyncConnection()
+    elseif command == "status" then
+        local connectionId, lockedId = self:GetSyncConnection()
+        if connectionId then
+            self:Message(string.format(self.L["SYNC_STATUS_CONNECTED"], connectionId))
+        elseif lockedId then
+            self:Message(string.format(self.L["SYNC_STATUS_DISCONNECTED_LOCKED"], lockedId))
+        else
+            self:Message(self.L["SYNC_STATUS_DISCONNECTED"])
+        end
+        return true
+    elseif self:IsTaskGUID(command) then
+        success, messageKey = self:ConnectSync(command)
+    elseif command == "" then
+        success, messageKey = false, "SYNC_HELP"
+    else
+        success, messageKey = false, "SYNC_INVALID_CONNECTION_ID"
+    end
+    self:Message(self.L[messageKey] or self.L["SYNC_HELP"])
+    return success
+end
+
+SLASH_SAGALOGSYNC1 = "/sagalogsync"
+SLASH_RHADDONADDON1 = nil
+SlashCmdList["RHADDONADDON"] = nil
+SlashCmdList["SAGALOGSYNC"] = function(message) ns:HandleSyncCommand(message) end

@@ -6,6 +6,9 @@ assert(loadfile("Core\\Database.lua"))("SagaLog", ns)
 assert(loadfile("Core\\Sync.lua"))("SagaLog", ns)
 local messages = {}
 function ns:Message(message) messages[#messages + 1] = message end
+assert(SLASH_SAGALOGSYNC1 == "/sagalogsync", "Official sync slash command is registered")
+assert(SLASH_RHADDONADDON1 == nil and SlashCmdList.RHADDONADDON == nil,
+    "Conflicting RH addon sync command is removed")
 
 local function equal(actual, expected, message)
     assert(actual == expected, message .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
@@ -39,6 +42,11 @@ equal(SagaLogDB.syncDeleted[itemGUID], true, "Explicit deletion creates a tombst
 local connection = ns:NewTaskGUID()
 SlashCmdList.SAGALOGSYNC(connection)
 equal(SagaLogDB.syncConnectionId, connection, "Sync requires explicit opt-in")
+equal(SagaLogDB.syncLastConnectionId, connection, "The selected connection is locked")
+assert(not ns:ConnectSync("not-a-uuid"), "Invalid UUIDs cannot connect")
+equal(SagaLogDB.syncConnectionId, connection, "Invalid UUIDs do not alter the connection")
+SlashCmdList.SAGALOGSYNC("status")
+assert(messages[#messages]:find(connection, 1, true), "Status reports the active connection")
 local batch = ns:NewTaskGUID()
 ns.SyncInbox = {
     version = 2, accountId = SagaLogDB.syncAccountId, connectionId = connection,
@@ -87,6 +95,9 @@ ns:ImportSyncInbox()
 equal(#character.active, 0, "An old batch cannot resurrect deleted tasks")
 
 SlashCmdList.SAGALOGSYNC("off")
+equal(SagaLogDB.syncLastConnectionId, connection, "Disconnect preserves the connection lock")
+SlashCmdList.SAGALOGSYNC("status")
+assert(messages[#messages]:find(connection, 1, true), "Status reports a disconnected locked connection")
 ns.SyncInbox.batchId, ns.SyncInbox.through = ns:NewTaskGUID(), 3
 ns:ImportSyncInbox()
 equal(#character.active, 0, "Disabled sync has no import side effects")
@@ -96,4 +107,20 @@ SlashCmdList.SAGALOGSYNC(connection)
 ns.SyncInbox.accountId = ns:NewTaskGUID()
 ns:ImportSyncInbox()
 equal(#character.active, 0, "Another account cannot import tasks")
+
+local accountId, chars, through, receipt = SagaLogDB.syncAccountId, SagaLogDB.chars,
+    SagaLogDB.syncThrough, SagaLogDB.syncReceipt
+SlashCmdList.SAGALOGSYNC("reset")
+equal(SagaLogDB.syncConnectionId, nil, "Reset clears the active connection")
+equal(SagaLogDB.syncLastConnectionId, nil, "Reset clears the connection lock")
+equal(SagaLogDB.syncAccountId, accountId, "Reset preserves the sync account identity")
+equal(SagaLogDB.chars, chars, "Reset preserves character data")
+equal(SagaLogDB.syncThrough, through, "Reset preserves the sync cursor")
+equal(SagaLogDB.syncReceipt, receipt, "Reset preserves the sync receipt")
+local replacement = ns:NewTaskGUID()
+SlashCmdList.SAGALOGSYNC(replacement:upper())
+equal(SagaLogDB.syncConnectionId, replacement, "A reset permits a new normalized UUID connection")
+ns:InitDB()
+equal(SagaLogDB.syncConnectionId, replacement, "Connection settings persist through database initialization")
+equal(SagaLogDB.syncLastConnectionId, replacement, "Connection lock persists through database initialization")
 print("Task GUID migration and sync import regression checks passed")

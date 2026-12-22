@@ -34,6 +34,10 @@ function methods:GetChecked() return self.checked end
 
 function methods:SetText(text) self.text = text end
 
+function methods:GetText() return self.text or "" end
+
+function methods:ClearFocus() end
+
 function methods:GetTop() return 1000 end
 
 function methods:GetBottom() return 400 end
@@ -75,6 +79,8 @@ Settings = {
 local ns = { L = setmetatable({ BUFF_CONSUMABLE_SELECTED = "%d supplies" }, { __index = function(_, key) return key end }) }
 function ns:RegisterUIInitializer(initializer) initializer() end
 
+function ns:RegisterCallback(event, callback) self.callbacks = self.callbacks or {}; self.callbacks[event] = callback end
+
 function ns:RegisterMainTab(id, _, panel)
     assert(id == "settings"); self.mainPanel = panel
 end
@@ -90,6 +96,32 @@ function ns:SetSetting(key, value)
 end
 
 function ns:Message(message) self.lastMessage = message end
+
+function ns:GetSyncConnection()
+    return SagaLogDB.syncConnectionId, SagaLogDB.syncLastConnectionId
+end
+
+function ns:ConnectSync(connectionId)
+    if not connectionId:match("^%x+%-%x+%-%x+%-%x+%-%x+$") then
+        return false, "SYNC_INVALID_CONNECTION_ID"
+    end
+    connectionId = connectionId:lower()
+    if SagaLogDB.syncLastConnectionId and SagaLogDB.syncLastConnectionId ~= connectionId then
+        return false, "SYNC_CONNECTION_LOCKED"
+    end
+    SagaLogDB.syncConnectionId, SagaLogDB.syncLastConnectionId = connectionId, connectionId
+    return true, "SYNC_ENABLED"
+end
+
+function ns:DisconnectSync()
+    SagaLogDB.syncConnectionId = nil
+    return true, "SYNC_DISABLED"
+end
+
+function ns:ResetSyncConnection()
+    SagaLogDB.syncConnectionId, SagaLogDB.syncLastConnectionId = nil, nil
+    return true, "SYNC_RESET"
+end
 
 assert(loadfile("UI/Options.lua"))("SagaLog", ns)
 assert(registered == category and categoryFrame == named.SagaLogOptionsPanelBlizzard,
@@ -112,6 +144,8 @@ assert(type(rawget(ns.mainPanel, "RefreshOptions")) == "function"
     "First-show callbacks must complete the options page build")
 assert(named.SagaLogDebugCheck and named.SagaLogDebugCheckBlizzard,
     "Both options views build uniquely named controls on first show")
+assert(named.SagaLogSyncConnectionInput and named.SagaLogSyncConnectionInputBlizzard,
+    "Both options views build web synchronization controls")
 assert(not named.SagaLogDebugCheck.checked and not named.SagaLogDebugCheckBlizzard.checked)
 SagaLogDB.debugLogging = true
 ns:RefreshOptions()
@@ -133,11 +167,30 @@ blizzardLanguageMenu.initialize(blizzardLanguageMenu, 1)
 menuEntries[1].func()
 assert(SagaLogDB.language == "auto", "The client language choice must remain selectable")
 
+local syncId = "8e3c6b7f-3ec1-4bbd-9b2f-a9f28ad18f31"
+local syncInput = named.SagaLogSyncConnectionInput
+syncInput:SetText(syncId)
+named.SagaLogSyncConnectButton.scripts.OnClick()
+assert(SagaLogDB.syncConnectionId == syncId and SagaLogDB.syncLastConnectionId == syncId,
+    "Settings Connect uses the shared connection management state")
+assert(named.SagaLogSyncConnectionInputBlizzard:GetText() == syncId,
+    "Both visible settings views refresh the saved connection ID")
+named.SagaLogSyncDisconnectButton.scripts.OnClick()
+assert(not SagaLogDB.syncConnectionId and SagaLogDB.syncLastConnectionId == syncId,
+    "Settings Disconnect preserves the saved connection lock")
+named.SagaLogSyncResetButton.scripts.OnClick()
+assert(named.SagaLogSyncResetConfirmation.shown, "Reset requires an explicit confirmation")
+assert(SagaLogDB.syncLastConnectionId == syncId, "Opening reset confirmation does not clear the connection")
+named.SagaLogSyncConfirmResetButton.scripts.OnClick()
+assert(not SagaLogDB.syncConnectionId and not SagaLogDB.syncLastConnectionId,
+    "Confirmed reset clears the active connection and lock")
+
 -- Missing Settings APIs must not prevent the existing in-addon settings tab loading.
 Settings = nil
 named = {}
 local fallbackNS = { L = ns.L }
 function fallbackNS:RegisterUIInitializer(initializer) initializer() end
+function fallbackNS:RegisterCallback() end
 
 function fallbackNS:RegisterMainTab(id, _, panel)
     assert(id == "settings"); self.mainPanel = panel
