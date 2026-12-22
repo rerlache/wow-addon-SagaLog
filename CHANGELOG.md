@@ -8,6 +8,8 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ## Unreleased
 
+## 2.2.0 - 2026-12-22
+
 ### Changed
 - Move `Core/Parser.lua` to `Modules/Tasks/Parser.lua`, and move `Core/BuffWatcher.lua` and `Core/ProfessionCooldowns.lua` to `Modules/Buffs/`.
 - Move the tracked Lua specs from `spec/` to `tests/`; keep both sync files in `Core/` for existing SyncTool compatibility.
@@ -15,6 +17,7 @@ The skalds record every notable change to **SagaLog** in this scroll.
   `ReminderCombat_spec.lua`, `Sync_spec.lua`,
   `TaskHUDLocalization_spec.lua`, and `TaskHUDReorder_spec.lua`.
 - Update the documented Fengari test command to return a failure when a spec raises a Lua error.
+- Validate tests and packages before tag-based GitHub releases and stable CurseForge uploads.
 
 ## 2.1.0 - 2026-12-21
 
