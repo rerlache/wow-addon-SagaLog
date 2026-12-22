@@ -65,13 +65,17 @@ C_Timer = { After = function(_, callback) callback() end }
 UIParent = newObject("Frame", "UIParent")
 SagaLogDB = { chars = {}, selectedConsumableIDs = {}, autoWeaponBuffs = false }
 
-local registered, opened, categoryFrame
+local registered, opened, categoryFrame, subcategories = nil, nil, nil, {}
 local category = { GetID = function() return 42 end }
 Settings = {
     RegisterCanvasLayoutCategory = function(frame, name)
         assert(name == "SagaLog")
         categoryFrame = frame
         return category
+    end,
+    RegisterCanvasLayoutSubcategory = function(parent, frame, title)
+        assert(parent == category)
+        subcategories[#subcategories + 1] = { frame = frame, title = title }
     end,
     RegisterAddOnCategory = function(value) registered = value end,
     OpenToCategory = function(id) opened = id end,
@@ -124,28 +128,47 @@ function ns:ResetSyncConnection()
 end
 
 assert(loadfile("UI/Options.lua"))("SagaLog", ns)
-assert(registered == category and categoryFrame == named.SagaLogOptionsPanelBlizzard,
-    "Blizzard category must register its own options canvas")
+assert(registered == category and categoryFrame == named.SagaLogOptionsPageGeneralBlizzard,
+    "Blizzard category must register the General page")
+assert(#subcategories == 3, "Blizzard settings must register three named subcategories")
+assert(subcategories[1].frame == named.SagaLogOptionsPageRemindersBlizzard
+    and subcategories[2].frame == named.SagaLogOptionsPageCompanionsBlizzard
+    and subcategories[3].frame == named.SagaLogOptionsPageSyncBlizzard,
+    "Blizzard settings must use Reminders, Companions, and Web Synchronization pages")
 assert(ns.mainPanel == named.SagaLogOptionsPanel and ns.mainPanel ~= categoryFrame,
-    "Main tab and Blizzard Settings must have different parents")
+    "Main tab and Blizzard Settings must have different parent frames")
 assert(type(ns.mainPanel.scripts.OnShow) == "function" and type(categoryFrame.scripts.OnShow) == "function",
     "Both options shells must install lazy first-show handlers")
 assert(not named.SagaLogDebugCheck and not named.SagaLogDebugCheckBlizzard,
-    "Options controls should remain unbuilt until their panels are first shown")
+    "Page controls should remain unbuilt until a page is first shown")
 assert(ns.UI:OpenOptions() and opened == 42, "Opening options must select the category ID")
 combat = true
 opened = nil
 assert(not ns.UI:OpenOptions() and not opened, "Opening Blizzard Settings must be blocked in combat")
 combat = false
 ns.mainPanel:Show()
-categoryFrame:Show()
 assert(type(rawget(ns.mainPanel, "RefreshOptions")) == "function"
-    and type(rawget(categoryFrame, "RefreshOptions")) == "function",
-    "First-show callbacks must complete the options page build")
-assert(named.SagaLogDebugCheck and named.SagaLogDebugCheckBlizzard,
-    "Both options views build uniquely named controls on first show")
-assert(named.SagaLogSyncConnectionInput and named.SagaLogSyncConnectionInputBlizzard,
-    "Both options views build web synchronization controls")
+    and #ns.mainPanel.pages == 4,
+    "First show must build navigated SagaLog Settings pages")
+assert(named.SagaLogDebugCheck and not named.SagaLogDebugCheckBlizzard,
+    "The selected General page builds lazily")
+assert(named.SagaLogSettingsPageGeneralButton and named.SagaLogSettingsPageRemindersButton
+    and named.SagaLogSettingsPageCompanionsButton and named.SagaLogSettingsPageSyncButton,
+    "The in-addon Settings view must expose category navigation")
+named.SagaLogSettingsPageRemindersButton.scripts.OnClick()
+assert(named.SagaLogOptionsPageReminders.shown and named.SagaLogBuffFoodDropDown,
+    "Selecting Reminders must build the existing reminder controls")
+named.SagaLogSettingsPageCompanionsButton.scripts.OnClick()
+assert(named.SagaLogOptionsPageCompanions.shown,
+    "Selecting Companions must build the class-specific settings page")
+named.SagaLogSettingsPageSyncButton.scripts.OnClick()
+assert(named.SagaLogOptionsPageSync.shown and named.SagaLogSyncConnectionInput,
+    "Selecting Web Sync must build and show its page")
+categoryFrame:Show()
+subcategories[3].frame:Show()
+assert(named.SagaLogDebugCheckBlizzard and named.SagaLogSyncConnectionInputBlizzard,
+    "Both Blizzard General and Web Sync pages build lazily")
+named.SagaLogSettingsPageGeneralButton.scripts.OnClick()
 assert(not named.SagaLogDebugCheck.checked and not named.SagaLogDebugCheckBlizzard.checked)
 SagaLogDB.debugLogging = true
 ns:RefreshOptions()

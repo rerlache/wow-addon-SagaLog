@@ -59,7 +59,7 @@ SagaLog understands your goals and updates them as the world responds:
 - Completes relevant tasks in real time, or lets you toggle any entry manually with a Left-Click.
 - Summons a gold-framed **Completion Banner** with sound whenever a deed is auto-completed or the entire scroll is cleared.
 - Choose whether the herald raises a banner or sounds a call: **Herald's banner (completion toast)** and **Herald's call (completion sound)** in the **Settings** tab work independently. Both settings are shared across characters and saved between sessions.
-- The **Settings** tab holds notification, camp reminder, weapon buff, consumable, and Warlock companion controls. Its contents scroll within the main window, and the same panel is available under **Escape → Options → AddOns**.
+- The **Settings** tab organizes controls into **General**, **Reminders**, **Companions**, and **Web Sync** pages. Its contents scroll within the main window, and the same categories are available under **Escape → Options → AddOns**.
 - **Debug logging** is disabled by default and can be enabled in settings for troubleshooting. It prints SagaLog events and database changes to chat; logs may contain character names and task text.
 
 ### Provisions for the Long Road
@@ -151,7 +151,7 @@ Web synchronization is opt-in and SagaLog remains fully standalone. The optional
 companion can prepare inboxes from the web service, but SagaLog does not require it and runs normally without
 it. The companion is not bundled as a dependency.
 
-Open **Settings → Web Synchronization** to see the connection status, enter a UUID connection ID, connect,
+Open **Settings → Web Sync** to see the connection status, enter a UUID connection ID, connect,
 disconnect, or reset the connection. The same controls are available in Blizzard's **Options → AddOns →
 SagaLog** panel.
 

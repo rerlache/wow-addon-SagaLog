@@ -1,6 +1,64 @@
 local _, ns = ...
 local L = ns.L
+
 ns:RegisterUIInitializer(function()
+    local pageDefinitions = {
+        { kind = "general", title = "SETTINGS_GENERAL", navigation = "SETTINGS_GENERAL" },
+        { kind = "reminders", title = "SETTINGS_REMINDERS", navigation = "SETTINGS_REMINDERS" },
+        { kind = "companions", title = "SETTINGS_COMPANIONS", navigation = "SETTINGS_COMPANIONS" },
+        { kind = "sync", title = "SYNC_OPTIONS_TITLE", navigation = "SETTINGS_WEB_SYNC" },
+    }
+    local optionSets, syncStates = {}, {}
+    if type(StaticPopupDialogs) == "table" then
+        StaticPopupDialogs.SAGALOG_RESET_CONNECTION = {
+            text = L["SYNC_RESET_CONFIRM"],
+            button1 = L["SYNC_CONFIRM_RESET"],
+            button2 = L["SYNC_CANCEL_RESET"],
+            OnAccept = function()
+                for _, state in ipairs(syncStates) do state.dirty = false end
+                local _, messageKey = ns:ResetSyncConnection()
+                ns:Message(L[messageKey])
+                ns:RefreshOptions()
+            end,
+            timeout = 0,
+            whileDead = true,
+            hideOnEscape = true,
+            preferredIndex = 3,
+        }
+    end
+
+    local function Label(parent, text, template)
+        local label = parent:CreateFontString(nil, "ARTWORK", template or "GameFontHighlight")
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(false)
+        label:SetText(text or "")
+        return label
+    end
+
+    local function Section(parent, text, anchor, y)
+        local label = Label(parent, text, "GameFontNormal")
+        label:SetPoint("TOPLEFT", anchor or parent, anchor and "BOTTOMLEFT" or "TOPLEFT", 0, y or 0)
+        label:SetTextColor(1, 0.82, 0.35)
+        return label
+    end
+
+    local function Button(parent, text, width, onClick, name)
+        local button = CreateFrame("Button", name, parent, "UIPanelButtonTemplate")
+        button:SetSize(width or 120, 24)
+        button:SetText(text)
+        if onClick then button:SetScript("OnClick", onClick) end
+        return button
+    end
+
+    local function Checkbox(parent, name, text, onClick)
+        local control = CreateFrame("CheckButton", name, parent, "UICheckButtonTemplate")
+        control:SetSize(26, 26)
+        control:SetScript("OnClick", onClick)
+        local label = Label(parent, text)
+        label:SetPoint("LEFT", control, "RIGHT", 4, 0)
+        return control, label
+    end
+
     local function GetItemInfoCompat(itemInfo)
         if C_Item and C_Item.GetItemInfo then
             return C_Item.GetItemInfo(itemInfo)
@@ -10,38 +68,26 @@ ns:RegisterUIInitializer(function()
         end
     end
 
-    -- The main tab and Blizzard Settings need separate frames; each builds controls on first show.
-    local function BuildOptionsPanel(categoryPanel, suffix)
-        local scroll = CreateFrame("ScrollFrame", nil, categoryPanel, "UIPanelScrollFrameTemplate")
+    local function CreateScrollablePage(page)
+        local scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
         scroll:SetPoint("TOPLEFT")
         scroll:SetPoint("BOTTOMRIGHT", -28, 0)
-        local panel = CreateFrame("Frame", nil, scroll)
-        panel:SetSize(300, 600)
-        scroll:SetScrollChild(panel)
-        scroll:SetScript("OnSizeChanged", function(_, width) panel:SetWidth(math.max(1, width)) end)
-
-        local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-        title:SetPoint("TOPLEFT", 16, -16)
-        title:SetText("SagaLog")
-
-        local debugCheck = CreateFrame("CheckButton", "SagaLogDebugCheck" .. suffix, panel, "UICheckButtonTemplate")
-        debugCheck:SetPoint("LEFT", title, "RIGHT", 45, 0)
-        local debugLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        debugLabel:SetPoint("LEFT", debugCheck, "RIGHT", 2, 0)
-        debugLabel:SetText(L["DEBUG_LOGGING"])
-        debugCheck:SetScript("OnClick", function(self)
-            ns:SetSetting("debugLogging", not not self:GetChecked())
-            ns:ResetDebugState()
-            if SagaLogDB.debugLogging then
-                ns:DebugLog("Debug logging enabled; character:", ns.PlayerCharKey)
-                ns:DebugSnapshot()
-            end
+        local content = CreateFrame("Frame", nil, scroll)
+        content:SetSize(300, 600)
+        scroll:SetScrollChild(content)
+        scroll:SetScript("OnSizeChanged", function(_, width)
+            content:SetWidth(math.max(220, width or 300))
         end)
+        return content
+    end
 
-        local languageLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        languageLabel:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -16)
-        languageLabel:SetText(L["LANGUAGE_LABEL"])
+    local function BuildGeneralPage(panel, suffix)
+        local title = Label(panel, "SagaLog - " .. L["SETTINGS_GENERAL"], "GameFontNormalLarge")
+        title:SetPoint("TOPLEFT", 20, -16)
 
+        local preferences = Section(panel, L["SETTINGS_PREFERENCES"], title, -24)
+        local languageLabel = Label(panel, L["LANGUAGE_LABEL"])
+        languageLabel:SetPoint("TOPLEFT", preferences, "BOTTOMLEFT", 0, -12)
         local languageDropdown = CreateFrame("Frame", "SagaLogLanguageDropDown" .. suffix, panel,
             "UIDropDownMenuTemplate")
         languageDropdown:SetPoint("TOPLEFT", languageLabel, "BOTTOMLEFT", -16, -4)
@@ -77,174 +123,68 @@ ns:RegisterUIInitializer(function()
                 UIDropDownMenu_AddButton(info, level)
             end
         end)
-
-        local languageHint = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+        local languageHint = Label(panel, L["LANGUAGE_CLIENT_HINT"], "GameFontDisableSmall")
         languageHint:SetPoint("TOPLEFT", languageDropdown, "BOTTOMLEFT", 16, -2)
         languageHint:SetPoint("RIGHT", panel, "RIGHT", -20, 0)
-        languageHint:SetJustifyH("LEFT")
         languageHint:SetWordWrap(true)
-        languageHint:SetText(L["LANGUAGE_CLIENT_HINT"])
 
-        local toastCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        toastCheck:SetPoint("TOPLEFT", languageHint, "BOTTOMLEFT", 0, -12)
-        toastCheck:SetScript("OnClick", function(self)
+        local notifications = Section(panel, L["SETTINGS_NOTIFICATIONS"], languageHint, -20)
+        local toastCheck = Checkbox(panel, nil, L["COMPLETION_TOAST"], function(self)
             ns:SetCompletionToastsMuted(not self:GetChecked())
             ns:RefreshNotificationControls()
             ns:DebugSnapshot()
         end)
-
-        local toastLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        toastLabel:SetPoint("LEFT", toastCheck, "RIGHT", 2, 0)
-        toastLabel:SetText(L["COMPLETION_TOAST"])
-
-        local soundCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        soundCheck:SetPoint("TOPLEFT", toastCheck, "BOTTOMLEFT", 0, -8)
-        soundCheck:SetScript("OnClick", function(self)
+        toastCheck:SetPoint("TOPLEFT", notifications, "BOTTOMLEFT", 0, -8)
+        local soundCheck = Checkbox(panel, nil, L["COMPLETION_SOUND"], function(self)
             ns:SetSetting("completionSoundMuted", not self:GetChecked())
             ns:RefreshNotificationControls()
             ns:DebugSnapshot()
         end)
+        soundCheck:SetPoint("TOPLEFT", toastCheck, "BOTTOMLEFT", 0, -8)
 
-        local soundLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        soundLabel:SetPoint("LEFT", soundCheck, "RIGHT", 2, 0)
-        soundLabel:SetText(L["COMPLETION_SOUND"])
-
-        local minimapCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        minimapCheck:SetPoint("TOPLEFT", soundCheck, "BOTTOMLEFT", 0, -8)
-        minimapCheck:SetScript("OnClick", function(self)
+        local interface = Section(panel, L["SETTINGS_INTERFACE"], soundCheck, -20)
+        local minimapCheck = Checkbox(panel, nil, L["HIDE_MINIMAP_BUTTON"], function(self)
             ns:SetSetting("hideMinimapButton", not not self:GetChecked())
         end)
-
-        local minimapLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        minimapLabel:SetPoint("LEFT", minimapCheck, "RIGHT", 2, 0)
-        minimapLabel:SetText(L["HIDE_MINIMAP_BUTTON"])
-
-        local syncTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        syncTitle:SetPoint("TOPLEFT", minimapCheck, "BOTTOMLEFT", 0, -20)
-        syncTitle:SetText(L["SYNC_OPTIONS_TITLE"])
-
-        local syncStatus = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-        syncStatus:SetPoint("TOPLEFT", syncTitle, "BOTTOMLEFT", 0, -6)
-        syncStatus:SetPoint("RIGHT", panel, "RIGHT", -20, 0)
-        syncStatus:SetJustifyH("LEFT")
-        syncStatus:SetWordWrap(true)
-        syncStatus:SetHeight(28)
-
-        local syncIdLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        syncIdLabel:SetPoint("TOPLEFT", syncStatus, "BOTTOMLEFT", 0, -8)
-        syncIdLabel:SetText(L["SYNC_CONNECTION_ID"])
-
-        local syncInput = CreateFrame("EditBox", "SagaLogSyncConnectionInput" .. suffix, panel, "InputBoxTemplate")
-        syncInput:SetSize(260, 24)
-        syncInput:SetPoint("TOPLEFT", syncIdLabel, "BOTTOMLEFT", 4, -6)
-        syncInput:SetAutoFocus(false)
-        syncInput:SetMaxLetters(36)
-        local syncInputDirty = false
-        syncInput:SetScript("OnEditFocusGained", function() syncInputDirty = true end)
-        syncInput:SetScript("OnEnterPressed", function(self)
-            self:ClearFocus()
-            local success, messageKey = ns:ConnectSync(self:GetText())
-            ns:Message(L[messageKey])
-            if success then syncInputDirty = false end
-            ns:RefreshOptions()
+        minimapCheck:SetPoint("TOPLEFT", interface, "BOTTOMLEFT", 0, -8)
+        local debugCheck = Checkbox(panel, "SagaLogDebugCheck" .. suffix, L["DEBUG_LOGGING"], function(self)
+            ns:SetSetting("debugLogging", not not self:GetChecked())
+            ns:ResetDebugState()
+            if SagaLogDB.debugLogging then
+                ns:DebugLog("Debug logging enabled; character:", ns.PlayerCharKey)
+                ns:DebugSnapshot()
+            end
         end)
-        syncInput:SetScript("OnEscapePressed", function(self)
-            local connectionId, lockedId = ns:GetSyncConnection()
-            self:SetText(connectionId or lockedId or "")
-            syncInputDirty = false
-            self:ClearFocus()
-        end)
+        debugCheck:SetPoint("TOPLEFT", minimapCheck, "BOTTOMLEFT", 0, -8)
 
-        local connectButton = CreateFrame("Button", "SagaLogSyncConnectButton" .. suffix, panel,
-            "UIPanelButtonTemplate")
-        connectButton:SetPoint("TOPLEFT", syncInput, "BOTTOMLEFT", -4, -6)
-        connectButton:SetSize(76, 22)
-        connectButton:SetText(L["SYNC_CONNECT"])
+        panel:SetHeight(410)
+        return function()
+            RefreshLanguageSelection()
+            debugCheck:SetChecked(SagaLogDB.debugLogging == true)
+            minimapCheck:SetChecked(SagaLogDB.hideMinimapButton == true)
+            toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
+            soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
+        end
+    end
 
-        local disconnectButton = CreateFrame("Button", "SagaLogSyncDisconnectButton" .. suffix, panel,
-            "UIPanelButtonTemplate")
-        disconnectButton:SetPoint("LEFT", connectButton, "RIGHT", 6, 0)
-        disconnectButton:SetSize(90, 22)
-        disconnectButton:SetText(L["SYNC_DISCONNECT"])
-
-        local resetButton = CreateFrame("Button", "SagaLogSyncResetButton" .. suffix, panel,
-            "UIPanelButtonTemplate")
-        resetButton:SetPoint("LEFT", disconnectButton, "RIGHT", 6, 0)
-        resetButton:SetSize(122, 22)
-        resetButton:SetText(L["SYNC_RESET_BUTTON"])
-
-        local syncConfirmation = CreateFrame("Frame", "SagaLogSyncResetConfirmation" .. suffix, panel)
-        syncConfirmation:SetPoint("TOPLEFT", connectButton, "BOTTOMLEFT", 4, -8)
-        syncConfirmation:SetPoint("RIGHT", panel, "RIGHT", -20, 0)
-        syncConfirmation:SetHeight(58)
-        syncConfirmation:Hide()
-
-        local syncConfirmationText = syncConfirmation:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-        syncConfirmationText:SetPoint("TOPLEFT")
-        syncConfirmationText:SetPoint("RIGHT", syncConfirmation, "RIGHT")
-        syncConfirmationText:SetJustifyH("LEFT")
-        syncConfirmationText:SetWordWrap(true)
-        syncConfirmationText:SetText(L["SYNC_RESET_CONFIRM"])
-
-        local confirmResetButton = CreateFrame("Button", "SagaLogSyncConfirmResetButton" .. suffix, syncConfirmation,
-            "UIPanelButtonTemplate")
-        confirmResetButton:SetPoint("TOPLEFT", syncConfirmationText, "BOTTOMLEFT", 0, -6)
-        confirmResetButton:SetSize(122, 22)
-        confirmResetButton:SetText(L["SYNC_CONFIRM_RESET"])
-
-        local cancelResetButton = CreateFrame("Button", "SagaLogSyncCancelResetButton" .. suffix, syncConfirmation,
-            "UIPanelButtonTemplate")
-        cancelResetButton:SetPoint("LEFT", confirmResetButton, "RIGHT", 6, 0)
-        cancelResetButton:SetSize(80, 22)
-        cancelResetButton:SetText(L["SYNC_CANCEL_RESET"])
-
-        connectButton:SetScript("OnClick", function()
-            local success, messageKey = ns:ConnectSync(syncInput:GetText())
-            ns:Message(L[messageKey])
-            if success then syncInputDirty = false end
-            ns:RefreshOptions()
-        end)
-        disconnectButton:SetScript("OnClick", function()
-            local _, messageKey = ns:DisconnectSync()
-            ns:Message(L[messageKey])
-            syncConfirmation:Hide()
-            ns:RefreshOptions()
-        end)
-        resetButton:SetScript("OnClick", function() syncConfirmation:Show() end)
-        cancelResetButton:SetScript("OnClick", function() syncConfirmation:Hide() end)
-        confirmResetButton:SetScript("OnClick", function()
-            local _, messageKey = ns:ResetSyncConnection()
-            ns:Message(L[messageKey])
-            syncInputDirty = false
-            syncConfirmation:Hide()
-            ns:RefreshOptions()
-        end)
-
-        local buffTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        buffTitle:SetPoint("TOPLEFT", syncConfirmation, "BOTTOMLEFT", -4, -18)
-        buffTitle:SetText(L["BUFF_OPTIONS_TITLE"])
-
-        local buffCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        buffCheck:SetPoint("TOPLEFT", buffTitle, "BOTTOMLEFT", 0, -8)
-        buffCheck:SetScript("OnClick", function(self)
+    local function BuildReminderPage(panel, suffix)
+        local title = Label(panel, "SagaLog - " .. L["SETTINGS_REMINDERS"], "GameFontNormalLarge")
+        title:SetPoint("TOPLEFT", 20, -16)
+        local buffTitle = Section(panel, L["BUFF_OPTIONS_TITLE"], title, -24)
+        local buffCheck = Checkbox(panel, nil, L["BUFF_ENABLE"], function(self)
             ns:SetSetting("autoBuffs", not not self:GetChecked())
             ns:RestartBuffTicker()
             ns:CheckBuffReminders()
             ns:DebugSnapshot()
         end)
-
-        local buffLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        buffLabel:SetPoint("LEFT", buffCheck, "RIGHT", 2, 0)
-        buffLabel:SetText(L["BUFF_ENABLE"])
+        buffCheck:SetPoint("TOPLEFT", buffTitle, "BOTTOMLEFT", 0, -8)
 
         local function CreateSecondsOption(anchor, labelText, key, defaultValue, minimum, errorText, restart)
-            local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-            label:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -16)
-            label:SetText(labelText)
-
+            local label = Label(panel, labelText)
+            label:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -14)
             local input = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
             input:SetSize(70, 24)
-            input:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 4, -8)
+            input:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 4, -6)
             input:SetAutoFocus(false)
             input:SetNumeric(true)
             input:SetMaxLetters(5)
@@ -274,21 +214,17 @@ ns:RegisterUIInitializer(function()
             L["BUFF_INVALID_INTERVAL"], true)
         local thresholdInput = CreateSecondsOption(intervalInput, L["BUFF_THRESHOLD"], "buffRemindSeconds", 0, 0,
             L["BUFF_INVALID_THRESHOLD"], false)
-
-        local foodLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        foodLabel:SetPoint("TOPLEFT", thresholdInput, "BOTTOMLEFT", -4, -16)
-        foodLabel:SetText(L["BUFF_FOOD"])
-
-        local foodDropdown = CreateFrame("Frame", "SagaLogBuffFoodDropDown" .. suffix, panel, "UIDropDownMenuTemplate")
+        local foodLabel = Label(panel, L["BUFF_FOOD"])
+        foodLabel:SetPoint("TOPLEFT", thresholdInput, "BOTTOMLEFT", -4, -14)
+        local foodDropdown = CreateFrame("Frame", "SagaLogBuffFoodDropDown" .. suffix, panel,
+            "UIDropDownMenuTemplate")
         foodDropdown:SetPoint("TOPLEFT", foodLabel, "BOTTOMLEFT", -16, -4)
-        UIDropDownMenu_SetWidth(foodDropdown, 220)
-
+        UIDropDownMenu_SetWidth(foodDropdown, 190)
         local function RefreshFoodSelection()
             local id = SagaLogDB.selectedBuffFoodID
             local name = id and GetItemInfoCompat(id)
             UIDropDownMenu_SetText(foodDropdown, id and (name or ("item:" .. id)) or L["BUFF_ANY_FOOD"])
         end
-
         UIDropDownMenu_Initialize(foodDropdown, function(_, level)
             local function AddFoodChoice(id, text)
                 local info = UIDropDownMenu_CreateInfo()
@@ -302,24 +238,31 @@ ns:RegisterUIInitializer(function()
                 end
                 UIDropDownMenu_AddButton(info, level)
             end
-
             AddFoodChoice(nil, L["BUFF_ANY_FOOD"])
-            local foods = ns:GetBagConsumables()
-            for _, food in ipairs(foods) do
+            for _, food in ipairs(ns:GetBagConsumables()) do
                 AddFoodChoice(food.id, string.format("%s (%d)", food.name, food.count))
             end
         end)
 
-        local weaponCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        weaponCheck:SetPoint("TOPLEFT", foodDropdown, "BOTTOMLEFT", 16, -12)
-        local weaponLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        weaponLabel:SetPoint("LEFT", weaponCheck, "RIGHT", 2, 0)
-        weaponLabel:SetText(L["BUFF_WEAPON_ENABLE"])
+        local battleReady = Section(panel, L["SETTINGS_BATTLE_READINESS"], foodDropdown, -20)
+        local RefreshWeaponSelections
+        local weaponCheck = Checkbox(panel, nil, L["BUFF_WEAPON_ENABLE"], function(self)
+            ns:SetSetting("autoWeaponBuffs", not not self:GetChecked())
+            RefreshWeaponSelections()
+            ns:RestartBuffTicker()
+            if SagaLogDB.autoWeaponBuffs then
+                ns:CheckBuffReminders()
+            else
+                ns:CheckWeaponBuffReminders()
+            end
+            ns:DebugSnapshot()
+        end)
+        weaponCheck:SetPoint("TOPLEFT", battleReady, "BOTTOMLEFT", 0, -8)
 
         local weaponSelectors = {}
         local offHandDropdown
-        local consumableLabel
-        local function RefreshWeaponSelections()
+        local consumableTitle
+        RefreshWeaponSelections = function()
             for _, selector in ipairs(weaponSelectors) do
                 selector.label:SetShown(SagaLogDB.autoWeaponBuffs == true)
                 selector.dropdown:SetShown(SagaLogDB.autoWeaponBuffs == true)
@@ -337,18 +280,17 @@ ns:RegisterUIInitializer(function()
                 end
                 UIDropDownMenu_SetText(selector.dropdown, text)
             end
-            consumableLabel:ClearAllPoints()
+            consumableTitle:ClearAllPoints()
             if SagaLogDB.autoWeaponBuffs == true then
-                consumableLabel:SetPoint("TOPLEFT", offHandDropdown, "BOTTOMLEFT", 0, -12)
+                consumableTitle:SetPoint("TOPLEFT", offHandDropdown, "BOTTOMLEFT", 16, -18)
             else
-                consumableLabel:SetPoint("TOPLEFT", weaponCheck, "BOTTOMLEFT", 0, -16)
+                consumableTitle:SetPoint("TOPLEFT", weaponCheck, "BOTTOMLEFT", 0, -18)
             end
         end
 
-        local function CreateWeaponSelector(labelText, key, anchor, x, y)
-            local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-            label:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", x, y)
-            label:SetText(labelText)
+        local function CreateWeaponSelector(labelText, key, anchor, y)
+            local label = Label(panel, labelText)
+            label:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, y)
             local dropdown = CreateFrame("Frame", nil, panel, "UIDropDownMenuTemplate")
             dropdown:SetPoint("TOPLEFT", label, "BOTTOMLEFT", -16, -4)
             UIDropDownMenu_SetWidth(dropdown, 180)
@@ -369,8 +311,8 @@ ns:RegisterUIInitializer(function()
                 AddChoice(nil, L["BUFF_WEAPON_ANY"])
                 local choices = ns:GetWeaponBuffChoices()
                 for _, choice in ipairs(choices) do
-                    AddChoice(choice.key, choice.count and string.format("%s (%d)", choice.name, choice.count) or choice
-                        .name)
+                    AddChoice(choice.key, choice.count
+                        and string.format("%s (%d)", choice.name, choice.count) or choice.name)
                 end
                 if #choices == 0 then
                     local info = UIDropDownMenu_CreateInfo()
@@ -381,28 +323,13 @@ ns:RegisterUIInitializer(function()
             return dropdown
         end
 
-        CreateWeaponSelector(L["BUFF_MAIN_HAND"], "selectedMainHandBuff", weaponCheck, 0, -8)
-        offHandDropdown = CreateWeaponSelector(L["BUFF_OFF_HAND"], "selectedOffHandBuff", weaponCheck, 0, -72)
-        weaponCheck:SetScript("OnClick", function(self)
-            ns:SetSetting("autoWeaponBuffs", not not self:GetChecked())
-            RefreshWeaponSelections()
-            ns:RestartBuffTicker()
-            if SagaLogDB.autoWeaponBuffs then
-                ns:CheckBuffReminders()
-            else
-                ns:CheckWeaponBuffReminders()
-            end
-            ns:DebugSnapshot()
-        end)
-
-        consumableLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        consumableLabel:SetPoint("TOPLEFT", offHandDropdown, "BOTTOMLEFT", 0, -12)
-        consumableLabel:SetText(L["BUFF_CONSUMABLES"])
+        CreateWeaponSelector(L["BUFF_MAIN_HAND"], "selectedMainHandBuff", weaponCheck, -10)
+        offHandDropdown = CreateWeaponSelector(L["BUFF_OFF_HAND"], "selectedOffHandBuff", weaponCheck, -74)
+        consumableTitle = Section(panel, L["BUFF_CONSUMABLES"], weaponCheck, -18)
         local consumableDropdown = CreateFrame("Frame", "SagaLogConsumableDropDown" .. suffix, panel,
             "UIDropDownMenuTemplate")
-        consumableDropdown:SetPoint("TOPLEFT", consumableLabel, "BOTTOMLEFT", -16, -4)
-        UIDropDownMenu_SetWidth(consumableDropdown, 220)
-
+        consumableDropdown:SetPoint("TOPLEFT", consumableTitle, "BOTTOMLEFT", -16, -4)
+        UIDropDownMenu_SetWidth(consumableDropdown, 190)
         local function RefreshConsumableSelection()
             local count = 0
             for _, enabled in pairs(SagaLogDB.selectedConsumableIDs or {}) do
@@ -410,7 +337,6 @@ ns:RegisterUIInitializer(function()
             end
             UIDropDownMenu_SetText(consumableDropdown, string.format(L["BUFF_CONSUMABLE_SELECTED"], count))
         end
-
         UIDropDownMenu_Initialize(consumableDropdown, function(_, level)
             local choices = ns:GetConsumableBuffChoices()
             local listed = {}
@@ -418,8 +344,7 @@ ns:RegisterUIInitializer(function()
                 local info = UIDropDownMenu_CreateInfo()
                 info.text, info.isNotRadio, info.keepShownOnClick = text, true, true
                 info.checked = function()
-                    return SagaLogDB.selectedConsumableIDs and
-                        SagaLogDB.selectedConsumableIDs[id] == true
+                    return SagaLogDB.selectedConsumableIDs and SagaLogDB.selectedConsumableIDs[id] == true
                 end
                 info.func = function()
                     ns:SetConsumableSelected(id,
@@ -435,7 +360,6 @@ ns:RegisterUIInitializer(function()
                 listed[choice.id] = true
                 AddChoice(choice.id, string.format("%s (%d)", choice.name, choice.count))
             end
-            -- Keep depleted selections accessible so users can turn their reminders off.
             local missing = {}
             for id, enabled in pairs(SagaLogDB.selectedConsumableIDs or {}) do
                 if enabled and not listed[id] then table.insert(missing, id) end
@@ -451,35 +375,54 @@ ns:RegisterUIInitializer(function()
             end
         end)
 
-        local warlockPanel = CreateFrame("Frame", nil, panel)
-        warlockPanel:SetPoint("TOPLEFT", consumableDropdown, "BOTTOMLEFT", 16, -16)
-        warlockPanel:SetSize(280, 270)
-        local warlockTitle = warlockPanel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        warlockTitle:SetPoint("TOPLEFT")
-        warlockTitle:SetText(L["WARLOCK_PET_OPTIONS"])
+        panel:SetHeight(680)
+        return function()
+            buffCheck:SetChecked(SagaLogDB.autoBuffs == true)
+            intervalInput:SetText(tostring(SagaLogDB.buffCheckInterval or 5))
+            thresholdInput:SetText(tostring(SagaLogDB.buffRemindSeconds or 0))
+            RefreshFoodSelection()
+            weaponCheck:SetChecked(SagaLogDB.autoWeaponBuffs == true)
+            RefreshWeaponSelections()
+            RefreshConsumableSelection()
+        end
+    end
 
-        local warlockSelectors = {}
+    local function BuildCompanionPage(panel)
+        local title = Label(panel, "SagaLog - " .. L["SETTINGS_COMPANIONS"], "GameFontNormalLarge")
+        title:SetPoint("TOPLEFT", 20, -16)
+        local warlockTitle = Section(panel, L["WARLOCK_PET_OPTIONS"], title, -24)
+        local hint = Label(panel, L["SETTINGS_COMPANIONS_HINT"], "GameFontDisableSmall")
+        hint:SetPoint("TOPLEFT", warlockTitle, "BOTTOMLEFT", 0, -10)
+        hint:SetPoint("RIGHT", panel, "RIGHT", -20, 0)
+        hint:SetWordWrap(true)
+        hint:SetHeight(38)
+        local controls = CreateFrame("Frame", nil, panel)
+        controls:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -8)
+        controls:SetSize(260, 260)
+        local selectors = {}
+
         local function RefreshWarlockSelections()
             local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
-            for _, selector in ipairs(warlockSelectors) do
+            for _, selector in ipairs(selectors) do
                 local id = db and db.warlockDemons and db.warlockDemons[selector.key]
                 local text = L["WARLOCK_PET_NONE"]
                 if id then
                     text = ns:GetSpellInfoCompat(id) or ("spell:" .. id)
-                    if not IsSpellKnown(id) then text = string.format(L["WARLOCK_PET_UNLEARNED"], text) end
+                    if not IsSpellKnown(id) then
+                        text = string.format(L["WARLOCK_PET_UNLEARNED"], text)
+                    end
                 end
                 UIDropDownMenu_SetText(selector.dropdown, text)
             end
         end
 
         local function CreateWarlockSelector(key, labelKey, y)
-            local label = warlockPanel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-            label:SetPoint("TOPLEFT", warlockTitle, "BOTTOMLEFT", 0, y)
-            label:SetText(L[labelKey])
-            local dropdown = CreateFrame("Frame", nil, warlockPanel, "UIDropDownMenuTemplate")
+            local label = Label(controls, L[labelKey])
+            label:SetPoint("TOPLEFT", 0, y)
+            local dropdown = CreateFrame("Frame", nil, controls, "UIDropDownMenuTemplate")
             dropdown:SetPoint("TOPLEFT", label, "BOTTOMLEFT", -16, -4)
             UIDropDownMenu_SetWidth(dropdown, 180)
-            table.insert(warlockSelectors, { key = key, dropdown = dropdown })
+            table.insert(selectors, { key = key, dropdown = dropdown })
             UIDropDownMenu_Initialize(dropdown, function(_, level)
                 local db = SagaLogDB.chars and SagaLogDB.chars[ns.PlayerCharKey]
                 if not db then return end
@@ -502,81 +445,249 @@ ns:RegisterUIInitializer(function()
             end)
         end
 
-        CreateWarlockSelector("solo", "WARLOCK_PET_SOLO", -12)
-        CreateWarlockSelector("group", "WARLOCK_PET_GROUP", -70)
-        CreateWarlockSelector("dungeon", "WARLOCK_PET_DUNGEON", -128)
-        CreateWarlockSelector("raid", "WARLOCK_PET_RAID", -186)
+        CreateWarlockSelector("solo", "WARLOCK_PET_SOLO", 0)
+        CreateWarlockSelector("group", "WARLOCK_PET_GROUP", -58)
+        CreateWarlockSelector("dungeon", "WARLOCK_PET_DUNGEON", -116)
+        CreateWarlockSelector("raid", "WARLOCK_PET_RAID", -174)
+        panel:SetHeight(360)
+        return function()
+            local _, class = UnitClass("player")
+            controls:SetShown(class == "WARLOCK")
+            hint:SetText(class == "WARLOCK" and L["SETTINGS_COMPANIONS_HINT"] or L["SETTINGS_COMPANIONS_UNAVAILABLE"])
+            if class == "WARLOCK" then RefreshWarlockSelections() end
+        end
+    end
 
-        local function UpdatePanelHeight(isWarlock)
-            local lastControl = isWarlock and warlockSelectors[#warlockSelectors].dropdown or consumableDropdown
-            local panelTop, contentBottom = panel:GetTop(), lastControl:GetBottom()
-            if panelTop and contentBottom then
-                panel:SetHeight(math.max(1, panelTop - contentBottom + 24))
+    local function BuildSyncPage(panel, suffix)
+        local title = Label(panel, "SagaLog - " .. L["SYNC_OPTIONS_TITLE"], "GameFontNormalLarge")
+        title:SetPoint("TOPLEFT", 20, -16)
+        local heading = Section(panel, L["SYNC_CONNECTION_SETTINGS"], title, -24)
+        local statusLabel = Label(panel, L["SYNC_CONNECTION_STATUS"])
+        statusLabel:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -14)
+        local status = Label(panel, "")
+        status:SetPoint("TOPLEFT", statusLabel, "BOTTOMLEFT", 0, -4)
+        status:SetPoint("RIGHT", panel, "RIGHT", -20, 0)
+        status:SetHeight(28)
+        status:SetWordWrap(true)
+
+        local idLabel = Label(panel, L["SYNC_CONNECTION_ID"])
+        idLabel:SetPoint("TOPLEFT", status, "BOTTOMLEFT", 0, -10)
+        local input = CreateFrame("EditBox", "SagaLogSyncConnectionInput" .. suffix, panel, "InputBoxTemplate")
+        input:SetSize(suffix == "Blizzard" and 420 or 180, 22)
+        input:SetPoint("TOPLEFT", idLabel, "BOTTOMLEFT", 4, -6)
+        input:SetAutoFocus(false)
+        input:SetMaxLetters(36)
+        local syncState = { dirty = false }
+        syncStates[#syncStates + 1] = syncState
+        local function Connect()
+            local success, messageKey = ns:ConnectSync(input:GetText())
+            ns:Message(L[messageKey])
+            if success then syncState.dirty = false end
+            ns:RefreshOptions()
+        end
+        input:SetScript("OnEditFocusGained", function() syncState.dirty = true end)
+        input:SetScript("OnEnterPressed", function(self)
+            Connect()
+            self:ClearFocus()
+        end)
+        input:SetScript("OnEscapePressed", function(self)
+            local connectionId, lockedId = ns:GetSyncConnection()
+            self:SetText(connectionId or lockedId or "")
+            syncState.dirty = false
+            self:ClearFocus()
+        end)
+
+        local confirmation
+        local buttonWidth = suffix == "Blizzard" and 120 or 92
+        local connect = Button(panel, L["SYNC_CONNECT"], buttonWidth, Connect, "SagaLogSyncConnectButton" .. suffix)
+        connect:SetPoint("TOPLEFT", input, "BOTTOMLEFT", -4, -8)
+        local disconnect = Button(panel, L["SYNC_DISCONNECT"], buttonWidth, function()
+            local _, messageKey = ns:DisconnectSync()
+            ns:Message(L[messageKey])
+            confirmation:Hide()
+            ns:RefreshOptions()
+        end, "SagaLogSyncDisconnectButton" .. suffix)
+        disconnect:SetPoint("TOPLEFT", connect, "TOPRIGHT", 10, 0)
+        local reset = Button(panel, L["SYNC_RESET_BUTTON"], 180, function()
+            if StaticPopup_Show then
+                StaticPopup_Show("SAGALOG_RESET_CONNECTION")
+            else
+                confirmation:Show()
             end
+        end,
+            "SagaLogSyncResetButton" .. suffix)
+        if suffix == "Blizzard" then
+            reset:SetPoint("TOPLEFT", disconnect, "TOPRIGHT", 10, 0)
+        else
+            reset:SetWidth(180)
+            reset:SetPoint("TOPLEFT", connect, "BOTTOMLEFT", 0, -8)
         end
 
-        local function RefreshOptions()
-            RefreshLanguageSelection()
-            debugCheck:SetChecked(SagaLogDB.debugLogging == true)
-            minimapCheck:SetChecked(SagaLogDB.hideMinimapButton == true)
-            toastCheck:SetChecked(not SagaLogDB.completionToastsMuted)
-            soundCheck:SetChecked(not SagaLogDB.completionSoundMuted)
+        confirmation = CreateFrame("Frame", "SagaLogSyncResetConfirmation" .. suffix, panel)
+        confirmation:SetPoint("TOPLEFT", reset, "BOTTOMLEFT", 0, -10)
+        confirmation:SetPoint("RIGHT", panel, "RIGHT", -20, 0)
+        confirmation:SetHeight(64)
+        confirmation:Hide()
+        local confirmationText = Label(confirmation, L["SYNC_RESET_CONFIRM"], "GameFontDisableSmall")
+        confirmationText:SetPoint("TOPLEFT")
+        confirmationText:SetPoint("RIGHT", confirmation, "RIGHT")
+        confirmationText:SetWordWrap(true)
+        local confirm = Button(confirmation, L["SYNC_CONFIRM_RESET"], 140, function()
+            local _, messageKey = ns:ResetSyncConnection()
+            ns:Message(L[messageKey])
+            syncState.dirty = false
+            confirmation:Hide()
+            ns:RefreshOptions()
+        end, "SagaLogSyncConfirmResetButton" .. suffix)
+        confirm:SetPoint("TOPLEFT", confirmationText, "BOTTOMLEFT", 0, -6)
+        local cancel = Button(confirmation, L["SYNC_CANCEL_RESET"], 90, function() confirmation:Hide() end,
+            "SagaLogSyncCancelResetButton" .. suffix)
+        cancel:SetPoint("LEFT", confirm, "RIGHT", 8, 0)
+        panel:SetHeight(380)
+
+        return function()
             local connectionId, lockedId = ns:GetSyncConnection()
             if connectionId then
-                syncStatus:SetText(string.format(L["SYNC_STATUS_CONNECTED"], connectionId))
+                status:SetText(string.format(L["SYNC_CONNECTED_STATUS"], connectionId))
             elseif lockedId then
-                syncStatus:SetText(string.format(L["SYNC_STATUS_DISCONNECTED_LOCKED"], lockedId))
+                status:SetText(string.format(L["SYNC_DISCONNECTED_LOCKED_STATUS"], lockedId))
             else
-                syncStatus:SetText(L["SYNC_STATUS_DISCONNECTED"])
+                status:SetText(L["SYNC_DISCONNECTED_STATUS"])
             end
-            if not syncInputDirty then syncInput:SetText(connectionId or lockedId or "") end
-            buffCheck:SetChecked(SagaLogDB.autoBuffs == true)
-            intervalInput:SetText(tostring(SagaLogDB.buffCheckInterval or 5))
-            thresholdInput:SetText(tostring(SagaLogDB.buffRemindSeconds or 0))
-            RefreshFoodSelection()
-            weaponCheck:SetChecked(SagaLogDB.autoWeaponBuffs == true)
-            RefreshWeaponSelections()
-            RefreshConsumableSelection()
-            local _, class = UnitClass("player")
-            warlockPanel:SetShown(class == "WARLOCK")
-            if class == "WARLOCK" then RefreshWarlockSelections() end
-            C_Timer.After(0, function() UpdatePanelHeight(class == "WARLOCK") end)
+            if not syncState.dirty then input:SetText(connectionId or lockedId or "") end
+            if connectionId then disconnect:Enable() else disconnect:Disable() end
+            if connectionId or lockedId then reset:Enable() else reset:Disable() end
         end
+    end
 
-        return RefreshOptions
+    local builders = {
+        general = BuildGeneralPage,
+        reminders = BuildReminderPage,
+        companions = BuildCompanionPage,
+        sync = BuildSyncPage,
+    }
+
+    local function BuildPage(page, definition, suffix)
+        local content = CreateScrollablePage(page)
+        page.refresh = builders[definition.kind](content, suffix)
+        page.refresh()
+    end
+
+    local function MakePage(parent, definition, suffix)
+        local pageName = "SagaLogOptionsPage" .. definition.kind:gsub("^%l", string.upper) .. suffix
+        local page = CreateFrame("Frame", pageName, parent)
+        page.definition = definition
+        page:Hide()
+        page:SetScript("OnShow", function(self)
+            if not rawget(self, "refresh") then BuildPage(self, definition, suffix) end
+            self.refresh()
+        end)
+        return page
+    end
+
+    local function BuildNavigatedOptions(parent, suffix)
+        local title = Label(parent, "SagaLog", "GameFontNormalLarge")
+        title:SetPoint("TOPLEFT", 16, -14)
+        local pages, buttons = {}, {}
+        local selected
+        local function SelectPage(index)
+            selected = index
+            for pageIndex, page in ipairs(pages) do
+                page:SetShown(pageIndex == index)
+                if pageIndex == index and not rawget(page, "refresh") then
+                    BuildPage(page, page.definition, suffix)
+                end
+                if pageIndex == index and page.refresh then page.refresh() end
+                buttons[pageIndex]:SetAlpha(pageIndex == index and 1 or 0.7)
+            end
+        end
+        for index, definition in ipairs(pageDefinitions) do
+            local page = MakePage(parent, definition, suffix)
+            page:SetPoint("TOPLEFT", 88, -42)
+            page:SetPoint("BOTTOMRIGHT", -8, 8)
+            pages[index] = page
+            local buttonName = "SagaLogSettingsPage" .. definition.kind:gsub("^%l", string.upper) .. "Button"
+            local button = Button(parent, L[definition.navigation], 68, function() SelectPage(index) end,
+                buttonName .. suffix)
+            button:SetPoint("TOPLEFT", 10, -48 - (index - 1) * 34)
+            buttons[index] = button
+        end
+        parent.pages = pages
+        parent.SelectOptionsPage = SelectPage
+        SelectPage(1)
+        return function()
+            local page = pages[selected or 1]
+            if page.refresh then page.refresh() end
+        end
     end
 
     local function CreateOptionsPanel(suffix)
-        local categoryPanel = CreateFrame("Frame", "SagaLogOptionsPanel" .. suffix, UIParent)
-        local refreshOptions
-        categoryPanel.name = "SagaLog"
-        categoryPanel:Hide()
-        categoryPanel:SetScript("OnShow", function(self)
-            if not refreshOptions then
-                refreshOptions = BuildOptionsPanel(self, suffix)
-                self.RefreshOptions = refreshOptions
+        local panel = CreateFrame("Frame", "SagaLogOptionsPanel" .. suffix, UIParent)
+        panel.name = "SagaLog"
+        panel:Hide()
+        panel:SetScript("OnShow", function(self)
+            if not rawget(self, "RefreshOptions") then
+                self.RefreshOptions = BuildNavigatedOptions(self, suffix)
             end
-            refreshOptions()
+            self.RefreshOptions()
         end)
-        return categoryPanel
+        return panel
     end
 
-    local categoryPanel = CreateOptionsPanel("")
-    local blizzardPanel = CreateOptionsPanel("Blizzard")
+    local mainPanel = CreateOptionsPanel("")
+    local blizzardPages = {}
+    local blizzardGeneral = MakePage(UIParent, pageDefinitions[1], "Blizzard")
+    blizzardPages[#blizzardPages + 1] = blizzardGeneral
+    for index = 2, #pageDefinitions do
+        blizzardPages[#blizzardPages + 1] = MakePage(UIParent, pageDefinitions[index], "Blizzard")
+    end
+
+    optionSets[#optionSets + 1] = {
+        visible = function() return mainPanel:IsVisible() end,
+        refresh = function() if mainPanel.RefreshOptions then mainPanel.RefreshOptions() end end,
+    }
 
     function ns:RefreshOptions()
-        if categoryPanel:IsVisible() and categoryPanel.RefreshOptions then categoryPanel.RefreshOptions() end
-        if blizzardPanel:IsVisible() and blizzardPanel.RefreshOptions then blizzardPanel.RefreshOptions() end
+        for _, optionSet in ipairs(optionSets) do
+            if optionSet.visible() then optionSet.refresh() end
+        end
     end
 
     ns:RegisterCallback("SYNC_CONNECTION_CHANGED", function() ns:RefreshOptions() end)
-
-    ns:RegisterMainTab("settings", L["TAB_SETTINGS"], categoryPanel)
+    ns:RegisterMainTab("settings", L["TAB_SETTINGS"], mainPanel)
 
     local settingsCategory
     if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
-        settingsCategory = Settings.RegisterCanvasLayoutCategory(blizzardPanel, "SagaLog")
-        Settings.RegisterAddOnCategory(settingsCategory)
+        if Settings.RegisterCanvasLayoutSubcategory then
+            settingsCategory = Settings.RegisterCanvasLayoutCategory(blizzardGeneral, "SagaLog")
+            for _, page in ipairs(blizzardPages) do
+                if page ~= blizzardGeneral then
+                    Settings.RegisterCanvasLayoutSubcategory(settingsCategory, page, L[page.definition.title])
+                end
+            end
+            Settings.RegisterAddOnCategory(settingsCategory)
+            optionSets[#optionSets + 1] = {
+                visible = function()
+                    for _, page in ipairs(blizzardPages) do
+                        if page:IsVisible() then return true end
+                    end
+                    return false
+                end,
+                refresh = function()
+                    for _, page in ipairs(blizzardPages) do
+                        if page:IsVisible() and page.refresh then page.refresh() end
+                    end
+                end,
+            }
+        else
+            local fallback = CreateOptionsPanel("Blizzard")
+            settingsCategory = Settings.RegisterCanvasLayoutCategory(fallback, "SagaLog")
+            Settings.RegisterAddOnCategory(settingsCategory)
+            optionSets[#optionSets + 1] = {
+                visible = function() return fallback:IsVisible() end,
+                refresh = function() if fallback.RefreshOptions then fallback.RefreshOptions() end end,
+            }
+        end
     end
 
     ns.UI = ns.UI or {}

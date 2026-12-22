@@ -29,7 +29,9 @@
         "UISpecialFrames",
         "UIFrameFadeRemoveFrame",
         "Settings",
-        "DEFAULT_CHAT_FRAME"
+        "DEFAULT_CHAT_FRAME",
+        "StaticPopupDialogs",
+        "StaticPopup_Show"
     ],
     "Lua.type.weakUnionCheck": true
 }

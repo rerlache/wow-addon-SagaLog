@@ -8,10 +8,13 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ## Unreleased
 
+## 2.2.1 - 2026-12-23
+
 ### Added
 - Add localized Web Synchronization controls to SagaLog's Settings tab and Blizzard's AddOns options, including status, connection ID entry, connect, disconnect, and confirmed reset.
 
 ### Changed
+- Align Settings with the XPGoldTracker interface: use categorized navigation, consistent control spacing, shared section headers, and a dedicated Web Synchronization page in both in-addon and Blizzard settings.
 - Consolidate synchronization connection handling behind shared APIs used by Settings and `/sagalogsync`.
 - Keep `/sagalogsync` as the only synchronization command and support `<UUID>`, `off`, `status`, and `reset`.
 - Preserve the existing connection lock until an explicit reset while keeping characters, tasks, sync account identity, and other SavedVariables intact.
