@@ -2,14 +2,16 @@
 ## Title: SagaLog
 ## Notes: Write your own deeds and check them off automatically as you play.
 ## Notes-deDE: Halte deine eigenen Ziele fest und lass sie beim Spielen automatisch abhaken.
-## Author: rerlache
+## Author: RHWoWTools
 ## Version: 2.1.0
 ## IconTexture: Interface\AddOns\SagaLog\SagaLog
 ## SavedVariables: SagaLogDB
+## OptionalDeps: RHToolsCore
 
 Locales\enUS.lua
 Locales\deDE.lua
 Core\Database.lua
+Core\RHToolsCoreIntegration.lua
 Core\SyncInbox.lua
 Core\Sync.lua
 Core\Parser.lua

@@ -6,6 +6,12 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ---
 
+## Unreleased
+
+### Added
+- Add an optional RHToolsCore API v1 adapter for validated, additive character/task/history export and import without requiring the Core, Windows sync tool, or web portal.
+- Detect RHToolsCore when it loads before or after SagaLog; reject conflicting or invalid imports without replacing or deleting existing data.
+
 ## 2.1.0 - 2026-12-21
 
 ### Changed
