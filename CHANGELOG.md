@@ -8,15 +8,11 @@ The skalds record every notable change to **SagaLog** in this scroll.
 
 ## Unreleased
 
-### Added
-- Add an optional RHToolsCore API v1 adapter for validated, additive character/task/history export and import without requiring the Core, Windows sync tool, or web portal.
-- Detect RHToolsCore when it loads before or after SagaLog; reject conflicting or invalid imports without replacing or deleting existing data.
-
 ### Changed
 - Move `Core/Parser.lua` to `Modules/Tasks/Parser.lua`, and move `Core/BuffWatcher.lua` and `Core/ProfessionCooldowns.lua` to `Modules/Buffs/`.
 - Move the tracked Lua specs from `spec/` to `tests/`; keep both sync files in `Core/` for existing SyncTool compatibility.
   The moved specs are `CharacterIdentity_spec.lua`, `MainFramePosition_spec.lua`, `OptionsRegistration_spec.lua`,
-  `ReminderCombat_spec.lua`, `RHToolsCoreIntegration_spec.lua`, `Sync_spec.lua`,
+  `ReminderCombat_spec.lua`, `Sync_spec.lua`,
   `TaskHUDLocalization_spec.lua`, and `TaskHUDReorder_spec.lua`.
 - Update the documented Fengari test command to return a failure when a spec raises a Lua error.
 

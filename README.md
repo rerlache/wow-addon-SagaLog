@@ -131,46 +131,6 @@ Completed tasks—whether auto-scribed or checked off by hand—are carried into
 - Clear the selected history when a new chapter begins.
 - Keep the latest 2,000 entries per character; older entries beyond this limit are removed.
 
-### Optional RHToolsCore integration
-
-SagaLog can register an adapter with **RHToolsCore API version 1** when `_G.RHToolsCore` is available. The integration uses `RHToolsCore:RegisterAddon("SagaLog", adapter)` and can register whether RHToolsCore loads before or after SagaLog. The TOC declares RHToolsCore as an optional dependency so an installed, enabled Core is loaded first when possible.
-
-RHToolsCore is not required: without it, SagaLog's task, character, history, and settings features continue to work normally. Registration or API-version failures do not disable SagaLog. The Windows sync tool and web portal are not required for this integration or for SagaLog.
-
-The adapter exposes colon-style methods:
-
-- `GetSchemaVersion()` returns `1`.
-- `ExportData()` returns a copy in the `SagaLogData` schema, version `1`.
-- `ValidateImport(data)` returns `true` or `false, reason`.
-- `ImportData(data)` validates and merges data, returning `true, summary` or `false, reason`.
-
-Version 1 uses this JSON-compatible shape (task arrays contain SagaLog's supported task fields such as `id`, `count`, `tags`, and `completedAt` when relevant):
-
-```json
-{
-  "format": "SagaLogData",
-  "schemaVersion": 1,
-  "characters": {
-    "<character-key>": {
-      "guid": "Player-1-00000001",
-      "name": "Character",
-      "realm": "Realm",
-      "class": "HUNTER",
-      "level": 60,
-      "skills": { "mining": 300 },
-      "active": [
-        { "type": "item", "id": 2589, "count": 20, "text": "Linen", "done": false, "syncId": "11111111-1111-4111-8111-111111111111" }
-      ],
-      "history": [
-        { "type": "text", "text": "Completed deed", "done": true, "syncId": "22222222-2222-4222-8222-222222222222", "completedAt": "2026-12-20 12:00" }
-      ]
-    }
-  }
-}
-```
-
-The payload contains character identity, level and profession skill progress, regular active tasks and their completion state, and completed task history. Transient `auto_buff` reminders are excluded. Imports are additive: existing task entries and character identity fields are never replaced, level/skill progress only advances, and identical task IDs are skipped. A task-ID/content or location conflict, locally deleted task ID, invalid payload, or import that would exceed the existing per-character history cap rejects the entire import before changing data. No local data is deleted, and the existing `SagaLogDB` name and schema version are unchanged by this integration.
-
 ### Codices of Trials & Legends
 
 - **Trials** contains the categorized dungeon and raid codex; **Legacy** contains the Legacy Challenge catalog.
@@ -279,7 +239,7 @@ ach:62031:Novice Spelunker
 SagaLog/
 ├── .github/                  # Contribution templates and release workflow
 ├── Assets/                   # Documentation media and HUD icon atlas
-├── Core/                     # Database, event dispatch, integration, and sync compatibility files
+├── Core/                     # Database, event dispatch, and sync compatibility files
 ├── Modules/
 │   ├── Tasks/                # Task parsing and instance catalog
 │   └── Buffs/                # Buff reminders and profession cooldown tracking
@@ -294,8 +254,8 @@ SagaLog/
 └── LICENSE
 ```
 
-The TOC is the authoritative load order: English and German locales; `Core/Database.lua` and
-`Core/RHToolsCoreIntegration.lua`; `Core/SyncInbox.lua` and `Core/Sync.lua`;
+The TOC is the authoritative load order: English and German locales; `Core/Database.lua`;
+`Core/SyncInbox.lua` and `Core/Sync.lua`;
 `Modules/Tasks/Parser.lua`; `Modules/Buffs/BuffWatcher.lua` and
 `Modules/Buffs/ProfessionCooldowns.lua`; `Core/Events.lua`; then the UI files in the exact order
 listed in the TOC. In particular, the database supplies namespace helpers, the inbox precedes the

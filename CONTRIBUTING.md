@@ -48,15 +48,15 @@ All dungeon and raid shorthands live inside `Modules/Tasks/Parser.lua` in the `n
 ## Repository Layout and Load Order
 
 - `Locales/` holds localized strings; English loads first and supplies the fallback.
-- `Core/` contains database and event handling, the optional RHToolsCore adapter, and the
-  existing sync files. `Core/SyncInbox.lua` and `Core/Sync.lua` remain at their original paths
+- `Core/` contains database and event handling and the existing sync files.
+  `Core/SyncInbox.lua` and `Core/Sync.lua` remain at their original paths
   because RHWoWSync/SyncTool checks those exact TOC entries and writes to the inbox path.
 - `Modules/Tasks/` contains the parser and instance catalog; `Modules/Buffs/` contains reminder
   and profession cooldown modules. Add other module directories only when needed.
 - `UI/` contains the presentation and settings; `Assets/` contains media; `tests/` holds the
   tracked standalone specs. The release workflow packages only addon runtime files and assets.
 
-Keep the order in `SagaLog.toc`: locales, database and optional adapter, inbox before sync,
+Keep the order in `SagaLog.toc`: locales, database, inbox before sync,
 task parser, buff and profession modules, events, and finally the UI files in their existing
 order. Database namespace helpers must exist before dependent modules register callbacks;
 the parser and reminders must be available when events run. Add or move runtime files in the

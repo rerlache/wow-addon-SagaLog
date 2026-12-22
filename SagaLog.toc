@@ -6,12 +6,10 @@
 ## Version: 2.1.0
 ## IconTexture: Interface\AddOns\SagaLog\SagaLog
 ## SavedVariables: SagaLogDB
-## OptionalDeps: RHToolsCore
 
 Locales\enUS.lua
 Locales\deDE.lua
 Core\Database.lua
-Core\RHToolsCoreIntegration.lua
 Core\SyncInbox.lua
 Core\Sync.lua
 Modules\Tasks\Parser.lua
