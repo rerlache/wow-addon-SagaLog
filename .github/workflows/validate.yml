@@ -1,0 +1,37 @@
+name: Validate and package
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua and Luacheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1 lua-check
+      - name: Validate TOC
+        shell: pwsh
+        run: ./scripts/ValidateToc.ps1
+      - name: Check Lua syntax
+        run: find Core Modules UI Locales tests -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
+      - name: Run Lua specs
+        run: |
+          set -e
+          for spec in tests/*_spec.lua; do
+            SPEC="$spec" lua5.1 -e 'local original = loadfile; function loadfile(path) return original((path:gsub("\\", "/"))) end; dofile(os.getenv("SPEC"))'
+          done
+      - name: Run Luacheck
+        run: luacheck Core Modules UI Locales tests --no-global --no-unused --no-redefined --no-max-line-length --ignore 611
+      - name: Test release validation and packaging
+        shell: pwsh
+        run: ./scripts/TestRelease.ps1

@@ -76,3 +76,49 @@ foreach ($spec in Get-ChildItem 'tests\*_spec.lua') {
 Using `dofile` makes Fengari return a nonzero exit code for Lua errors, unlike direct script
 execution in some versions. `tests/*_spec.lua` files are tracked; other local
 `test*` files remain ignored. Validate the TOC and the release ZIP when changing paths.
+
+## Releases
+
+Pushes to `main` and pull requests run the Lua 5.1 specs, syntax and Luacheck
+checks, TOC validation, and local ZIP tests; they never publish. Luacheck currently
+suppresses global, unused and redefinition warnings for the existing WoW API and
+code baseline, and trailing whitespace (611); other diagnostics and syntax errors
+still fail CI.
+
+For a release, update `## Version:` in `SagaLog.toc` and add a nonempty
+`## X.Y.Z` section to `CHANGELOG.md`. An `## Unreleased` section may remain
+above it. For each pre-release, use a separate matching section such as
+`## X.Y.Z-beta.1`; its notes must describe that exact pre-release. The TOC keeps
+the base `X.Y.Z` version for both kinds. Sections must contain at least one
+nonempty bullet. Commit these changes before creating an annotated tag:
+
+```sh
+git tag -a vX.Y.Z-beta.1 -m "SagaLog vX.Y.Z-beta.1"
+git push origin vX.Y.Z-beta.1
+```
+
+Use `vX.Y.Z-alpha.N`, `vX.Y.Z-beta.N`, or `vX.Y.Z-rc.N` for a GitHub
+pre-release, or `vX.Y.Z` for a stable release. Components are nonnegative
+integers without leading zeroes. Stable releases additionally require the
+repository Actions secret `CF_API_TOKEN` and the numeric `X-Curse-Project-ID`
+already in the TOC. The pinned BigWigs packager reads that ID and supports
+`-g forever` and interface `16001`. It creates and validates the package before
+uploading to CurseForge; GitHub releases are created separately and existing
+releases are never intentionally edited. Existing tags and pre-releases are
+not deleted.
+
+CurseForge and GitHub cannot be published atomically. If GitHub creation fails
+after a successful CurseForge upload, inspect both services before recovering
+manually; blindly rerunning can duplicate a CurseForge upload. A failed
+CurseForge upload prevents creation of the GitHub release. The API token and
+project permissions cannot be verified without a real upload.
+
+To exercise both stable and pre-release metadata and package validation locally:
+
+```powershell
+pwsh -NoProfile -File scripts/TestRelease.ps1
+```
+
+The test uses temporary fixtures, does not create Git tags or publish anything,
+and does not require the CurseForge token. It checks the ZIP produced by the
+local packaging script; CI additionally checks the actual BigWigs ZIP.

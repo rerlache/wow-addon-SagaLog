@@ -1,0 +1,18 @@
+package-as: SagaLog
+manual-changelog:
+  filename: .release-notes.md
+  markup-type: markdown
+ignore:
+  - .github
+  - .vscode
+  - .venv
+  - .gitignore
+  - .pkgmeta
+  - .release-notes.md
+  - CONTRIBUTING.md
+  - scripts
+  - test
+  - tests
+  - Assets/*.png
+  - Assets/*.jpg
+  - Assets/*.html

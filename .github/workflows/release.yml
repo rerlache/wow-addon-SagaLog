@@ -1,62 +1,100 @@
-name: Build & Release WoW Addon
+name: Release
 
 on:
   push:
-    branches:
-      - main
-    paths:
-      - 'SagaLog.toc'
-      - 'SagaLog.tga'
-      - 'Locales/**'
-      - 'Core/**'
-      - 'Modules/**'
-      - 'UI/**'
-      - 'Assets/HUDIcons.tga'
+    tags:
+      - 'v*'
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  validate:
+    uses: ./.github/workflows/validate.yml
 
+  publish:
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Extract Addon Version & Check Existing Tag
-        id: version
+      - name: Fetch and verify annotated tag
+        shell: bash
         run: |
-          VER=$(grep -E '^## Version:' SagaLog.toc | sed 's/^## Version:[[:space:]]*//' | tr -d '\r')
-          TAG="v$VER"
-          echo "tag=$TAG" >> $GITHUB_OUTPUT
-          echo "ver=$VER" >> $GITHUB_OUTPUT
-
-          if git rev-parse "$TAG" >/dev/null 2>&1; then
-            echo "exists=true" >> $GITHUB_OUTPUT
-            echo "Tag $TAG already exists. Skipping release creation."
-          else
-            echo "exists=false" >> $GITHUB_OUTPUT
-            echo "Tag $TAG is new. Proceeding with release build."
+          git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          test "$(git cat-file -t "refs/tags/$GITHUB_REF_NAME")" = tag
+          test "$(git rev-parse "refs/tags/$GITHUB_REF_NAME^{commit}")" = "$(git rev-parse HEAD)"
+      - name: Prepare release
+        id: release
+        shell: pwsh
+        run: |
+          ./scripts/PrepareRelease.ps1 -Tag $env:GITHUB_REF_NAME -OutputPath .release-notes.md
+          $pre = $env:GITHUB_REF_NAME -match '-(alpha|beta|rc)\.'
+          "prerelease=$($pre.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - name: Require CurseForge token
+        if: steps.release.outputs.prerelease == 'false'
+        shell: pwsh
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CF_API_TOKEN)) {
+            throw 'The CF_API_TOKEN secret is required for stable releases.'
+          }
+      - name: Reject existing release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if result=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" 2>&1); then
+            echo "::error::A release for this tag already exists."
+            exit 1
+          elif [[ "$result" != *"HTTP 404"* ]]; then
+            echo "::error::Could not determine whether the release already exists."
+            exit 1
           fi
-
-      - name: Package Addon ZIP
-        if: steps.version.outputs.exists == 'false'
-        run: |
-          mkdir -p build/SagaLog/Assets
-          cp SagaLog.toc SagaLog.tga LICENSE CHANGELOG.md build/SagaLog/
-          cp Assets/HUDIcons.tga build/SagaLog/Assets/
-          cp -r Locales Core Modules UI build/SagaLog/
-          cd build
-          zip -r "../SagaLog-${{ steps.version.outputs.ver }}.zip" SagaLog/
-
-      - name: Create GitHub Release
-        if: steps.version.outputs.exists == 'false'
-        uses: softprops/action-gh-release@v2
+      - name: Build package without uploading
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
         with:
-          tag_name: ${{ steps.version.outputs.tag }}
-          name: SagaLog ${{ steps.version.outputs.tag }}
-          generate_release_notes: true
-          files: SagaLog-${{ steps.version.outputs.ver }}.zip
+          args: -d -g forever
+      - name: Validate actual release archive
+        id: package
+        shell: pwsh
+        run: |
+          $archives = @(Get-ChildItem .release -Filter '*.zip' -File)
+          if ($archives.Count -ne 1) { throw 'Expected exactly one release archive.' }
+          ./scripts/ValidatePackage.ps1 -Archive $archives[0].FullName
+          "archive=$($archives[0].FullName)" >> $env:GITHUB_OUTPUT
+      - name: Guard the CurseForge archive
+        if: steps.release.outputs.prerelease == 'false'
+        shell: bash
+        run: |
+          echo "SAGALOG_REAL_ZIP=$(command -v zip)" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/sagalog-bin"
+          cp scripts/checked-zip.sh "$RUNNER_TEMP/sagalog-bin/zip"
+          chmod +x "$RUNNER_TEMP/sagalog-bin/zip"
+          echo "$RUNNER_TEMP/sagalog-bin" >> "$GITHUB_PATH"
+      - name: Publish stable package to CurseForge
+        if: steps.release.outputs.prerelease == 'false'
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: -c -o -g forever
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+          PRERELEASE: ${{ steps.release.outputs.prerelease }}
+        run: |
+          args=()
+          if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" --verify-tag \
+            --title "SagaLog $GITHUB_REF_NAME" --notes-file .release-notes.md "${args[@]}"

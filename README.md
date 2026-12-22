@@ -6,7 +6,7 @@
   <p>
     <a href="https://github.com/rerlache/wow-addon-SagaLog/releases"><img src="https://img.shields.io/github/v/release/rerlache/wow-addon-SagaLog?style=flat-square&amp;color=d4af37&amp;label=release" alt="Latest release"></a>
     <a href="https://github.com/rerlache/wow-addon-SagaLog/releases"><img src="https://img.shields.io/github/downloads/rerlache/wow-addon-SagaLog/total?style=flat-square&amp;color=2ea44f&amp;label=downloads" alt="Total downloads"></a>
-    <a href="https://github.com/rerlache/wow-addon-SagaLog/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/rerlache/wow-addon-SagaLog/release.yml?branch=main&amp;style=flat-square&amp;label=build" alt="Release workflow status"></a>
+    <a href="https://github.com/rerlache/wow-addon-SagaLog/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/rerlache/wow-addon-SagaLog/validate.yml?branch=main&amp;style=flat-square&amp;label=build" alt="Validation workflow status"></a>
     <img src="https://img.shields.io/badge/interface-16001-blue?style=flat-square" alt="WoW interface 16001">
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-d4af37?style=flat-square" alt="MIT license"></a>
   </p>
